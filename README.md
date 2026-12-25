@@ -1,20 +1,18 @@
+<div align="center">
+
 # Workspace UI
 
-A bb plugin: a sidebar by projects and groups, tabs, agents under their chats, a workspace page and a color for every project. English and Russian. Details are in [PLUGIN_OVERVIEW.md](PLUGIN_OVERVIEW.md).
+**Your projects, chats and agents in bb, in clear order and in color.**
 
-![Workspace board](screenshots/workspace.jpg)
+[![Release](https://img.shields.io/github/v/tag/amikhaylu/bb-plugin-workspace-ui?label=version&color=5457e5)](https://github.com/amikhaylu/bb-plugin-workspace-ui/tags) [![bb](https://img.shields.io/badge/bb-0.52%2B-0b7a78)](https://getbb.app) [![License: MIT](https://img.shields.io/badge/license-MIT-c02b86)](LICENSE)
 
-![Chat beside the board](screenshots/side.jpg)
+**English** · [Русский](README.ru.md)
 
-![Open chats in tabs](screenshots/tabs.jpg)
+<img src="screenshots/workspace.jpg" alt="Workspace board: a column for each project, a card for each chat" width="100%">
 
-![Agents page](screenshots/agents.jpg)
+</div>
 
-![Ready-made looks](screenshots/looks.jpg)
-
-![Start page](screenshots/start.jpg)
-
-![Model menu](screenshots/models.jpg)
+A plugin for [bb](https://getbb.app). The sidebar lists your projects instead of one long run of chats: each project holds its chats, and each chat holds the agents it started. You see at once what is working, what has answered and what waits for you.
 
 ## Install
 
@@ -22,69 +20,60 @@ A bb plugin: a sidebar by projects and groups, tabs, agents under their chats, a
 bb plugin install git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git
 ```
 
-# По-русски
+Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the language of bb.
 
-Панель по проектам и группам, вкладки, агенты под своими чатами, рабочая область и свой цвет у каждого проекта. Язык как у bb: русский или английский.
+## What you get
 
-![Рабочая область](screenshots/ru/workspace.jpg)
+| Part | What it does |
+|---|---|
+| 🗂 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
+| 📋 **Workspace board** | A column for each project, a card for each chat. There is a list view too. |
+| 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
+| 🏠 **Start page** | What waits for you, running work, new answers and what is left of your model limits. |
+| 🤖 **Agents page** | Who works for whom and on which model. Stop an agent or archive finished ones. |
+| 🎨 **Looks** | Eight ready looks, or your own color, strength and glass. Each part can be turned off. |
+| 🔍 **Search** | Through chat titles and message text. |
 
-![Чат рядом с доской](screenshots/ru/side.jpg)
+## How it looks
 
-![Вкладки](screenshots/ru/tabs.jpg)
+<table>
+<tr>
+<td width="50%"><img src="screenshots/side.jpg" alt="A chat beside the board"><br><b>A chat beside the board</b><br>Answer without leaving the board.</td>
+<td width="50%"><img src="screenshots/tabs.jpg" alt="Tabs"><br><b>Tabs</b><br>Each has its project's color and a sign.</td>
+</tr>
+<tr>
+<td><img src="screenshots/start.jpg" alt="Start page"><br><b>Start page</b><br>Your day at a glance.</td>
+<td><img src="screenshots/agents.jpg" alt="Agents"><br><b>Agents</b><br>The main chat, its agents right under it.</td>
+</tr>
+<tr>
+<td><img src="screenshots/looks.jpg" alt="Looks"><br><b>Looks</b><br>One click changes the whole window.</td>
+<td><img src="screenshots/models.jpg" alt="Model menu"><br><b>Model menu</b><br>Every reasoning level in view.</td>
+</tr>
+</table>
 
-![Агенты](screenshots/ru/agents.jpg)
+The projects and chats in the pictures are made up.
 
-![Готовые виды](screenshots/ru/looks.jpg)
+## Where to change things
 
-![Главная](screenshots/ru/start.jpg)
+- **Colors, background, sidebar, glass, font, language:** Workspace in the left bar, then the gear at the top right.
+- **Name, color and icon of a project or group:** the palette next to its name.
+- **Models for agents:** the Agents page. Off by default.
 
-![Меню моделей](screenshots/ru/models.jpg)
+## Good to know
 
-## Где настраивать
+- Settings stay on your computer. The plugin itself sends nothing to the internet.
+- The Assistant, one chat over all projects, is created only when you open it. It needs Claude Code and uses its limit.
+- Show in folder works on macOS only.
+- The plugin restyles bb with CSS. After a bb update some parts may look standard for a while.
 
-- **Цвета, фон, панель, стекло, шрифт, язык**: «Рабочая область» в левой полосе, шестерёнка справа вверху. Кнопка с ползунками над списком проектов открывает то же в маленьком окне.
-- **Название, цвет и значок проекта или группы**: палитра рядом с названием.
-- **Модели для агентов**: страница «Агенты».
-
-## Разработка
+## Development
 
 ```sh
 npm install
-npx tsc --noEmit -p .
 npm test
 bb plugin build . && bb plugin reload workspace-ui
 ```
 
-## Как устроено
+How it is built: [docs/DEVELOPMENT.ru.md](docs/DEVELOPMENT.ru.md) (in Russian).
 
-- **Рабочая область** (`kanban.tsx`, `hub.tsx`): страница `/plugins/workspace-ui/workspace`. Колонки это проекты, `p/<id>` это один проект по этапам, `look` это настройки. Этап считается сам (`items.ts`), руками карточки не двигаются. Чат открывается рядом (`ThreadChat`).
-- **Место в левой полосе**: порядок хранит bb (`sidebar.pluginPanelOrder`), плагин его не меняет.
-- **Язык** (`lang.ts`, `en.ts`, `follow.ts`): как у bb или по выбору. Ключи это русские строки; новую надо добавить в `en.ts`, иначе упадёт `test/lang.test.tsx`. Других языков нет, вместо них английский.
-- **Значки вместо слов** (`StateMark`, `Sign` в `ui.tsx`): слова остались в подсказке и для программ чтения с экрана.
-- **Новый чат** (`useNewChatHere` в `newproject.ts`): открывается в том проекте, где вы сейчас.
-- **Снимки** (`screenshots/`): настоящий интерфейс с выдуманными проектами и чатами.
-
-- **Помощник** (`helper.ts`, `server.ts`): один личный чат над всеми проектами. Создаётся первым нажатием, его id лежит в `kv` под ключом `helper`; если чат удалён или в архиве, следующее нажатие создаст новый. Правила поведения это инструкция агенту, а не запрет доступа.
-- **Шрифт** (`fonts.ts`, `onest.json`): весь bb на Onest, файл внутри плагина, лицензия OFL в `ONEST-LICENSE.txt`. Выключается в «Фон и панель».
-- **Название проекта под полем ввода** (`labels.ts`): плагины перевода склеивают подпись bb и прячут название; эта метка говорит им не трогать его.
-- `npm run test:live -- <thread-id>` открывает все вкладки, обе темы и крайние значения ширины панели; ждёт 60 строк `ok`.
-- **Вкладки** (`tabs.ts`): открытые чаты в шапке, не больше 8, новая закрывает самую давнюю. Лежат прямо на фоне, без плашек: открытая на мягком сером, цвет проекта только у значка, «⋯» и «×» видны при наведении, «+» открывает новый чат. Стоят по проектам, между ними тонкая черта; фон окна берёт цвет проекта открытого чата. Список лежит в `localStorage`.
-- **Статусы** (`model.ts`): «ждёт вас» только при открытом вопросе, непрочитанный ответ это «новый ответ», и только когда агенты чата закончили.
-- **Агенты** (`agents.tsx`): страница `/plugins/workspace-ui/agents`: кто на кого работает, последний ответ, модель, доклады, остановка.
-- **Роли во вкладках**: корона и число — главный чат и сколько у него агентов, робот на значке — агент (нажатие на него в открытой вкладке ведёт в главный чат), точка — состояние. Вкладка агента стоит сразу за вкладкой главного чата. Цвет значка и всего окна — цвет проекта.
-- **Модели** (`models.ts`): у каждого чата и агента значок провайдера и короткое имя модели; полное имя в подсказке. Список чатов bb модель не отдаёт, поэтому она запрашивается по чату и помнится до его следующего шага.
-- **Выбор моделей для агентов** (`router.ts`, `routercard.tsx`): модель выбирает сам главный чат. Плагин даёт ему правила (`RULES`, через `agents.configure`, только главным чатам) и команду `bb workspace-ui models`: разрешённые модели, для чего каждая, остаток лимитов. Список правится на странице «Агенты», лежит в kv `router` (только отличия от `DEFAULTS`), по умолчанию выключен и действует сразу; сами правила доходят до уже открытого чата после перезапуска его сессии. Это инструкция, а не запрет.
-- **Вид переписки** (`chatlook.ts`): свои сообщения в цвете проекта, служебные строки плашками, кнопки под полем ввода на стекле, заголовки, код, файлы, чистый фон со светом цвета проекта снизу. Только CSS. Фон прикреплён к окну, поэтому под полем ввода нет шва. Выключатель «Цветная переписка» в «Фон и панель», раздел «Общее».
-- **Таблицы в ответах** (`TABLES` в `glass.ts`): по ширине текста, с переносом строк, без сетки. От семи столбцов остаётся широкая раскладка bb с прокруткой. Действует и при выключенном стекле.
-- **Меню и копирование**: у каждой строки свои «копировать ссылку» и «⋯», у вкладки только «⋯» (ссылка в меню), правая кнопка открывает то же меню. Общее «⋯» bb в шапке скрыто, пока видны вкладки.
-- **Порядок и группы проектов** (`board.ts`): перетаскивание или палитра проекта. Хранится в kv `board`; новый проект встаёт в «Без группы». Убранная группа отдаёт проекты обратно.
-- **Цвета**: цвет выдаётся проекту один раз (`looks_pin`, наименее занятый) и сам не меняется.
-- **Новый проект в новом чате** (`newproject.ts`): bb создаёт его, но не выбирает; плагин выбирает, если проект добавлен из этого окна.
-- **Показать в папке** (`folders.ts`, `reveal.ts`): кнопка у открытого файла, ссылок на файлы и вложений. Сервер вызывает `open -R`: файл только выделяется в Finder, не открывается.
-- **Главная** (`home.tsx`): под полем ввода чаты по вкладкам, проекты и лимиты.
-- **Поиск внутри переписки** (`messages.tsx`): лупа ищет названия сразу, слова в сообщениях через `threads.search` (от 3 букв, и в архиве); нажатие открывает чат на сообщении.
-- **Плашки по-русски** (`steps.ts`): переводит только слова bb в служебных строках. Незнакомую формулировку оставляет целиком по-английски.
-- **Уборка** (`Tidy` в `agents.tsx`): в архив по кнопке агенты, закончившие больше суток назад; не трогает закреплённых, с ошибкой и из отдельных копий (bb удаляет копию после архива). Есть «Вернуть».
-- **Ctrl+Tab / Ctrl+Shift+Tab**: вкладки по кругу; меняется в настройках клавиатуры bb.
-- **Оформление** (`look.tsx`): палитра у проекта, группы и помощника меняет название, цвет (16, `colors.ts`, новые только в конец) и эмодзи. Группа хранит это в kv `board`, остальные в `looks`. Имя проекта меняется в самом bb, а личное пространство и помощник называются по `looks`: bb их не переименовывает.
-- **Фон и панель** (`scene.tsx`): цвет, сила и переливы отдельно для фона и для панели, плотность карточек, стекло, переписка, шрифт. Хранится в `localStorage`, до стилей доходит переменными `--ws-back*`, `--ws-panel*`, `--ws-cards`. Светлота цвета ограничена, а карточки плотнеют вместе с яркостью: текст читается при любых настройках.
+Released under the [MIT](LICENSE) license. The Onest font comes under the [OFL](ONEST-LICENSE.txt).
