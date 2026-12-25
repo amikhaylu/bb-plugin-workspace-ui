@@ -1,0 +1,272 @@
+import { useEffect } from "react";
+
+/** The glass material. bb gives a thread list only the scroll area, so the
+ * colour behind the glass is drawn on the app's own layout root while the list
+ * is mounted. If bb renames these hooks the rules match nothing and the app
+ * looks as it does without the plugin. */
+const WINDOW = `
+@media (min-width: 768px) and (not (prefers-reduced-transparency: reduce)) {
+  [data-testid="app-layout-root"] {
+    --ws-plate: color-mix(in oklab, var(--background) 64%, transparent);
+    /* A colour of the user's own may be black or white: its lightness is held
+     * where text over it stays readable. */
+    --ws-a: oklch(from var(--ws-panel, var(--ws-tint)) clamp(.4, l, .66) c h);
+    --ws-b: oklch(from var(--ws-a) l c calc(h - 32 * var(--ws-panel-turn, 1)));
+    --ws-c: oklch(from var(--ws-back, var(--ws-tint)) clamp(.4, l, .66) c calc(h + 34 * var(--ws-back-turn, 1)));
+    --ws-dock: color-mix(in oklab, var(--ws-c) calc(3% * var(--ws-back-k, 1)), var(--background));
+    background:
+      radial-gradient(38rem 30rem at 2% 4%, color-mix(in oklab, var(--ws-a) calc(46% * var(--ws-panel-k, 1)), transparent), transparent 72%),
+      radial-gradient(34rem 40rem at 10% 78%, color-mix(in oklab, var(--ws-b) calc(34% * var(--ws-panel-k, 1)), transparent), transparent 72%),
+      radial-gradient(46rem 34rem at 92% 100%, color-mix(in oklab, var(--ws-c) calc(46% * var(--ws-back-k, 1)), transparent), transparent 74%),
+      color-mix(in oklab, var(--ws-a) calc(9% * var(--ws-panel-k, 1)), var(--background));
+  }
+  [data-variant="sidebar"][data-state="expanded"] :is([data-sidebar="panel"], [data-sidebar="sidebar"], [data-sidebar="content"], [data-sidebar="collapsible-body"]) {
+    background: transparent;
+  }
+  [data-variant="sidebar"][data-state="expanded"] [data-sidebar="panel"] .to-sidebar { display: none; }
+  .dark [data-testid="app-layout-root"] {
+    --ws-plate: color-mix(in oklab, color-mix(in oklab, white 10%, var(--background)) 72%, transparent);
+    background:
+      radial-gradient(38rem 30rem at 2% 4%, color-mix(in oklab, var(--ws-a) calc(34% * var(--ws-panel-k, 1)), transparent), transparent 72%),
+      radial-gradient(34rem 40rem at 10% 78%, color-mix(in oklab, var(--ws-b) calc(20% * var(--ws-panel-k, 1)), transparent), transparent 72%),
+      radial-gradient(46rem 34rem at 92% 100%, color-mix(in oklab, var(--ws-c) calc(30% * var(--ws-back-k, 1)), transparent), transparent 74%),
+      color-mix(in oklab, var(--ws-a) calc(6% * var(--ws-panel-k, 1)), var(--background));
+  }
+  /* No hairlines around the panel and the chat: the sheet's own edge and
+   * rounded corners separate them. */
+  :is([data-testid="nav-rail-sidebar-body"], [data-variant="sidebar"] [data-sidebar="collapsible-body"], [data-sidebar="inset-edge"]) { border-color: transparent; }
+  main[data-sidebar="inset"]::after { display: none; }
+  main[data-sidebar="inset"] {
+    background: color-mix(in oklab, var(--background) 74%, transparent);
+  }
+  /* The desktop app frames the window: there the card is painted by ::before. */
+  [data-framed] main[data-sidebar="inset"] { background: transparent; }
+  [data-framed] main[data-sidebar="inset"]::before {
+    background: color-mix(in oklab, var(--background) 74%, transparent);
+    border-radius: 12px;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, white 45%, transparent);
+  }
+  .dark[data-framed] main[data-sidebar="inset"]::before, .dark [data-framed] main[data-sidebar="inset"]::before {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, white 6%, transparent);
+  }
+  /* bb's own icons and header text sit on plates, never on bare colour. */
+  :is(
+    [data-testid="app-nav-rail"] > div:first-child,
+    [data-testid="sidebar-navigation-rail"] ~ div > button[aria-label],
+    [data-testid="app-window-title-bar"] > div,
+    [data-testid="sidebar-header-slot"] button,
+    [data-sidebar="footer"] > [data-sidebar="menu"],
+    main header [data-testid="app-page-header-content-row"] > div:first-child > div,
+    main header [data-testid="app-page-header-content-row"] > div:last-child:has(button):not(:has([data-thread-header-pane-actions], [data-thread-header-workflow-actions])),
+    :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child,
+    [data-testid="settings-sidebar-body"] [data-sidebar-header-slot] label,
+    main header [data-thread-header-workflow-actions],
+    main header [data-thread-header-pane-actions]
+  ) {
+    background: var(--ws-plate);
+    border-radius: 10px;
+    backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, white 45%, transparent), inset 0 1px 0 color-mix(in oklab, white 70%, transparent), 0 4px 14px -8px rgb(0 0 0 / .22);
+  }
+  .dark :is(
+    [data-testid="app-nav-rail"] > div:first-child,
+    [data-testid="sidebar-navigation-rail"] ~ div > button[aria-label],
+    [data-testid="app-window-title-bar"] > div,
+    [data-testid="sidebar-header-slot"] button,
+    [data-sidebar="footer"] > [data-sidebar="menu"],
+    main header [data-testid="app-page-header-content-row"] > div:first-child > div,
+    main header [data-testid="app-page-header-content-row"] > div:last-child:has(button):not(:has([data-thread-header-pane-actions], [data-thread-header-workflow-actions])),
+    :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child,
+    [data-testid="settings-sidebar-body"] [data-sidebar-header-slot] label,
+    main header [data-thread-header-workflow-actions],
+    main header [data-thread-header-pane-actions]
+  ) {
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, white 9%, transparent), inset 0 1px 0 color-mix(in oklab, white 14%, transparent), 0 4px 14px -8px rgb(0 0 0 / .5);
+  }
+  :is(
+    [data-testid="app-nav-rail"] > div:first-child,
+    [data-testid="sidebar-navigation-rail"] ~ div > button[aria-label],
+    [data-testid="app-window-title-bar"] > div,
+    [data-testid="sidebar-header-slot"] button,
+    [data-sidebar="footer"] > [data-sidebar="menu"],
+    main header [data-testid="app-page-header-content-row"] > div:first-child > div,
+    main header [data-testid="app-page-header-content-row"] > div:last-child:has(button):not(:has([data-thread-header-pane-actions], [data-thread-header-workflow-actions])),
+    :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child,
+    [data-testid="settings-sidebar-body"] [data-sidebar-header-slot] label,
+    main header [data-thread-header-workflow-actions],
+    main header [data-thread-header-pane-actions]
+  ) :is(button, a):not(:disabled) { color: color-mix(in oklab, var(--foreground) 85%, transparent); }
+  /* In a browser tab the arrows have no plate, so they are darker instead. */
+  [data-testid="app-sidebar-top-reserve-row"] button { color: var(--foreground); }
+  [data-testid="app-nav-rail"] > div:first-child { flex: 0 1 auto; width: 36px; padding-block: 6px; }
+  [data-testid="sidebar-navigation-rail"] ~ div > button[aria-label] { width: 32px; height: 32px; }
+  [data-testid="app-window-title-bar"] > div { padding-inline: 2px; }
+  main header [data-testid="app-page-header-content-row"] > div:first-child > div { padding-inline: 8px 10px; min-height: 28px; }
+  main header [data-testid="app-page-header-content-row"] > div:last-child:has(button):not(:has([data-thread-header-pane-actions], [data-thread-header-workflow-actions])) { padding-inline: 8px 17px; }
+  main header [data-testid="app-page-header-content-row"] .text-muted-foreground { color: color-mix(in oklab, var(--foreground) 78%, transparent); }
+  /* Plugins, Skills and Settings bring their own menu instead of the chats. */
+  :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child { margin: 4px 10px 10px; padding: 4px; }
+  :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child > .mt-1:first-child { margin-top: 0; }
+  :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child :is([class*="text-subtle-foreground"], [class*="text-muted-foreground"]) { color: color-mix(in oklab, var(--foreground) 84%, transparent); }
+  [data-testid="settings-sidebar-body"] [data-sidebar-header-slot] label kbd { color: var(--foreground); }
+  :is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"]) [data-sidebar="content"] > div:first-child a[aria-current="page"] { background: color-mix(in oklab, var(--foreground) 9%, transparent); }
+  /* Tabs lie straight on the sheet, with no plate of their own. */
+  :is(.dark, :root) main header [data-testid="app-page-header-content-row"] > div:first-child > div:has(.ws-tabs) { padding-inline: 0; background: none; box-shadow: none; backdrop-filter: none; }
+  main header [data-thread-header-pane-actions] > * { margin-inline: 0; }
+  /* Russian words are longer than the English ones these boxes were cut for. */
+  main[data-sidebar="inset"] button[aria-haspopup="menu"][class*="settings:w-36"] { width: auto; min-width: 9rem; }
+  main[data-sidebar="inset"] [data-bb-plugin="github"] .uppercase.tracking-wider { letter-spacing: 0; font-size: 10px; }
+  /* The fade under the title bar follows the sheet's rounded corners. */
+  [data-framed] main[data-sidebar="inset"] [data-testid="title-bar-scroll-fade"] { border-radius: 12px 12px 0 0; overflow: hidden; }
+  main[data-sidebar="inset"] [data-testid="title-bar-scroll-fade"] > [data-overflow-fade] { background: linear-gradient(var(--ws-dock), transparent); }
+  /* Messages scroll underneath the composer: its dock stays solid, with only a
+   * breath of the project's colour, so text can never show through. */
+  main[data-sidebar="inset"] .shrink-0.bg-background:has([data-promptbox]) {
+    background: var(--ws-dock);
+    border-radius: 0 0 7px 7px;
+  }
+  main[data-sidebar="inset"] [data-overflow-fade="above"].to-background {
+    background: linear-gradient(transparent, var(--ws-dock));
+  }
+  main[data-sidebar="inset"] [data-promptbox] {
+    background: color-mix(in oklab, var(--background) 88%, transparent);
+    border-color: color-mix(in oklab, var(--foreground) 12%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 55%, transparent), 0 10px 30px -12px color-mix(in oklab, var(--ws-tint) 45%, transparent), 0 1px 3px rgb(0 0 0 / .06);
+  }
+  .dark main[data-sidebar="inset"] [data-promptbox] {
+    background: color-mix(in oklab, white 6%, var(--background));
+    box-shadow: inset 0 1px 0 color-mix(in oklab, white 10%, transparent), 0 10px 30px -12px rgb(0 0 0 / .6);
+  }
+}`;
+
+const MATERIAL = `
+/* The brighter the panel, the more solid its cards: small print stays readable
+ * at any setting. */
+.ws-glass {
+  --ws-hold: max(0, var(--ws-panel-k, 1) - 1);
+  background: color-mix(in oklab, var(--background) calc(56% + 20% * var(--ws-cards, .3) + 34% * var(--ws-hold)), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, white 45%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 75%, transparent),
+    0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -8px rgb(0 0 0 / .16);
+}
+.dark .ws-glass {
+  background: color-mix(in oklab, color-mix(in oklab, white 9%, var(--background)) calc(72% + 26% * var(--ws-cards, .3) + 20% * var(--ws-hold)), transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, white 9%, transparent),
+    inset 0 1px 0 color-mix(in oklab, white 14%, transparent),
+    0 8px 20px -10px rgb(0 0 0 / .5);
+}
+/* The list scrolls under this bar: the blur keeps its text from showing. */
+.ws-glass.ws-bar { background: color-mix(in oklab, var(--background) 74%, transparent); backdrop-filter: blur(22px) saturate(1.4); }
+.dark .ws-glass.ws-bar { background: color-mix(in oklab, color-mix(in oklab, white 10%, var(--background)) 80%, transparent); }
+.ws-active {
+  background: color-mix(in oklab, var(--background) 82%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent), 0 1px 3px rgb(0 0 0 / .1);
+}
+.dark .ws-active { background: color-mix(in oklab, white 12%, transparent); }`;
+
+/** macOS "Reduce transparency": the cards turn solid with the window. */
+const SOLID = `
+@media (prefers-reduced-transparency: reduce) {
+  .ws-glass, .ws-glass.ws-bar { background: var(--background); backdrop-filter: none; }
+  .dark .ws-glass, .dark .ws-glass.ws-bar { background: color-mix(in oklab, white 7%, var(--background)); }
+}`;
+
+/** An open list lies over the chats, so it is never see-through. */
+const MENU = `
+.ws-menu { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent), 0 16px 40px -12px rgb(0 0 0 / .35); }
+/* A press is felt; what opens on request slides in, everything else is instant. */
+.ws-press { transition: transform 100ms ease-out, opacity 100ms ease-out; }
+.ws-press:active:not(:disabled) { transform: scale(.96); }
+.ws-menu, .ws-pop { transform-origin: top; transition: opacity 150ms cubic-bezier(.23, 1, .32, 1), transform 150ms cubic-bezier(.23, 1, .32, 1); }
+@starting-style { .ws-menu, .ws-pop { opacity: 0; transform: translateY(-4px) scale(.98); } }
+@media (prefers-reduced-motion: reduce) { .ws-press, .ws-menu, .ws-pop { transition: none; transform: none !important; } }
+/* The card's own shadow would swallow the focus ring. */
+.ws-glass:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* The controls must read whatever they are set to. */
+.ws-glass.ws-solid { background: var(--background); }
+.dark .ws-glass.ws-solid { background: color-mix(in oklab, white 7%, var(--background)); }
+/* A group of projects stands out by its whole plate, not by its icon alone. */
+.ws-group { --ws-soft: oklch(from var(--ws-group) .62 max(c, .13) h); background: color-mix(in oklab, var(--ws-soft) 17%, var(--background)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ws-soft) 26%, transparent); }
+.dark .ws-group { background: color-mix(in oklab, var(--ws-soft) 20%, var(--background)); }
+/* Cards on a coloured plate are solid, and their small print is not faded. */
+.ws-group .ws-glass { background: color-mix(in oklab, var(--background) 92%, transparent); }
+.dark .ws-group .ws-glass { background: color-mix(in oklab, white 8%, var(--background)); }
+.ws-group :is([class*="text-foreground/7"], [class*="text-foreground/8"]) { color: color-mix(in oklab, var(--foreground) 92%, transparent); }
+/* One plate is enough: columns of a coloured group lie straight on it. */
+.ws-group .ws-lane, .dark .ws-group .ws-lane { background: none; box-shadow: none; }
+/* The board: a lane in the project's colour, cards that lie on it. */
+.ws-lane { background: color-mix(in oklab, var(--ws-lane) 7%, color-mix(in oklab, var(--background) 80%, transparent)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ws-lane) 14%, transparent); }
+.dark .ws-lane { background: color-mix(in oklab, var(--ws-lane) 10%, color-mix(in oklab, var(--background) 82%, transparent)); }
+.ws-card { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 7%, transparent), 0 1px 2px rgb(0 0 0 / .05); transition: box-shadow 140ms ease-out; }
+.dark .ws-card { background: color-mix(in oklab, white 8%, var(--background)); }
+button.ws-card:hover { box-shadow: 0 0 0 1px color-mix(in oklab, var(--ws-lane) 40%, transparent), 0 6px 16px -8px rgb(0 0 0 / .25); }
+button.ws-card-on, button.ws-card-on:hover { box-shadow: 0 0 0 2px var(--ws-lane); }
+button.ws-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.ws-pane { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 18px 44px -20px rgb(0 0 0 / .35); }
+main[data-sidebar="inset"] .ws-pane .shrink-0.bg-background:has([data-promptbox]) { background: var(--background); border-radius: 0; }
+main[data-sidebar="inset"] .ws-pane [data-overflow-fade="above"].to-background { background: linear-gradient(transparent, var(--background)); }
+/* The start page grows for the dashboard; the composer keeps its own width. */
+main [data-testid="root-compose-compact-home"]:has(.ws-dash) { max-width: 1080px; }
+main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid="plugin-homepage-sections"]), main [data-testid="plugin-homepage-sections"]:has(.ws-dash) > :not(:has(.ws-dash)) { width: 100%; max-width: 728px; margin-inline: auto; }
+.ws-range { appearance: none; height: 18px; background: transparent; border-radius: 99px; }
+.ws-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--foreground) var(--at), color-mix(in oklab, var(--foreground) 20%, transparent) var(--at)); }
+.ws-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: var(--background); border: 2px solid var(--foreground); }
+.ws-closer { background: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
+/* The open tab is a quiet grey; its buttons fade in over the end of the title. */
+.ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
+.ws-tab-open { background: var(--ws-tab); }
+.ws-dot { box-shadow: 0 0 0 1.5px var(--background); }
+.ws-tab-tools { --ws-under: color-mix(in oklab, var(--foreground) 5%, var(--background)); background: linear-gradient(90deg, transparent, var(--ws-under) 18px); }
+.ws-tab-tools-open { --ws-under: var(--ws-tab); }
+.dark .ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 14%, var(--background)); }
+.dark .ws-menu { background: color-mix(in oklab, white 7%, var(--background)); }`;
+
+const PLAIN = `
+.ws-glass { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
+.ws-active { background: color-mix(in oklab, var(--foreground) 9%, transparent); }`;
+
+/** bb's model menu. Its row of reasoning levels is cut for short English words
+ * and slides out of the box in other languages; here it wraps into a grid. */
+const LEVELS = '[data-bb-portaled-overlay][role="dialog"] [role="radiogroup"].flex.justify-center';
+const PICKER = `
+[data-bb-portaled-overlay][role="dialog"]:has([role="listbox"]) { border-radius: 14px; width: 304px; max-width: calc(100vw - 16px); box-shadow: 0 18px 44px -14px rgb(0 0 0 / .38); }
+${LEVELS} { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); align-items: stretch; gap: 4px; }
+${LEVELS} > [role="radio"] { width: auto; min-width: 0; height: auto; min-height: 30px; padding: 5px 6px; border-radius: 8px; font-size: 12px; line-height: 1.2; white-space: normal; text-wrap: balance; background: color-mix(in oklab, var(--foreground) 5%, transparent); color: var(--foreground); }
+${LEVELS} > [role="radio"]:hover { background: color-mix(in oklab, var(--foreground) 10%, transparent); }
+${LEVELS} > [role="radio"][aria-checked="true"] { background: var(--foreground); color: var(--background); font-weight: 600; }
+[data-bb-portaled-overlay][role="dialog"] [role="listbox"] > [role="option"] { min-height: 30px; border-radius: 8px; }
+[data-bb-portaled-overlay][role="dialog"] [role="listbox"] > [role="option"][aria-selected="true"] { font-weight: 600; }`;
+
+/** Tables in answers. bb lets them run past the text on both sides and never
+ * wraps a cell; here they keep the text's own width and read as rows. Seven
+ * columns and more keep bb's extra width, and scroll when that is not enough. */
+const BOX = '[data-wide-block] > div.w-max.overflow-x-auto';
+export const TABLES = `
+${BOX} { border-radius: 12px; background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 11%, transparent); margin-block: 14px; scrollbar-width: thin; }
+${BOX}:not(:has(tr > :nth-child(7))) { width: fit-content; max-width: min(var(--md-content-w, 100%), 100%); min-width: min(16rem, 100%) !important; margin-inline: var(--md-wide-block-start-offset, max(0px, calc((100% - var(--md-content-w, 100%)) / 2))) auto !important; }
+${BOX} > table { width: 100%; border: 0; border-collapse: collapse; line-height: 1.5; }
+${BOX} thead { background: color-mix(in oklab, var(--foreground) 5%, transparent); }
+${BOX} :is(th, td) { border: 0; padding: 10px 14px; vertical-align: top; }
+${BOX} th { padding-block: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
+${BOX} tbody tr { border-top: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent); }
+${BOX} tbody tr:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
+${BOX} td { font-variant-numeric: tabular-nums; }
+${BOX} td:first-child { font-weight: 500; }`;
+
+export function useGlass(on: boolean, tint: string) {
+  useEffect(() => {
+    const style = document.createElement("style");
+    style.dataset.workspacesGlass = "";
+    style.textContent = (on ? WINDOW + MATERIAL + SOLID : PLAIN) + MENU + PICKER + TABLES;
+    document.head.append(style);
+    return () => style.remove();
+  }, [on]);
+  useEffect(() => {
+    document.documentElement.style.setProperty("--ws-tint", tint);
+    return () => {
+      document.documentElement.style.removeProperty("--ws-tint");
+    };
+  }, [tint]);
+}

@@ -1,0 +1,130 @@
+import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-bb/plugin-sdk/testing";
+import { expect, test } from "vitest";
+import { RULES } from "../router";
+import plugin from "../server";
+
+async function start() {
+  const alive = new Set<string>();
+  const spawned: any[] = [];
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "workspace-ui",
+    sdk: {
+      providers: {
+        list: async () => [{ id: "codex", displayName: "Codex" }, { id: "claude-code", displayName: "Claude Code" }, { id: "down", displayName: "Down" }],
+        models: async ({ providerId }: any) => {
+          if (providerId === "down") throw new Error("no answer");
+          const ids = providerId === "codex" ? ["gpt-6.3-astra", "gpt-5.6-luna"] : ["claude-opus-5-6"];
+          return { models: ids.map((id) => ({ id, model: id, displayName: id, description: `about ${id}`, supportedReasoningEfforts: [{ reasoningEffort: "low" }, { reasoningEffort: "high" }] })) };
+        },
+      },
+      system: {
+        usageLimits: async () => ({
+          codex: { status: "ok", accountEmail: "me@secret.test", planLabel: "Pro", windows: [{ label: "Weekly", usedPercent: 93, resetsAt: null }] },
+          "claude-code": { status: "expired", accountEmail: "me@secret.test" },
+        }),
+      },
+      threads: {
+        spawn: async (args: any) => {
+          spawned.push(args);
+          const id = `thr_${spawned.length}`;
+          alive.add(id);
+          return { id } as any;
+        },
+        list: async ({ threadIds }: any) => threadIds.filter((id: string) => alive.has(id)).map((id: string) => ({ id })),
+      },
+    } as any,
+  });
+  await plugin(bb);
+  await harness.behavior.callRpc("lang_set", "ru");
+  const open = () => harness.behavior.callRpc("helper_open", null) as Promise<{ threadId: string }>;
+  return { harness, alive, spawned, open };
+}
+
+test("the helper is one chat, and comes back after it is deleted", async () => {
+  const { harness, alive, spawned, open } = await start();
+  expect(await harness.behavior.callRpc("helper_get", null)).toEqual({ threadId: null });
+  expect(await Promise.all([open(), open()])).toEqual([{ threadId: "thr_1" }, { threadId: "thr_1" }]);
+  expect(spawned).toHaveLength(1);
+  expect(spawned[0]).toMatchObject({ projectId: "proj_personal", pluginMetadata: { role: "helper" } });
+  expect(await harness.behavior.callRpc("helper_get", null)).toEqual({ threadId: "thr_1" });
+  alive.clear();
+  expect(await open()).toEqual({ threadId: "thr_2" });
+  await harness.lifecycle.dispose();
+});
+
+test("Onest is a real woff2 with both alphabets", async () => {
+  const { harness } = await start();
+  const font = (await harness.behavior.callRpc("font_get", null)) as Record<string, string>;
+  for (const set of ["latin", "cyrillic"]) expect(atob(font[set]!).slice(0, 4)).toBe("wOF2");
+  await harness.lifecycle.dispose();
+});
+
+test("a project keeps its colour when others come and go", async () => {
+  const { harness } = await start();
+  const pin = async (...projectIds: string[]) => (await harness.behavior.callRpc("looks_pin", { projectIds })) as Record<string, { color: number }>;
+  const color = (looks: Record<string, { color: number }>) => Object.fromEntries(Object.entries(looks).map(([id, l]) => [id, l.color]));
+  expect(color(await pin("a", "b", "me"))).toEqual({ a: 0, b: 1, me: 2 });
+  expect(color(await pin("a", "b", "new", "me"))).toEqual({ a: 0, b: 1, me: 2, new: 3 });
+  // A deleted project frees its colour, and the ninth shares one.
+  expect((await pin("b", "x")).x!.color).toBe(0);
+  const board = { groups: [{ id: "w", name: "Работа", projects: ["a"], look: { color: 8, emoji: "🍇" } }], loose: ["b"] };
+  await harness.behavior.callRpc("board_set", board);
+  expect(await harness.behavior.callRpc("board_get", null)).toEqual(board);
+  await harness.lifecycle.dispose();
+});
+
+test("a missing file is said to be missing", async () => {
+  const { harness } = await start();
+  expect(await harness.behavior.callRpc("file_reveal", { path: "/no/such/file.mp4", threadId: null, attachedTo: null })).toEqual({ ok: false });
+  await harness.lifecycle.dispose();
+});
+
+test("the model menu shows what is allowed, its limits, and nothing about the account", async () => {
+  const { harness } = await start();
+  await harness.behavior.callRpc("router_set", { on: true, models: {} });
+  const menu = async () => (await harness.behavior.runCli(["models"])).stdout;
+  let out = await menu();
+  expect(out).toContain("--provider codex --model gpt-6.3-astra --reasoning-level low|high");
+  expect(out).toContain("93% — НЕ БРАТЬ");
+  expect(out).toContain("Claude Code. Лимит: неизвестен");
+  expect(out).not.toContain("gpt-5.6-luna");
+  expect(out + JSON.stringify(await harness.behavior.callRpc("router_catalog", null))).not.toContain("secret");
+  await harness.behavior.callRpc("router_set", { on: true, models: { "codex/gpt-5.6-luna": { on: true, use: "Мелочи" }, "codex/gpt-6.3-astra": { on: false } } });
+  out = await menu();
+  expect(out).toContain("GPT-5.6 Luna: Мелочи");
+  expect(out).not.toContain("gpt-6.3-astra");
+  await harness.behavior.callRpc("router_set", { on: false, models: {} });
+  expect(await menu()).not.toContain("--model");
+  await harness.lifecycle.dispose();
+});
+
+test("only main chats get the model rules, and only while they are on", async () => {
+  const { harness } = await start();
+  const rules = async (over: any = {}) => (await harness.behavior.resolveAgentConfiguration(makePluginAgentConfigurationContext(over)) as any).instructions ?? null;
+  const main = { thread: { parentThreadId: null }, origin: { kind: null } };
+  // Off until the user asks for it.
+  expect(await rules(main)).toBeNull();
+  await harness.behavior.callRpc("router_set", { on: true, models: {} });
+  expect(await rules(main)).toContain(RULES.ru);
+  expect(await rules({ ...main, thread: { parentThreadId: "thr_main" } })).toBeNull();
+  expect(await rules({ ...main, origin: { kind: "fork" } })).toBeNull();
+  const helper = await rules({ ...main, pluginMetadata: { role: "helper" } });
+  expect(helper).toBeTruthy();
+  expect(helper).not.toContain(RULES.ru);
+  await harness.behavior.callRpc("router_set", { on: false, models: {} });
+  expect(await rules(main)).toBeNull();
+  await harness.lifecycle.dispose();
+});
+
+test("prompts follow the language of the window, and it is remembered", async () => {
+  const { harness, spawned, open } = await start();
+  await open();
+  expect(spawned[0]).toMatchObject({ title: "Помощник", prompt: expect.stringContaining("Посмотри мои проекты") });
+  await harness.lifecycle.dispose();
+  const other = await start();
+  await other.harness.behavior.callRpc("lang_set", "en");
+  await other.open();
+  expect(other.spawned[0]).toMatchObject({ title: "Assistant", prompt: expect.stringContaining("Look at my projects") });
+  await expect(other.harness.behavior.callRpc("lang_set", "xx")).rejects.toThrow();
+  await other.harness.lifecycle.dispose();
+});

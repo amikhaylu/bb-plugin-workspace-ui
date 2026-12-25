@@ -1,0 +1,1 @@
+(()=>{const p=()=>Promise.resolve();window.bbDesktop={platform:"macos",macosTrafficLightInset:17,macosTrafficLightTopInset:15,version:"0.52.0",setTheme:p,onChange:()=>()=>{},getState:p,getInfo:()=>Promise.resolve({platform:"macos"}),onInfoChanged:()=>()=>{},onZoomChange:()=>()=>{},onAppCommand:()=>()=>{}}})();

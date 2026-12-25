@@ -1,0 +1,534 @@
+// @vitest-environment jsdom
+import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { setPick } from "../follow";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { arrange, EMPTY, moveGroup, moveProject, removeGroup, step, type Board } from "../board";
+import { COLORS } from "../colors";
+import { keepProjectNames } from "../labels";
+import { modelName } from "../models";
+import { useNewChatHere, usePickNewProject } from "../newproject";
+import { groupTabs, MAX_TABS, neighbour, visit, type Tab } from "../tabs";
+import type { Thread } from "../model";
+
+const thread = (id: string, title: string, more: Partial<Thread> = {}): Thread =>
+  ({
+    id, projectId: "p1", title, titleFallback: null, displayTitle: title, parentThreadId: null,
+    lifecycleOwnerThreadId: null, parentNotifications: "auto", sourceThreadId: null, sectionId: null,
+    originKind: null, originPluginId: null, providerId: "claude-code", status: "idle", runtimeStatus: "idle",
+    queuedWork: "none", hasPendingInteraction: false,
+    activity: { workflows: 0, backgroundAgents: 0, backgroundCommands: 0, planMode: 0 },
+    indicator: "none", indicatorLabel: null, isUnread: false, isPinned: false, pinnedAt: null, pinSortKey: null,
+    isArchived: false, archivedAt: null, href: `/threads/${id}`, isHidden: false,
+    environment: { id: "e1", name: null, branchName: "draft", path: "/x", isWorktree: false, providerId: null, workspaceDisplayKind: null },
+    experimental_workEnvironmentIds: [], host: null, createdAt: Date.now() - 6e5, updatedAt: 0, lastReadAt: null,
+    latestAttentionAt: Date.now() - 6e5, experimental_statusChangedAt: 0, ...more,
+  }) as Thread;
+
+const projects = [
+  { id: "p1", name: "alpha", isPersonal: false, href: "", settingsHref: "" },
+  { id: "p2", name: "beta", isPersonal: false, href: "", settingsHref: "" },
+];
+
+async function show(threads: Thread[], activeThreadId: string | null = null, helperId: string | null = null, list = projects, board: Board = EMPTY, saved: Board[] = []) {
+  const app = await loadPluginApp(() => import("../app"));
+  const scroller = document.createElement("div");
+  scroller.scrollTo = vi.fn() as never;
+  return renderSlot(
+    app.threadLists[0]!,
+    { activeThreadId, activeProjectId: null, isCompactViewport: false, onNavigate: vi.fn(), experimental_scrollElement: scroller },
+    {
+      sidebarThreads: { status: "ready", threads, projects: list, sections: [] },
+      rpc: {
+        looks_get: () => ({}),
+        looks_pin: () => ({}),
+        board_get: () => board,
+        board_set: (next: Board) => (saved.push(next), next),
+        helper_get: () => ({ threadId: helperId }),
+        helper_open: () => ({ threadId: "help" }),
+        font_get: () => ({ latin: "", cyrillic: "" }),
+        looks_set: ({ projectId, look }: any) => ({ [projectId]: look }),
+        status: ({ keys }: any) =>
+          Object.fromEntries(keys.map((k: string) => [k, { outcome: "available", workspace: { workingTree: { fileCount: 14 }, branch: { currentBranch: "draft", defaultBranch: "main" }, mergeBase: { aheadCount: 0 } } }])),
+      } as any,
+    },
+  );
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  setPick("ru");
+  localStorage.setItem("bb-plugin-workspace-ui:help", "false");
+});
+afterEach(cleanup);
+const rows = (el: HTMLElement) =>
+  [...el.querySelectorAll("[data-sidebar-thread-id]")].map((n) => n.getAttribute("data-sidebar-thread-id"));
+const agent = (id: string, more: Partial<Thread> = {}) => thread(id, `Agent ${id}`, { parentThreadId: "main", ...more });
+
+test("finished agents fold away and never ask for the user", async () => {
+  const ui = await show([thread("main", "Main"), agent("a", { indicator: "unread-success", isUnread: true }), agent("b")]);
+  expect(rows(ui.container)).toEqual(["main"]);
+  expect(ui.queryByText("Ждёт вас")).toBeNull();
+  fireEvent.click(ui.getByText("2 агента закончили"));
+  expect(rows(ui.container)).toHaveLength(3);
+  ui.getByText(/Писать им не нужно/);
+});
+
+test("a working agent shows, and its chat says it waits for it", async () => {
+  const ui = await show([thread("main", "Main"), agent("a", { status: "active" }), agent("b")]);
+  expect(rows(ui.container)).toEqual(["main", "a"]);
+  ui.getByText("Ждёт своих агентов");
+  ui.getByText("1 агент работает");
+});
+
+test("an agent's question reaches the user", async () => {
+  const ui = await show([thread("main", "Main"), agent("a", { hasPendingInteraction: true })]);
+  ui.getByText("Ждёт вас");
+  ui.getByText("Вопрос у агента: 1");
+});
+
+test("every thread is reachable, none is drawn twice for the keyboard", async () => {
+  const ui = await show([thread("main", "Main", { indicator: "unread-success" }), agent("a", { parentThreadId: "gone" }), thread("w", "Copy", { projectId: "p2" })]);
+  expect(rows(ui.container).sort()).toEqual(["a", "main", "w"]);
+});
+
+test("switching project filters the list and the folder offers one step", async () => {
+  const ui = await show([thread("main", "Main"), thread("other", "Other", { projectId: "p2" })]);
+  fireEvent.click(ui.getByTitle(/^Открыть проект alpha/));
+  expect(rows(ui.container)).toEqual(["main"]);
+  fireEvent.click(await ui.findByText("14 файлов ещё не сохранены"));
+  fireEvent.click(ui.getByText("Сохранить правки"));
+  const call = JSON.stringify(ui.inspection.navigateCalls);
+  expect(call).toContain("git commit");
+  expect(call).toContain('"environmentId":"e1"');
+});
+
+test("white letters read on every project colour", () => {
+  for (const hex of COLORS) {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const v = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    expect(1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05), hex).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test("the header names the state, and an agent leads back to its chat", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const threads = [thread("main", "Main"), agent("a", { status: "active" })];
+  const head = (threadId: string) =>
+    renderSlot(app.threadHeaderTitles[0]!, { threadId, projectId: "p1", environment: null }, {
+      sidebarThreads: { status: "ready", threads, projects, sections: [] },
+      rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+    });
+  const main = head("main");
+  main.getByText("Main");
+  expect(main.container.querySelector("[aria-current]")!.getAttribute("title")).toContain("Ждёт своих агентов");
+  expect(main.container.querySelector("[aria-current] .ws-dot")).toBeTruthy();
+  cleanup();
+  const ui = head("a");
+  expect(ui.container.querySelector("[aria-current]")!.getAttribute("title")).toContain("работает");
+  fireEvent.click(ui.getByTitle("Вернуться в чат: Main"));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("main");
+});
+
+test("search, help, look and glass", async () => {
+  const ui = await show([thread("main", "Main"), thread("x", "Отчёт")]);
+  fireEvent.click(ui.getByRole("button", { name: "Найти чат" }));
+  fireEvent.change(ui.getByLabelText("Текст для поиска"), { target: { value: "отч" } });
+  expect(rows(ui.container)).toEqual(["x"]);
+  fireEvent.click(ui.getByRole("button", { name: "Найти чат" }));
+  fireEvent.click(ui.getByRole("button", { name: "Как здесь всё устроено" }));
+  fireEvent.click(ui.getByText("Понятно"));
+  fireEvent.click(ui.getByTitle(/^Открыть проект alpha/));
+  fireEvent.click(ui.getByRole("button", { name: "Оформление проекта" }));
+  fireEvent.click(ui.getByText("🎨"));
+  fireEvent.click(ui.getByText("Буква"));
+  await waitFor(() => {
+    const sets = ui.inspection.rpcCalls.filter((c: any) => c.method === "looks_set");
+    expect(sets.map((c: any) => c.input.look)).toEqual([{ emoji: "🎨" }, {}]);
+  });
+  expect(document.querySelector("style[data-workspaces-glass]")!.textContent).toContain("app-layout-root");
+  fireEvent.click(ui.getByRole("button", { name: "Фон и панель" }));
+  fireEvent.click(ui.getByRole("button", { name: "Общее" }));
+  fireEvent.click(ui.getByLabelText("Эффект стекла"));
+  expect(document.querySelector("style[data-workspaces-glass]")!.textContent).not.toContain("app-layout-root");
+  ui.lifecycle.unmount();
+  expect(document.querySelector("style[data-workspaces-glass]")).toBeNull();
+});
+
+test("projects fold one by one and all at once, and the choice is kept", async () => {
+  const list = [thread("main", "Main", { status: "active" }), thread("other", "Other", { projectId: "p2" })];
+  let ui = await show(list);
+  fireEvent.click(ui.getByRole("button", { name: "Свернуть alpha" }));
+  expect(rows(ui.container)).toEqual(["other"]);
+  ui.getByText(/^работает: \d/);
+  fireEvent.click(ui.getByRole("button", { name: "Свернуть все" }));
+  expect(rows(ui.container)).toEqual([]);
+  cleanup();
+  ui = await show(list);
+  expect(rows(ui.container)).toEqual([]);
+  fireEvent.click(ui.getByRole("button", { name: "Развернуть beta" }));
+  expect(rows(ui.container)).toEqual(["other"]);
+  fireEvent.click(ui.getByRole("button", { name: "Свернуть beta" }));
+  fireEvent.click(ui.getByRole("button", { name: "Развернуть все" }));
+  expect(rows(ui.container).sort()).toEqual(["main", "other"]);
+  fireEvent.click(ui.getByTitle(/^Открыть проект beta/));
+  expect(rows(ui.container)).toEqual(["other"]);
+});
+
+test("the helper opens its one chat and is not listed twice", async () => {
+  let ui = await show([thread("main", "Main")]);
+  fireEvent.click(ui.getByTitle("Чат над всеми проектами"));
+  await waitFor(() => expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("help"));
+  cleanup();
+  ui = await show([thread("main", "Main"), thread("help", "Помощник", { status: "active" })], null, "help");
+  await waitFor(() => expect(rows(ui.container)).toEqual(["main"]));
+  fireEvent.click(ui.getByTitle("Чат над всеми проектами"));
+  await waitFor(() => expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("help"));
+  expect(ui.inspection.rpcCalls.filter((c: any) => c.method === "helper_open")).toEqual([]);
+});
+
+test("Onest reaches the whole app and goes away with the plugin", async () => {
+  const root = document.documentElement.style;
+  const ui = await show([thread("main", "Main")]);
+  expect(root.getPropertyValue("--font-sans")).toContain("Onest");
+  ui.lifecycle.unmount();
+  expect(root.getPropertyValue("--font-sans")).toBe("");
+});
+
+test("fifteen projects: folded at first, and found by name in the switcher", async () => {
+  const many = Array.from({ length: 15 }, (_, i) => ({ id: `m${i}`, name: `project ${i}`, isPersonal: false, href: "", settingsHref: "" }));
+  const ui = await show([thread("a", "Chat A", { projectId: "m3" }), thread("b", "Chat B", { projectId: "m14" })], null, null, many);
+  expect(rows(ui.container)).toEqual([]);
+  ui.getByText("Проекты: 15");
+  const open = () => fireEvent.click(ui.getByTitle("Выбрать проект"));
+  open();
+  fireEvent.change(ui.getByLabelText("Найти проект"), { target: { value: "14" } });
+  fireEvent.keyDown(ui.getByLabelText("Найти проект"), { key: "Enter" });
+  expect(rows(ui.container)).toEqual(["b"]);
+  expect(ui.queryByLabelText("Найти проект")).toBeNull();
+  open();
+  fireEvent.click(ui.getByTitle("project 3"));
+  expect(rows(ui.container)).toEqual(["a"]);
+  open();
+  fireEvent.keyDown(ui.getByLabelText("Найти проект"), { key: "Escape" });
+  expect(ui.queryByLabelText("Найти проект")).toBeNull();
+  open();
+  fireEvent.pointerDown(document.body);
+  expect(ui.queryByLabelText("Найти проект")).toBeNull();
+  fireEvent.click(ui.getByRole("button", { name: "Ко всем проектам" }));
+  ui.getByText("Проекты: 15");
+});
+
+test("a project's name is kept out of translation, other labels are not", async () => {
+  const stop = keepProjectNames(document);
+  const label = (hidden: string, text: string) => {
+    const span = document.createElement("span");
+    span.innerHTML = `<span class="sr-only">${hidden}</span><span data-promptbox-full-label>${text}</span>`;
+    document.body.append(span);
+    return span.lastElementChild!;
+  };
+  const project = label("Project: ", "alpha");
+  const place = label("Environment: ", "Project checkout");
+  await waitFor(() => expect(project.getAttribute("translate")).toBe("no"));
+  expect(place.hasAttribute("translate")).toBe(false);
+  stop();
+});
+
+test("only an open question says it waits; an answer is news, once its agents are done", async () => {
+  const fresh = { indicator: "unread-success", isUnread: true } as const;
+  let ui = await show([thread("main", "Main", fresh), agent("a", { status: "active" })]);
+  expect(ui.queryByText("Ждёт вас")).toBeNull();
+  expect(ui.queryByText("Новые ответы")).toBeNull();
+  cleanup();
+  ui = await show([thread("main", "Main", fresh), agent("a")]);
+  expect(ui.queryByText("Ждёт вас")).toBeNull();
+  ui.getByText("Новые ответы");
+  fireEvent.click(ui.getByRole("button", { name: "Свернуть alpha" }));
+  ui.getByText(/^новый ответ: \d/);
+  cleanup();
+  localStorage.removeItem("bb-plugin-workspace-ui:folded");
+  ui = await show([thread("main", "Main", { hasPendingInteraction: true })]);
+  ui.getByText("Ждёт вас");
+  fireEvent.click(ui.getByRole("button", { name: "Свернуть alpha" }));
+  ui.getByText(/^ждёт вас: \d/);
+});
+
+test("tabs: the stalest gives way, the open one never does", () => {
+  let tabs: Tab[] = [];
+  for (let i = 0; i < MAX_TABS; i++) tabs = visit(tabs, `t${i}`, i);
+  tabs = visit(tabs, "t0", 100);
+  tabs = visit(tabs, "new", 101);
+  expect(tabs).toHaveLength(MAX_TABS);
+  expect(tabs.map((t) => t.id)).toEqual(["t0", "t2", "t3", "t4", "t5", "t6", "t7", "new"]);
+  // A clock set back must not close the chat that was just opened.
+  expect(visit(tabs, "late", -1).map((t) => t.id)).toContain("late");
+  expect(neighbour(["a", "b", "c"], "b")).toBe("c");
+  expect(neighbour(["a", "b"], "b")).toBe("a");
+  expect(neighbour(["a"], "a")).toBeNull();
+});
+
+test("the strip switches and closes chats, and drops the ones that are gone", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify([{ id: "x", at: 1 }, { id: "gone", at: 2 }, { id: "y", at: 3 }]));
+  const threads = [thread("main", "Main"), thread("x", "Chat X", { hasPendingInteraction: true }), thread("y", "Chat Y")];
+  const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "main", projectId: "p1", environment: null }, {
+    sidebarThreads: { status: "ready", threads, projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+  });
+  const open = () => JSON.parse(localStorage.getItem("bb-plugin-workspace-ui:tabs")!).map((t: Tab) => t.id);
+  await waitFor(() => expect(open()).toEqual(["x", "y", "main"]));
+  fireEvent.click(ui.getByRole("button", { name: /^Chat X\. Нужен ваш ответ/ }));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toContain('"x"');
+  fireEvent.click(ui.getByRole("button", { name: "Закрыть вкладку: Chat X" }));
+  expect(open()).toEqual(["y", "main"]);
+  fireEvent.click(ui.getByRole("button", { name: "Закрыть вкладку: Main" }));
+  expect(JSON.stringify(ui.inspection.navigateCalls.at(-1))).toContain('"y"');
+});
+
+test("tabs stand by project, and the window wears the open chat's colour", async () => {
+  expect(groupTabs(["a1", "b1", "a2"], (id) => id[0]!)).toEqual([["a", ["a1", "a2"]], ["b", ["b1"]]]);
+  const threads = [thread("main", "Main"), thread("other", "Other", { projectId: "p2" })];
+  await show(threads, "other");
+  const tint = () => document.documentElement.style.getPropertyValue("--ws-tint");
+  expect(tint()).toBe(COLORS[1]);
+  cleanup();
+  await show(threads, "main");
+  expect(tint()).toBe(COLORS[0]);
+  cleanup();
+  const app = await loadPluginApp(() => import("../app"));
+  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify([{ id: "main", at: 1 }, { id: "other", at: 2 }]));
+  const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "other", projectId: "p2", environment: null }, {
+    sidebarThreads: { status: "ready", threads, projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+  });
+  expect(ui.getByRole("group", { name: "beta" }).querySelector("[aria-current]")!.getAttribute("data-tab")).toBe("other");
+  expect(ui.getByRole("group", { name: "alpha" }).querySelector("[data-tab]")!.getAttribute("data-tab")).toBe("main");
+});
+
+test("the agents page shows who works for whom, and changes an agent's settings", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const updates: any[] = [];
+  const stopped: any[] = [];
+  const threads = [thread("main", "Main"), agent("a", { status: "active" }), agent("b"), thread("solo", "Solo")];
+  const ui = renderSlot(app.navPanels.find((p) => p.id === "agents")! as any, { subPath: "" } as any, {
+    sidebarThreads: { status: "ready", threads, projects, sections: [] },
+    rpc: { looks_get: () => ({}) } as any,
+    sdk: {
+      threads: {
+        defaultExecutionOptions: async () => ({ model: "m", reasoningLevel: "medium", permissionMode: "full", serviceTier: "default" }),
+        output: async ({ threadId }: any) => ({ output: `said by ${threadId}` }),
+        update: async (args: any) => (updates.push(args), {}),
+        stop: async (args: any) => (stopped.push(args), {}),
+      },
+    } as any,
+  });
+  ui.getByText("Сейчас 1 агент работает");
+  ui.getByText("Main");
+  await ui.findByText("M");
+  expect(ui.queryByText("Solo")).toBeNull();
+  expect(ui.queryByText("Agent b")).toBeNull();
+  fireEvent.click(ui.getByText("Показать закончивших: 1"));
+  ui.getByText("Agent b");
+  fireEvent.click(ui.getByText("Agent a"));
+  await ui.findByText("said by a");
+  fireEvent.change(ui.getByLabelText("О чём докладывает главному чату"), { target: { value: "stuck" } });
+  expect(updates).toEqual([{ threadId: "a", parentNotifications: "stuck" }]);
+  fireEvent.click(ui.getByText("Остановить"));
+  expect(stopped).toEqual([]);
+  fireEvent.click(ui.getByText("Точно остановить?"));
+  expect(stopped).toEqual([{ threadId: "a" }]);
+});
+
+test("a tab tells a main chat from an agent, and an agent stands after its main", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify([{ id: "a", at: 1 }, { id: "solo", at: 2 }, { id: "main", at: 3 }]));
+  const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "main", projectId: "p1", environment: null }, {
+    sidebarThreads: { status: "ready", threads: [thread("main", "Main"), agent("a", { status: "active" }), thread("solo", "Solo")], projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+  });
+  expect([...ui.container.querySelectorAll("[data-tab]")].map((n) => n.getAttribute("data-tab"))).toEqual(["main", "a", "solo"]);
+  expect(ui.getByRole("button", { name: /^Agent a\. работает/ }).title).toMatch(/^Агент\./);
+  expect(ui.getByRole("button", { name: /^Solo\./ }).title).toMatch(/^Чат\./);
+  fireEvent.click(ui.getByRole("button", { name: "Агенты этого чата: 1" }));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("agents");
+});
+
+test("leaving a chat does not crash when the browser's scroll returns a promise", async () => {
+  // New Chromium does; an effect that passes it on makes React call it on the way out.
+  const before = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = (() => Promise.resolve()) as never;
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const app = await loadPluginApp(() => import("../app"));
+    const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "a", projectId: "p1", environment: null }, {
+      sidebarThreads: { status: "ready", threads: [thread("a", "One")], projects, sections: [] },
+      rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+    });
+    await ui.findAllByText("One");
+    ui.unmount();
+    expect(error.mock.calls.map(String).filter((c) => c.includes("not a function") || c.includes("must not return"))).toEqual([]);
+  } finally {
+    Element.prototype.scrollIntoView = before;
+    error.mockRestore();
+  }
+});
+
+test("models get short names", () => {
+  expect(["claude-opus-5-6", "claude-haiku-4-5-20251001", "gpt-6.3-astra", "gpt-6", "llmbots/qwen4-35b-a3b-uncensored"].map(modelName)).toEqual([
+    "Opus 5.6", "Haiku 4.5", "GPT-6.3 Astra", "GPT-6", "Qwen4 35b",
+  ]);
+});
+
+test("every tab has its own menu, and a row copies its own link", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const write = vi.fn(async () => undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: write, write } });
+  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify([{ id: "a", at: 1 }, { id: "b", at: 2 }]));
+  const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "b", projectId: "p1", environment: null }, {
+    sidebarThreads: { status: "ready", threads: [thread("a", "One"), thread("b", "Two")], projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+  });
+  for (const id of ["a", "b"]) {
+    const tab = ui.container.querySelector(`[data-tab=${id}]`)!;
+    // The three dots only: the link is copied from the menu.
+    expect(tab.querySelectorAll(".ws-more").length).toBe(1);
+    expect(tab.querySelectorAll(".ws-copy").length).toBe(0);
+  }
+  fireEvent.click(ui.getByRole("button", { name: "Новый чат" }));
+  expect(JSON.stringify(ui.inspection.navigateCalls.at(-1))).toMatch(/compose/i);
+  cleanup();
+  const panel = await show([thread("a", "One"), thread("b", "Two")], "b");
+  fireEvent.click(panel.getByLabelText("Скопировать ссылку на чат: One"));
+  await panel.findByLabelText("Ссылка скопирована: One");
+});
+
+test("the board keeps the user's order, takes in new projects and loses none", () => {
+  const board: Board = { groups: [{ id: "w", name: "Работа", projects: ["b", "gone"] }], loose: ["a", "me"] };
+  const now = arrange(board, ["a", "b", "new", "me"], "me");
+  expect(now).toEqual({ groups: [{ id: "w", name: "Работа", projects: ["b"] }], loose: ["a", "new", "me"] });
+  expect(moveProject(now, "a", "w", "b").groups[0]!.projects).toEqual(["a", "b"]);
+  expect(moveProject(now, "b", null, null)).toEqual({ groups: [{ id: "w", name: "Работа", projects: [] }], loose: ["a", "new", "me", "b"] });
+  expect(moveProject(now, "a", null, "a")).toBe(now);
+  expect(step(now, "me", -1).loose).toEqual(["a", "me", "new"]);
+  expect(step(now, "a", 1).loose).toEqual(["new", "a", "me"]);
+  expect(step(now, "a", -1)).toBe(now);
+  expect(removeGroup(now, "w")).toEqual({ groups: [], loose: ["b", "a", "new", "me"] });
+  const two = { ...now, groups: [...now.groups, { id: "p", name: "Личные", projects: [] }] };
+  expect(moveGroup(two, "p", "w").groups.map((g) => g.id)).toEqual(["p", "w"]);
+  expect(moveGroup(two, "w", null).groups.map((g) => g.id)).toEqual(["p", "w"]);
+});
+
+test("a project is dragged into a group, a new group asks for its name, a removed one keeps its projects", async () => {
+  const saved: Board[] = [];
+  const ui = await show([thread("a", "One")], null, null, projects, { groups: [{ id: "w", name: "Работа", projects: [] }], loose: [] }, saved);
+  await ui.findByText("Работа");
+  ui.getByText(/^Перетащите сюда проект/);
+  const head = ui.getByTitle(/Открыть проект beta/).parentElement!;
+  const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
+  fireEvent.dragStart(head, { dataTransfer });
+  const group = ui.getByRole("region", { name: "Группа Работа" });
+  fireEvent.dragOver(group, { dataTransfer });
+  expect(ui.container.querySelectorAll("[data-drop-line]")).toHaveLength(1);
+  fireEvent.drop(group, { dataTransfer });
+  expect(saved.at(-1)).toEqual({ groups: [{ id: "w", name: "Работа", projects: ["p2"] }], loose: ["p1"] });
+  expect(ui.container.querySelectorAll("[data-drop-line]")).toHaveLength(0);
+
+  fireEvent.click(ui.getByLabelText("Оформить группу Работа"));
+  fireEvent.click(ui.getByText("Убрать группу"));
+  expect(saved.at(-1)!.groups).toHaveLength(1);
+  fireEvent.click(ui.getByText("Точно убрать? Проекты останутся"));
+  expect(saved.at(-1)).toEqual({ groups: [], loose: ["p2", "p1"] });
+  fireEvent.click(ui.getByLabelText("Новая группа проектов"));
+  const field = ui.getByLabelText("Название группы");
+  fireEvent.change(field, { target: { value: "Личные" } });
+  fireEvent.keyDown(field, { key: "Enter" });
+  expect(saved.at(-1)!.groups.map((g) => g.name)).toEqual(["Личные"]);
+});
+
+test("a project added from the new-chat picker is picked, one added elsewhere is not", async () => {
+  const pick = vi.fn();
+  const Probe = ({ ids }: { ids: string[] }) => (usePickNewProject(ids, true, () => true, pick), null);
+  const ui = render(<Probe ids={["a"]} />);
+  ui.rerender(<Probe ids={["a", "b"]} />);
+  expect(pick).not.toHaveBeenCalled();
+  const item = document.createElement("div");
+  item.setAttribute("cmdk-item", "");
+  item.dataset.value = "new-project";
+  document.body.append(item);
+  fireEvent.click(item);
+  item.remove();
+  ui.rerender(<Probe ids={["a", "b", "c"]} />);
+  ui.rerender(<Probe ids={["a", "b", "c", "d"]} />);
+  expect(pick.mock.calls).toEqual([["c"]]);
+});
+
+test("the user picks the models for agents and says what each is for", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const saved: any[] = [];
+  const model = (id: string) => ({ id, about: "", efforts: ["low"] });
+  const ui = renderSlot(app.navPanels.find((p) => p.id === "agents")! as any, { subPath: "" } as any, {
+    sidebarThreads: { status: "ready", threads: [thread("solo", "Solo")], projects, sections: [] },
+    rpc: {
+      looks_get: () => ({}),
+      router_get: () => saved.at(-1) ?? { on: true, models: {} },
+      router_set: (next: any) => (saved.push(next), next),
+      router_catalog: () => [{ id: "codex", name: "Codex", models: [model("gpt-6.3-astra"), model("gpt-5.6-luna")], limits: [{ model: null, used: 88, resetsAt: null }] }],
+    } as any,
+  });
+  await ui.findByText("Главный чат сам подбирает модель под задачу. Можно брать: 1.");
+  fireEvent.click(ui.getByText("Выбрать модели и для чего они"));
+  ui.getByText(/88%/);
+  expect(ui.queryByText("GPT-5.6 Luna")).toBeNull();
+  fireEvent.click(ui.getByText("Показать остальные: 1"));
+  fireEvent.click(ui.getByRole("checkbox", { name: "GPT-5.6 Luna" }));
+  expect(saved.at(-1).models).toEqual({ "codex/gpt-5.6-luna": { on: true, use: "" } });
+  const use = ui.getByLabelText("Для чего GPT-6.3 Astra");
+  fireEvent.change(use, { target: { value: "Только проверка" } });
+  fireEvent.blur(use);
+  expect(saved.at(-1).models["codex/gpt-6.3-astra"]).toEqual({ on: true, use: "Только проверка" });
+  expect(saved.at(-1).models["codex/gpt-5.6-luna"].on).toBe(true);
+  fireEvent.click(ui.getByRole("checkbox", { name: "Включено" }));
+  expect(saved.at(-1).on).toBe(false);
+  expect(ui.queryByText("Выбрать модели и для чего они")).toBeNull();
+});
+
+test("the conversation look can be switched off and leaves nothing behind", async () => {
+  const ui = await show([thread("main", "Main")]);
+  const look = () => document.querySelector("style[data-workspaces-chat]");
+  expect(look()).not.toBeNull();
+  fireEvent.click(ui.getByRole("button", { name: "Фон и панель" }));
+  fireEvent.click(ui.getByRole("button", { name: "Общее" }));
+  fireEvent.click(ui.getByLabelText("Цветная переписка"));
+  expect(look()).toBeNull();
+  fireEvent.click(ui.getByLabelText("Цветная переписка"));
+  expect(look()).not.toBeNull();
+  ui.unmount();
+  expect(look()).toBeNull();
+});
+
+test("a new chat opens in the project the user is in, by click and by keys", async () => {
+  const go = vi.fn();
+  const Probe = ({ at }: { at?: string }) => (useNewChatHere(at, go), null);
+  const nav = document.createElement("div");
+  nav.dataset.bbPlugin = "navigation";
+  nav.innerHTML = '<button aria-label="Новый чат (⌘ N)" aria-keyshortcuts="Meta+N"><i></i></button><button aria-label="Главная"></button>';
+  document.body.append(nav);
+  const tick = () => new Promise((done) => setTimeout(done, 5));
+  const ui = render(<Probe at="p1" />);
+  fireEvent.click(nav.querySelector("i")!);
+  await tick();
+  expect(go.mock.calls).toEqual([["p1"]]);
+  ui.rerender(<Probe at="p2" />);
+  fireEvent.keyDown(document.body, { code: "KeyN", metaKey: true });
+  fireEvent.keyDown(document.body, { code: "KeyN", metaKey: true, shiftKey: true });
+  fireEvent.click(nav.querySelectorAll("button")[1]!);
+  await tick();
+  expect(go.mock.calls).toEqual([["p1"], ["p2"]]);
+  ui.rerender(<Probe />);
+  fireEvent.click(nav.querySelector("i")!);
+  await tick();
+  expect(go).toHaveBeenCalledTimes(2);
+  nav.remove();
+});
