@@ -1,6 +1,5 @@
 import { plural, tr } from "./lang";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
-import { defineRpcContract } from "@get-bb/plugin-sdk";
 import {
   ThreadTitle,
   definePluginApp,
@@ -52,7 +51,8 @@ import type { Look, Looks, rpcContract } from "./server";
 import { ago, buildTree, descendants, groupByPlace, isNews, needsYou, rank, stateOf, touched, type State, type Place, type Thread, type Tree } from "./model";
 
 const ALL = "all";
-const git = defineRpcContract({
+// A plain object: the SDK itself is not there when bb installs from Git.
+const git = {
   status: {
     input: z.object({ keys: z.array(z.string()) }),
     output: z.record(
@@ -71,7 +71,7 @@ const git = defineRpcContract({
       }),
     ),
   },
-});
+};
 
 interface Workspace extends Dressed {
   threads: Thread[];
