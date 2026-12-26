@@ -2,17 +2,9 @@
 import { useEffect, useState } from "react";
 import { useSdk } from "@get-bb/plugin-sdk/app";
 import { isWorking, type Thread } from "./model";
+import { plain } from "./plain";
 
-/** Markdown as one plain line, for a glimpse of an answer. */
-export const plain = (text: string) =>
-  text
-    .replace(/```[\s\S]*?(```|$)/g, " ")
-    .replace(/^\s*\|.*$/gm, " ")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
-    .replace(/[*`]|__/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+export { plain };
 
 const AGAIN = 20_000;
 const heard = new Map<string, { moment: number; text: string }>();

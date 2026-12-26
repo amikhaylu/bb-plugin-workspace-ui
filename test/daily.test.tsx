@@ -155,28 +155,29 @@ test("a long project shows a few chats and the living ones, a folded one keeps t
   expect(rows()).toEqual(["t8"]);
 });
 
-test("the chat's team is above the message field while somebody works", async () => {
+test("the chat's team is above the message field: a line when all finished, the busy ones while they work", async () => {
   const app = await loadPluginApp(() => import("../app"));
   const team = app.composerCustomizations.find((c) => c.id === "team")!.banners![0]!;
   const show = (threads: Thread[], threadId = "main") =>
     renderSlot(team as any, {} as any, {
       context: { threadId, projectId: "p1" },
       sidebarThreads: state(threads),
-      sdk: { threads: { output: async ({ threadId }: any) => ({ output: `## Said\n**by** ${threadId}` }) } } as any,
+      rpc: { roles_get: () => ({}), crew_tasks: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, ""])), crew_pulse: () => ({}) } as any,
     } as any);
   let ui = show([thread("main", "Main"), agent("done")]);
-  expect(ui.container.textContent).toBe("");
+  ui.getByText("1 агент, все закончили");
+  expect(ui.container.querySelectorAll("li")).toHaveLength(0);
   ui.unmount();
   ui = show([thread("main", "Main"), agent("done"), agent("w", { status: "active" }), agent("q", { hasPendingInteraction: true }), thread("x", "Other", { status: "active" })]);
-  ui.getByText("закончили 1 из 3");
-  await ui.findByText("Said by w");
+  ui.getByText("работают 1 из 3");
   // Who asks stands first.
-  expect([...ui.container.querySelectorAll("li button")].map((b) => b.getAttribute("title")?.split("\n")[0] ?? b.textContent)).toEqual(["Agent q", "Agent w", "Посмотреть и настроить"]);
+  expect([...ui.container.querySelectorAll("li button")].map((b) => b.getAttribute("title") ?? b.textContent)).toEqual(["Agent q", "Agent w", "Вся команда: 3 агента"]);
+  ui.getByText("Ждёт вашего ответа");
   fireEvent.click(ui.getByText("Agent q"));
-  fireEvent.click(ui.getByText("Посмотреть и настроить"));
-  expect(JSON.stringify(ui.inspection.navigateCalls)).toMatch(/"q".*agents/);
-  fireEvent.click(ui.getByRole("button", { name: /Команда этого чата/ }));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toContain('"q"');
+  fireEvent.click(ui.getByText("Команда"));
   expect(ui.queryByText("Agent q")).toBeNull();
   ui.unmount();
+  // An agent has no team of its own, and a chat without agents shows nothing.
   expect(show([thread("main", "Main"), agent("w", { status: "active" })], "w").container.textContent).toBe("");
 });

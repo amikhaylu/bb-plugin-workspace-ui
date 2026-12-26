@@ -263,6 +263,11 @@ main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid
 .ws-range { appearance: none; height: 18px; background: transparent; border-radius: 99px; }
 .ws-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--foreground) var(--at), color-mix(in oklab, var(--foreground) 20%, transparent) var(--at)); }
 .ws-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: var(--background); border: 2px solid var(--foreground); }
+/* An agent's role: its own hue, equally dark for every role. */
+.ws-role { color: oklch(.47 calc(.13 * var(--ws-c)) var(--ws-h)); }
+.ws-role-plate { background: oklch(.62 calc(.13 * var(--ws-c)) var(--ws-h) / .14); }
+.dark .ws-role { color: oklch(.83 calc(.1 * var(--ws-c)) var(--ws-h)); }
+.dark .ws-role-plate { background: oklch(.7 calc(.12 * var(--ws-c)) var(--ws-h) / .2); }
 /* The agents above the message field: the same sheet as the field itself. bb's
  * own card with the same agents steps aside only while ours is there. */
 .ws-team { background: var(--background); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 11%, transparent); }

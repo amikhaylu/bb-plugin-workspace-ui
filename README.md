@@ -31,8 +31,9 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
 | 🏠 **Start page** | What waits for you, running work, new answers and what is left of your model limits. |
-| 👥 **Team of the chat** | Above the message field: which agents work for this chat, what each said last, and how many are done. |
-| 🤖 **Agents page** | Who works for whom and on which model. Stop an agent or archive finished ones. |
+| 👥 **Team of the chat** | Above the message field: which agents work for this chat, who each one is (backend developer, tester, designer) and what it does right now. |
+| 🧭 **The whole team beside it** | Next to the chat: how many of whom, who is busy, the steps and the last answer of each. Search and filter by role, made for a hundred agents too. |
+| 🤖 **Agents page** | The teams of all chats on one page. Correct an agent's role or model, stop it, or archive finished ones. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 

@@ -3,9 +3,9 @@ import { readFileSync, readdirSync } from "node:fs";
 import ts from "typescript";
 
 const RUSSIAN = /[А-Яа-яЁё]/;
-/** Files whose Russian is not said through tr(): prompts carry both languages
- * side by side, and steps.ts only works while the interface is Russian. */
-const OWN_WAY = new Set(["en.ts", "helper.ts", "router.ts", "steps.ts", "lang.ts", "labels.ts"]);
+/** Files whose Russian is not said through tr(): prompts and
+ * roles carry both languages side by side, and steps.ts only works while the interface is Russian. */
+const OWN_WAY = new Set(["en.ts", "helper.ts", "router.ts", "steps.ts", "lang.ts", "labels.ts", "roles.ts"]);
 
 export function words(root: string) {
   const said = new Set<string>();

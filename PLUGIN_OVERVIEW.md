@@ -8,8 +8,9 @@ The sidebar lists your projects instead of one long run of chats. Each project h
 - **Start page.** Under the composer: what waits for you, running work, new answers, your projects and what is left of your model limits.
 - **Board.** Opens from the start page. A column for each project, a card for each chat. Open one project to see its chats by stage. A chat opens beside the board, and there is a list view too.
 - **Tabs.** Up to eight open chats in the header. Ctrl+Tab switches between them.
-- **Team of the chat.** Above the message field you see which agents work for this chat, what each said last, and how many are done.
-- **Agents page.** Who works for whom and on which model. Stop an agent, or archive those that finished long ago.
+- **Team of the chat.** Above the message field you see which agents work for this chat, who each one is (backend developer, tester, designer) and what it does right now.
+- **The whole team beside it.** A tab next to the chat counts the agents by role and shows the steps and the last answer of each. Search and filters keep it readable with a hundred agents.
+- **Agents page.** The teams of all chats on one page. Correct an agent's role or model, stop it, or archive those that finished long ago.
 - **Looks.** Quiet, glass, or the same as bb. Eight ready colors, or your own for the background and the sidebar. Each part can be turned off.
 - **New chat in the open project.** The New chat button starts in the project you are in.
 - **Search** through chat titles and message text.

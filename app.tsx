@@ -47,7 +47,10 @@ import { AGENT_WORD, Crown, DOT, HelperMark, Menu, Sign, StateMark, TONE, Tile, 
 import { keepProjectNames } from "./labels";
 import { translateSteps } from "./steps";
 import { Home } from "./home";
-import { Team } from "./team";
+import { Team, TeamTab, useHasTeam } from "./team";
+import { useCrew, type Crew } from "./crewdata";
+import { RoleIcon } from "./crew";
+import { roleName, taskOf, type RoleId } from "./roles";
 import { FoundMessages } from "./messages";
 import { besideTab, groupTabs, neighbour, setDrawn, setTabs, useTabs, visit } from "./tabs";
 import type { Look, Looks, rpcContract } from "./server";
@@ -97,6 +100,8 @@ interface Shared {
   toggle: (key: string) => void;
   /** Every chat says which model runs it, not only the open one. */
   full: boolean;
+  /** Who each agent is. */
+  crew: Crew;
 }
 
 function RenameField({ thread, onDone, className = "h-8 text-sm" }: { thread: Thread; onDone: () => void; className?: string }) {
@@ -198,6 +203,9 @@ function Row(props: {
   // One line for every chat; the open one says more, and the user may ask for more of all.
   const full = shared.full || active;
   const by = model ? modelName(model) : null;
+  const role = agent ? shared.crew.who(thread) : null;
+  // An agent is told by who it is; its task goes under that.
+  const task = role && taskOf(thread.displayTitle, role);
   const small = [props.note, full && by, extra].filter(Boolean).join(" · ");
   return (
     <ThreadContextMenu thread={thread} requestRename={rename}>
@@ -222,15 +230,17 @@ function Row(props: {
             <span
               className={cx(
                 "min-w-0 flex-1 text-[13.5px] leading-5",
-                full ? "line-clamp-2" : "truncate",
+                full && !role ? "line-clamp-2" : "truncate",
+                role && "font-medium",
                 (active || (!agent && (state === "fresh" || state === "question"))) && "font-semibold",
               )}
             >
-              {thread.displayTitle}
+              {role ? roleName(role) : thread.displayTitle}
             </span>
             {thread.isPinned ? <Icon name="Pin" aria-label={tr("Закреплён")} className="mt-1 size-3 shrink-0 text-foreground/75" /> : null}
             <Sign state={state} words={words} time={ago(touched(thread), shared.now)} />
           </span>
+          {task ? <span className={cx("block text-xs leading-4 text-foreground/80 dark:text-foreground/90", active ? "line-clamp-2" : "truncate")}>{task}</span> : null}
           {small ? (
             <span className="flex items-center gap-1.5 text-xs leading-4 text-foreground/80 dark:text-foreground/90">
               {full && by ? <ProviderIcon providerKind="agent" provider={shared.providers.get(thread.providerId) ?? { id: thread.providerId }} fallback="Bot" className="size-3 shrink-0" /> : null}
@@ -260,8 +270,9 @@ function agentSummary(agents: readonly Thread[]): [State, string] {
   return ["done", agents.length === 1 ? tr("1 агент закончил") : tr("{0} закончили", total)];
 }
 
-/** A chat and the agents it called. Finished agents fold into one line; an
- * agent that works, asks or is open always shows. */
+const SOME = 8;
+/** A chat and the agents it called. Finished agents fold into one line; those
+ * at work show, and one that asks or is open shows always. */
 function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Shared }) {
   const navigate = useBbNavigate();
   const agents = descendants(tree, thread.id).sort(
@@ -269,9 +280,11 @@ function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Sh
   );
   const key = `agents:${thread.id}`;
   const open = shared.opened.includes(key);
-  const live = (t: Thread) =>
-    stateOf(t) === "question" || stateOf(t) === "working" || t.id === shared.activeThreadId;
-  const shown = open ? agents : agents.filter(live);
+  const always = (t: Thread) => stateOf(t) === "question" || t.id === shared.activeThreadId;
+  const works = (t: Thread) => stateOf(t) === "working";
+  // A hundred agents would bury the projects: the rest are on their own page.
+  const shown = agents.filter((t, i) => always(t) || (i < SOME && (open || works(t))));
+  const cut = agents.some((t) => works(t) && !shown.includes(t));
   const [state, words] = agentSummary(agents);
   const fold = (
     <button
@@ -281,33 +294,21 @@ function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Sh
       onClick={() => shared.toggle(key)}
       className={cx("-mx-1 flex h-6 w-8 cursor-pointer items-center justify-center gap-0.5 rounded-md text-[11px] font-medium hover:bg-foreground/10", focus, TONE[state], open && "bg-foreground/7")}
     >
-      <Icon name="Bot" className="size-3.5 shrink-0" />
-      <span aria-hidden>{agents.length > 99 ? "99+" : agents.length}</span>
+      {agents.length < 100 ? <Icon name="Bot" className="size-3.5 shrink-0" /> : null}
+      <span aria-hidden>{agents.length}</span>
       <span className="sr-only">{words}</span>
     </button>
   );
   return (
     <div>
       <Row thread={thread} shared={shared} agents={agents} mark={agents.length > 0 ? fold : undefined} />
-      {open && agents.length > 0 ? (
-        <p className="pb-1.5 pl-10 pr-2 pt-0.5 text-xs leading-4 text-foreground/75">{tr("Они отчитываются этому чату сами. Писать им не нужно.")}{" "}
-          <button
-            type="button"
-            onClick={() => {
-              navigate.toPluginPanel("agents", { subPath: thread.id });
-              shared.onNavigate();
-            }}
-            className={cx("cursor-pointer rounded font-medium text-foreground underline underline-offset-2", focus)}
-          >{tr("Посмотреть и настроить")}</button>
-        </p>
-      ) : null}
       {shown.map((t) => (
         <Row
           key={t.id}
           thread={t}
           shared={shared}
           agent
-          mark={<Icon name="Bot" aria-hidden className="size-3.5 text-foreground/75" />}
+          mark={<RoleIcon role={shared.crew.who(t) ?? "worker"} />}
           note={
             t.environment?.branchName && t.environment.id !== thread.environment?.id
               ? t.environment.branchName
@@ -315,6 +316,19 @@ function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Sh
           }
         />
       ))}
+      {(open && agents.length > 0) || cut ? (
+        <button
+          type="button"
+          title={tr("Они отчитываются этому чату сами. Писать им не нужно.")}
+          onClick={() => {
+            navigate.toPluginPanel("agents", { subPath: thread.id });
+            shared.onNavigate();
+          }}
+          className={cx("mb-1 flex h-8 w-full cursor-pointer items-center rounded-lg pl-[62px] pr-2 text-left text-[13px] font-medium text-foreground hover:bg-foreground/5", focus)}
+        >
+          {shown.length < agents.length ? tr("Ещё {0}, вся команда", agents.length - shown.length) : tr("Вся команда")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -411,7 +425,7 @@ const HELP: [string, string][] = [
   ["Проекты", "Строка с цветной буквой. Нажмите на неё, и под ней откроются чаты проекта. Наведите мышь: плюс начнёт в проекте новый чат, три точки покажут остальное."],
   ["Помощник", "Чат над всеми проектами. Спросите его, что сейчас происходит, что делать дальше и куда за этим идти."],
   ["Чат", "Одна задача. Пишите сюда всё, что к ней относится: вопросы, правки, продолжение."],
-  ["Главный чат и агенты", "Робот с числом слева от чата: столько агентов работает на этот чат. Нажмите на него, чтобы их увидеть. Пишите главному чату: агенты сами отчитываются ему. Если у агента появится вопрос, вы увидите его здесь."],
+  ["Главный чат и агенты", "Робот с числом слева от чата: столько агентов работает на этот чат. Нажмите на него, чтобы их увидеть. У каждого агента своя роль: бэкендер, тестировщик, дизайнер. Вся команда и что делает каждый открывается над полем ввода главного чата. Пишите главному чату: агенты сами отчитываются ему."],
   ["Модели для агентов", "Главный чат сам решает, какой моделью делать каждую часть работы: простое отдаёт дешёвым, сложное сильным. Какие модели ему можно брать и для чего, вы выбираете на странице «Агенты»."],
   [SIGNS, ""],
   ["Группы проектов", "Например, «Личные» и «Работа». Создайте группу через три точки у слова «Проекты», потом перетащите в неё проекты. Порядок тоже меняется перетаскиванием."],
@@ -1044,6 +1058,7 @@ function Workspaces(props: PluginThreadListProps) {
   useOnest(getFont, onest);
   useEffect(() => showFolders(document, (ask) => rpc.call("file_reveal", ask)), [rpc]);
 
+  const crew = useCrew(useMemo(() => threads.filter((t) => t.parentThreadId && !t.isArchived && !t.isHidden), [threads]));
   const shared: Shared = {
     activeThreadId,
     now,
@@ -1052,6 +1067,7 @@ function Workspaces(props: PluginThreadListProps) {
     folders,
     opened,
     full,
+    crew,
     toggle: (key) =>
       setOpened(opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]),
   };
@@ -1069,7 +1085,7 @@ function Workspaces(props: PluginThreadListProps) {
   const names = new Map(workspaces.map((ws) => [ws.project.id, ws.name]));
   const needle = query.trim().toLocaleLowerCase();
   const found = needle
-    ? visible.filter((t) => `${t.displayTitle} ${t.environment?.branchName ?? ""} ${names.get(t.projectId) ?? ""}`.toLocaleLowerCase().includes(needle))
+    ? visible.filter((t) => `${t.displayTitle} ${(t.parentThreadId && crew.who(t) && roleName(crew.who(t)!)) || ""} ${t.environment?.branchName ?? ""} ${names.get(t.projectId) ?? ""}`.toLocaleLowerCase().includes(needle))
     : null;
 
   if (status === "loading" && threads.length === 0)
@@ -1328,6 +1344,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
     setTabs((all) => visit(all, threadId, Date.now()));
   }, [threadId]);
   const byId = useMemo(() => new Map(threads.map((t) => [t.id, t])), [threads]);
+  const crew = useCrew(useMemo(() => tabs.flatMap((t) => byId.get(t.id) ?? []).filter((t) => t.parentThreadId), [tabs, byId]));
   // Deleted and archived chats give their place back.
   useEffect(() => {
     if (status !== "ready") return;
@@ -1355,11 +1372,12 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
   useEffect(() => setDrawn(order));
   const trees = new Map(groups.map(([group]) => [group, buildTree(threads.filter((t) => t.projectId === group && !t.isArchived))]));
   /** What a tab is and does: a main chat, an agent, or a plain chat. */
-  const about = (thread: Thread): { role: string; agents: number; state: State; words: string } => {
+  const about = (thread: Thread): { role: string; who?: RoleId; agents: number; state: State; words: string } => {
     if (thread.parentThreadId && byId.has(thread.parentThreadId)) {
       const own = stateOf(thread);
       const state = own === "fresh" ? "done" : own;
-      return { role: tr("Агент"), agents: 0, state, words: tr(AGENT_WORD[own]) };
+      const who = crew.who(thread) ?? "worker";
+      return { role: roleName(who), who, agents: 0, state, words: tr(AGENT_WORD[own]) };
     }
     const tree = trees.get(thread.projectId);
     const agents = tree ? descendants(tree, thread.id) : [];
@@ -1429,9 +1447,9 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
               // Archived and hidden chats are not in the list; bb knows their title.
               const thread = byId.get(id);
               const current = id === threadId;
-              const title = thread?.displayTitle ?? "";
               if (thread && renaming === id) return field(thread);
-              const { role, agents, state, words } = thread ? about(thread) : { role: tr("Чат"), agents: 0, state: "done" as State, words: "" };
+              const { role, who, agents, state, words } = thread ? about(thread) : { role: tr("Чат"), who: undefined, agents: 0, state: "done" as State, words: "" };
+              const title = thread ? (who && who !== "worker" ? `${role}: ${taskOf(thread.displayTitle, who)}` : thread.displayTitle) : "";
               const parent = thread?.parentThreadId ? byId.get(thread.parentThreadId) : undefined;
               const hint = [role, title, words, name].filter(Boolean).join(". ");
               // One mark says it all: the colour is the project, the robot an agent, the dot the state.
@@ -1439,9 +1457,9 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                 <span className="relative shrink-0">
                   {group === "helper" ? (
                     <HelperMark size="size-4 rounded-[5px] text-[10px]" emoji={looks.helper?.emoji} />
-                  ) : role === tr("Агент") ? (
+                  ) : who ? (
                     <span className="grid size-4 place-items-center rounded-[5px]" style={{ background: ws?.color ?? "#52525b", color: "#fff" }}>
-                      <Icon name="Bot" className="size-3" />
+                      <RoleIcon plain role={who} className="size-3" />
                     </span>
                   ) : ws ? (
                     <Tile ws={ws} size="size-4 rounded-[5px] text-[10px]" />
@@ -1569,6 +1587,16 @@ export default definePluginApp((app) => {
         if (next) navigate.toThread(next);
       },
     });
+  app.slots.experimental_tab({
+    id: "team",
+    title: tr("Команда"),
+    icon: "Bot",
+    context: { kind: "thread" },
+    availability: "fixed",
+    layout: "flush",
+    useVisible: useHasTeam,
+    component: TeamTab,
+  });
   app.composer.customize({ id: "team", scopes: ["thread"], banners: [{ id: "team", chrome: "bare", component: Team }] });
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it

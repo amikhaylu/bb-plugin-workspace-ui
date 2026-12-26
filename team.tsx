@@ -1,52 +1,79 @@
-/** The agents of the open chat, right above its message field: who works, on
- * what, and what each said last. It is there only while somebody works or asks. */
+/** The agents of the open chat. Above its message field: who works, on what,
+ * and what each does now. In the panel beside the chat: the whole team. */
 import { useEffect, useMemo, useState } from "react";
-import { experimental_Icon as Icon, experimental_useSidebarThreads as useSidebarThreads, useBbNavigate, useComposer } from "@get-bb/plugin-sdk/app";
+import { experimental_Icon as Icon, experimental_useAppPanel as useAppPanel, experimental_useSidebarThreads as useSidebarThreads, useBbNavigate, useComposer } from "@get-bb/plugin-sdk/app";
 import { useLang } from "./follow";
-import { plural, tr } from "./lang";
-import { ago, buildTree, descendants, rank, stateOf, touched, type Thread } from "./model";
-import { useSaid } from "./said";
+import { tr } from "./lang";
+import { ago, buildTree, descendants, stateOf, touched, type Thread } from "./model";
+import { agentsWords, byState, CrewBoard, Faces, RoleMark } from "./crew";
+import { deedNow, lastWords, useCrew, usePulses } from "./crewdata";
+import type { Pulse } from "./pulse";
+import { roleName, taskOf, type RoleId } from "./roles";
+import { Now } from "./steps-view";
 import { useStored } from "./store";
 import { AGENT_WORD, StateMark, cx, focus } from "./ui";
 
 const SHOWN = 4;
 
-export function Team() {
-  const lang = useLang();
-  const { scope } = useComposer();
+/** Everybody who works for this chat, the busy ones first. */
+export function useAgentsOf(id: string | null): Thread[] {
   const { threads } = useSidebarThreads();
-  const navigate = useBbNavigate();
-  const [open, setOpen] = useStored("team-open", true);
+  return useMemo(() => {
+    const main = threads.find((t) => t.id === id);
+    if (!main) return [];
+    return descendants(buildTree(threads.filter((t) => t.projectId === main.projectId && !t.isArchived && !t.isHidden)), main.id).sort(byState);
+  }, [threads, id]);
+}
+
+function useNow() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(timer);
   }, []);
+  return now;
+}
+
+export const TEAM_TAB = { id: "team", context: { kind: "thread" }, availability: "fixed" } as const;
+
+export function Team() {
+  const lang = useLang();
+  const { scope } = useComposer();
+  const navigate = useBbNavigate();
+  const panel = useAppPanel();
+  const [open, setOpen] = useStored("team-open", true);
+  const now = useNow();
   const id = scope.kind === "thread" ? scope.threadId : null;
-  const agents = useMemo(() => {
-    const main = threads.find((t) => t.id === id);
-    return main ? descendants(buildTree(threads.filter((t) => t.projectId === main.projectId && !t.isArchived && !t.isHidden)), main.id) : [];
-  }, [threads, id]);
-  const live = agents.filter((t) => ["question", "working"].includes(stateOf(t))).sort((a, b) => rank(a) - rank(b) || touched(b) - touched(a));
-  if (!id || live.length === 0) return null;
-  const done = agents.filter((t) => ["fresh", "done"].includes(stateOf(t))).length;
-  const all = () => navigate.toPluginPanel("agents", { subPath: id });
+  const agents = useAgentsOf(id);
+  const crew = useCrew(agents);
+  const live = agents.filter((t) => ["question", "working"].includes(stateOf(t)));
+  const pulseOf = usePulses(live.slice(0, SHOWN));
+  if (!id || agents.length === 0) return null;
+  const working = agents.filter((t) => stateOf(t) === "working").length;
+  // Where the chat has no panel of its own, as beside the board, the page opens.
+  const all = () => void (panel.openTab({ tab: TEAM_TAB }) || navigate.toPluginPanel("agents", { subPath: id }));
+  const busy = live.length > 0;
   return (
     <section aria-label={tr("Команда этого чата")} translate={lang === "en" ? "no" : undefined} className="ws-team @container rounded-2xl p-1">
-      <div className="flex items-center gap-1">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className={cx("flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-foreground hover:bg-foreground/5", focus)}>
-          <span className="grid w-4 shrink-0 place-items-center"><Icon name="Bot" className="size-4" /></span>
-          <span className="truncate font-semibold">{tr("Команда этого чата")}</span>
-          <span className="ml-auto shrink-0 text-[13px] text-foreground/75">{done > 0 ? tr("закончили {0} из {1}", done, agents.length) : plural(live.length, "агент работает", "агента работают", "агентов работают")}</span>
-          <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
-        </button>
-      </div>
-      {open ? (
+      <button
+        type="button"
+        aria-expanded={busy ? open : undefined}
+        onClick={() => (busy ? setOpen(!open) : all())}
+        className={cx("flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-foreground hover:bg-foreground/5", focus)}
+      >
+        <span className="shrink-0 font-semibold">{tr("Команда")}</span>
+        <span className="hidden min-w-0 @min-[420px]:flex"><Faces agents={agents} crew={crew} /></span>
+        <span className="ml-auto truncate text-[13px] text-foreground/75">{working > 0 ? tr("работают {0} из {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
+        <Icon name={busy ? "ChevronDown" : "ChevronRight"} className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", busy && open && "rotate-180")} />
+      </button>
+      {busy && open ? (
         <ul>
-          {live.slice(0, SHOWN).map((t) => <Member key={t.id} thread={t} now={now} />)}
+          {live.slice(0, SHOWN).map((t) => (
+            <Member key={t.id} thread={t} role={crew.who(t)} pulse={pulseOf(t)} now={now} />
+          ))}
           <li>
-            <button type="button" onClick={all} className={cx("flex h-8 w-full cursor-pointer items-center rounded-xl pl-9 pr-2.5 text-left text-[13px] text-foreground/75 hover:bg-foreground/5", focus)}>
-              {live.length > SHOWN ? tr("Ещё {0}", plural(live.length - SHOWN, "агент работает", "агента работают", "агентов работают")) : tr("Посмотреть и настроить")}
+            <button type="button" onClick={all} className={cx("flex h-8 w-full cursor-pointer items-center rounded-xl px-2.5 pl-[52px] text-left text-[13px] font-medium text-foreground hover:bg-foreground/5", focus)}>
+              {tr("Вся команда: {0}", agentsWords(agents.length))}
             </button>
           </li>
         </ul>
@@ -55,21 +82,43 @@ export function Team() {
   );
 }
 
-function Member({ thread, now }: { thread: Thread; now: number }) {
+function Member({ thread, role, pulse, now }: { thread: Thread; role: RoleId | null; pulse?: Pulse; now: number }) {
   const navigate = useBbNavigate();
-  const said = useSaid(thread, true);
   const state = stateOf(thread);
+  const said = pulse && lastWords(pulse.steps);
+  const deed = pulse && deedNow(pulse.steps);
   return (
     <li>
-      <button type="button" title={[thread.displayTitle, said].filter(Boolean).join("\n")} onClick={() => navigate.toThread(thread.id)} className={cx("flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-1 text-left text-foreground hover:bg-foreground/5", focus)}>
-        <StateMark state={state} />
-        <span className="sr-only">{tr(AGENT_WORD[state])}</span>
-        <span className="flex min-w-0 flex-1 flex-col @min-[560px]:flex-row @min-[560px]:items-baseline @min-[560px]:gap-3">
-          <span className="min-w-0 shrink-0 truncate text-[13.5px] font-medium leading-5 @min-[560px]:max-w-[46%]">{thread.displayTitle}</span>
-          {said ? <span className="min-w-0 truncate text-[13px] leading-5 text-foreground/75">{said}</span> : null}
+      <button type="button" title={[thread.displayTitle, said].filter(Boolean).join("\n")} onClick={() => navigate.toThread(thread.id)} className={cx("flex w-full cursor-pointer items-start gap-3 rounded-xl px-2.5 py-1.5 text-left text-foreground hover:bg-foreground/5", focus)}>
+        <RoleMark role={role ?? "worker"} size="mt-0.5 size-[30px] rounded-[9px]" icon="size-4" />
+        <span className="min-w-0 flex-1">
+          <span className="flex min-w-0 items-baseline gap-2">
+            {role ? <span className="shrink-0 text-[13.5px] font-semibold leading-5">{roleName(role)}</span> : null}
+            <span className="min-w-0 truncate text-[13.5px] leading-5">{role ? taskOf(thread.displayTitle, role) : thread.displayTitle}</span>
+          </span>
+          <span className="block truncate text-[13px] leading-[18px] text-foreground/75">
+            {state === "question" ? tr("Ждёт вашего ответа") : said ? said : deed ? <Now step={deed} /> : tr("Начинает")}
+          </span>
         </span>
-        <span className="shrink-0 text-[13px] text-foreground/75">{ago(touched(thread), now)}</span>
+        <span className="flex h-5 shrink-0 items-center gap-1 text-xs text-foreground/75">
+          <StateMark state={state} />
+          <span className="sr-only">{tr(AGENT_WORD[state])}</span>
+          {ago(thread.experimental_statusChangedAt || touched(thread), now)}
+        </span>
       </button>
     </li>
   );
 }
+
+/** The tab beside the main chat. Chats without agents do not have it. */
+export function TeamTab({ threadId }: { threadId: string }) {
+  const lang = useLang();
+  const now = useNow();
+  const agents = useAgentsOf(threadId);
+  return (
+    <div className="h-full overflow-y-auto px-4 py-4" translate={lang === "en" ? "no" : undefined}>
+      {agents.length > 0 ? <CrewBoard agents={agents} now={now} /> : <p className="text-sm text-foreground/80">{tr("У этого чата пока нет агентов.")}</p>}
+    </div>
+  );
+}
+export const useHasTeam = ({ threadId }: { threadId: string }) => useAgentsOf(threadId).length > 0;

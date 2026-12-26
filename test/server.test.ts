@@ -128,3 +128,52 @@ test("prompts follow the language of the window, and it is remembered", async ()
   await expect(other.harness.behavior.callRpc("lang_set", "xx")).rejects.toThrow();
   await other.harness.lifecycle.dispose();
 });
+
+test("the window learns each agent's task, steps and plan, and one lost agent spoils nothing", async () => {
+  const asked: any[] = [];
+  let busy = 0;
+  let most = 0;
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "workspace-ui",
+    sdk: {
+      threads: {
+        events: {
+          list: async (args: any) => {
+            asked.push(args);
+            most = Math.max(most, ++busy);
+            await new Promise((done) => setTimeout(done, 1));
+            busy--;
+            if (args.threadId === "gone") throw new Error("no such thread");
+            if (args.order === "asc") return args.threadId === "mute" ? [] : [{ type: "client/turn/requested", createdAt: 1, data: { input: [{ type: "text", text: " Ты тестировщик. " }, { type: "image" }] } }];
+            return [{ type: "item/started", createdAt: 5, data: { item: { id: "i", type: "fileRead", path: "/x/cart.ts" } } }];
+          },
+        },
+        experimental_headState: async ({ threadId }: any) => {
+          if (threadId === "plain") throw new Error("no head");
+          return { pendingTodos: { items: [{ text: "one", status: "completed" }, { text: "two", status: "in_progress" }, { text: "three", status: "pending" }] } };
+        },
+      },
+    } as any,
+  });
+  await plugin(bb);
+  const call = (name: string, input: unknown) => harness.behavior.callRpc(name, input);
+  expect(await call("crew_tasks", { threadIds: ["a", "mute", "gone", "a"] })).toEqual({ a: "Ты тестировщик.", mute: "" });
+  const steps = [{ id: "i", kind: "read", what: "cart.ts", at: 5, live: true }];
+  expect(await call("crew_pulse", { threadIds: ["a", "plain", "gone"], events: 30 })).toEqual({ a: { steps, todos: { done: 1, total: 3, now: "two" } }, plain: { steps, todos: null } });
+  // bb is asked by a few at a time, however many agents there are.
+  await call("crew_tasks", { threadIds: Array.from({ length: 100 }, (_, i) => `t${i}`) });
+  expect(most).toBeLessThanOrEqual(6);
+  await expect(call("crew_pulse", { threadIds: Array.from({ length: 61 }, (_, i) => `t${i}`), events: 30 })).rejects.toThrow();
+  await harness.lifecycle.dispose();
+});
+
+test("the user's word on who an agent is stays, and can be taken back", async () => {
+  const { harness } = await start();
+  const call = (name: string, input: unknown) => harness.behavior.callRpc(name, input);
+  expect(await call("roles_get", null)).toEqual({});
+  await Promise.all([call("roles_set", { threadId: "a", role: "tester" }), call("roles_set", { threadId: "b", role: "writer" })]);
+  expect(await call("roles_get", null)).toEqual({ a: "tester", b: "writer" });
+  expect(await call("roles_set", { threadId: "a", role: null })).toEqual({ b: "writer" });
+  await expect(call("roles_set", { threadId: "a", role: "king" })).rejects.toThrow();
+  await harness.lifecycle.dispose();
+});

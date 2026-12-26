@@ -7,6 +7,8 @@ import { menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings
 import { places, reveal } from "./reveal";
 import { getLang, setLang, tr } from "./lang";
 import { FIRST_MESSAGE, HELPER_TITLE, INSTRUCTIONS } from "./helper";
+import { isRole, ROLE_IDS, type RoleId } from "./roles";
+import { readSteps, type Pulse, type StepEvent } from "./pulse";
 
 /** What the windows speak; prompts and command output follow it. */
 const langSchema = z.enum(["ru", "en"]);
@@ -33,6 +35,20 @@ const catalogSchema = z.array(
     limits: z.array(z.object({ model: z.string().nullable(), used: z.number(), resetsAt: z.string().nullable() })),
   }),
 );
+const threadIds = z.array(z.string().min(1).max(200));
+const rolesSchema = z.record(z.string(), z.enum(ROLE_IDS as [RoleId, ...RoleId[]]));
+const pulseSchema = z.object({
+  steps: z.array(
+    z.object({
+      id: z.string(),
+      kind: z.enum(["say", "think", "read", "edit", "look", "draw", "web", "test", "git", "build", "video", "run", "help", "plan", "wait", "tidy", "tool"]),
+      what: z.string(),
+      at: z.number(),
+      live: z.boolean(),
+    }),
+  ),
+  todos: z.object({ done: z.number(), total: z.number(), now: z.string().nullable() }).nullable(),
+});
 export type Look = z.infer<typeof lookSchema>;
 export type Looks = z.infer<typeof looksSchema>;
 
@@ -48,6 +64,12 @@ export const rpcContract = defineRpcContract({
   router_catalog: { input: z.null(), output: catalogSchema },
   board_get: { input: z.null(), output: boardSchema },
   board_set: { input: boardSchema, output: boardSchema },
+  /** Only the roles the user set; the rest is guessed in the window. */
+  roles_get: { input: z.null(), output: rolesSchema },
+  roles_set: { input: z.object({ threadId: z.string().min(1).max(200), role: rolesSchema.valueType.nullable() }), output: rolesSchema },
+  /** The beginning of the first message each agent was given. */
+  crew_tasks: { input: z.object({ threadIds: threadIds.max(100) }), output: z.record(z.string(), z.string()) },
+  crew_pulse: { input: z.object({ threadIds: threadIds.max(60), events: z.number().int().min(4).max(100) }), output: z.record(z.string(), pulseSchema) },
   font_get: {
     input: z.null(),
     output: z.object({ latin: z.string(), cyrillic: z.string() }),
@@ -129,7 +151,55 @@ export default async function plugin(bb: BbPluginApi) {
       },
     }),
   );
+  const roles = async (): Promise<Record<string, RoleId>> => {
+    const kept = await bb.storage.kv.get("roles");
+    return Object.fromEntries(Object.entries(typeof kept === "object" && kept !== null ? kept : {}).filter((pair): pair is [string, RoleId] => isRole(pair[1])));
+  };
+  /** Many agents, a few questions at a time. One that does not answer is left out. */
+  const each = async <T>(ids: readonly string[], ask: (id: string) => Promise<T | null>): Promise<Record<string, T>> => {
+    const left = [...new Set(ids)];
+    const found: Record<string, T> = {};
+    const worker = async () => {
+      for (let id = left.shift(); id !== undefined; id = left.shift()) {
+        const answer = await ask(id).catch(() => null);
+        if (answer !== null) found[id] = answer;
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+    return found;
+  };
+  const firstTask = async (threadId: string) => {
+    const [event] = await bb.sdk.threads.events.list({ threadId, limit: 1, order: "asc", types: ["client/turn/requested"] });
+    const input = (event?.data as { input?: unknown } | undefined)?.input;
+    // An agent without a first message has told its whole story: ask no more.
+    return (Array.isArray(input) ? input.map((part) => (typeof part?.text === "string" ? part.text : "")).join("\n") : "").trim().slice(0, 1500);
+  };
+  const pulse = async (threadId: string, limit: number): Promise<Pulse> => {
+    const [events, head] = await Promise.all([
+      bb.sdk.threads.events.list({ threadId, limit, order: "desc", types: ["item/started", "item/completed"] }),
+      bb.sdk.threads.experimental_headState({ threadId }).catch(() => null),
+    ]);
+    const items = head?.pendingTodos?.items ?? [];
+    return {
+      steps: readSteps(events as readonly StepEvent[]),
+      todos: items.length > 0 ? { done: items.filter((i) => i.status === "completed").length, total: items.length, now: items.find((i) => i.status === "in_progress")?.text ?? null } : null,
+    };
+  };
   bb.rpc.register(rpcContract, {
+    roles_get: () => roles(),
+    roles_set: ({ threadId, role }) => {
+      const next = queue.then(async () => {
+        const { [threadId]: _, ...rest } = await roles();
+        const kept = role ? { ...rest, [threadId]: role } : rest;
+        await bb.storage.kv.set("roles", kept);
+        bb.realtime.publish("roles", null);
+        return kept;
+      });
+      queue = next.catch(() => undefined);
+      return next;
+    },
+    crew_tasks: ({ threadIds }) => each(threadIds, firstTask),
+    crew_pulse: ({ threadIds, events }) => each(threadIds, (id) => pulse(id, events)),
     looks_get: () => read(),
     looks_set: ({ projectId, look }) => {
       const next = queue.then(async () => {

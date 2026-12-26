@@ -78,7 +78,7 @@ test("finished agents fold away and never ask for the user", async () => {
   expect(ui.queryByText("Ждёт вас")).toBeNull();
   fireEvent.click(ui.getByText("2 агента закончили"));
   expect(rows(ui.container)).toHaveLength(3);
-  ui.getByText(/Писать им не нужно/);
+  expect(ui.getByText("Вся команда").closest("button")!.title).toMatch(/Писать им не нужно/);
 });
 
 test("a working agent shows, and its chat says it waits for it", async () => {
@@ -86,6 +86,17 @@ test("a working agent shows, and its chat says it waits for it", async () => {
   expect(rows(ui.container)).toEqual(["main", "a"]);
   ui.getByText("Ждёт своих агентов");
   ui.getByText("1 агент работает");
+});
+
+test("a hundred working agents do not bury the projects, and one that asks is never cut", async () => {
+  const crowd = Array.from({ length: 100 }, (_, i) => agent(`a${i}`, { status: "active", latestAttentionAt: i }));
+  const ui = await show([thread("main", "Main"), ...crowd]);
+  expect(rows(ui.container)).toHaveLength(9);
+  fireEvent.click(ui.getByText("Ещё 92, вся команда"));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toMatch(/agents.*main/);
+  ui.unmount();
+  const asks = await show([thread("main", "Main"), ...crowd.map((t, i) => (i < 10 ? { ...t, status: "idle" as const, hasPendingInteraction: true } : t))], "a50");
+  expect(new Set(rows(asks.container))).toEqual(new Set(["main", "a50", ...crowd.slice(0, 10).map((t) => t.id)]));
 });
 
 test("an agent's question reaches the user", async () => {
@@ -325,8 +336,10 @@ test("the agents page shows who works for whom, and changes an agent's settings"
   const updates: any[] = [];
   const stopped: any[] = [];
   const threads = [thread("main", "Main"), agent("a", { status: "active" }), agent("b"), thread("solo", "Solo")];
+  // With a second team on the page the finished ones fold away.
+  const second = [thread("two", "Second"), thread("c", "Agent c", { parentThreadId: "two", status: "active" })];
   const ui = renderSlot(app.navPanels.find((p) => p.id === "agents")! as any, { subPath: "" } as any, {
-    sidebarThreads: { status: "ready", threads, projects, sections: [] },
+    sidebarThreads: { status: "ready", threads: [...threads, ...second], projects, sections: [] },
     rpc: { looks_get: () => ({}) } as any,
     sdk: {
       threads: {
@@ -337,15 +350,18 @@ test("the agents page shows who works for whom, and changes an agent's settings"
       },
     } as any,
   });
-  ui.getByText("Сейчас 1 агент работает");
+  ui.getByText("Сейчас 2 агента работают");
   ui.getByText("Main");
-  await ui.findByText("M");
+  await ui.findAllByText("M");
   expect(ui.queryByText("Solo")).toBeNull();
   expect(ui.queryByText("Agent b")).toBeNull();
   fireEvent.click(ui.getByText("Показать закончивших: 1"));
   ui.getByText("Agent b");
+  fireEvent.click(ui.getByText("Agent b"));
+  await ui.findByText("said by b");
+  // One open at a time; while it works there is no answer to show yet.
   fireEvent.click(ui.getByText("Agent a"));
-  await ui.findByText("said by a");
+  expect(ui.queryByText("said by b")).toBeNull();
   fireEvent.change(ui.getByLabelText("О чём докладывает главному чату"), { target: { value: "stuck" } });
   expect(updates).toEqual([{ threadId: "a", parentNotifications: "stuck" }]);
   fireEvent.click(ui.getByText("Остановить"));
@@ -362,7 +378,7 @@ test("a tab tells a main chat from an agent, and an agent stands after its main"
     rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
   });
   expect([...ui.container.querySelectorAll("[data-tab]")].map((n) => n.getAttribute("data-tab"))).toEqual(["main", "a", "solo"]);
-  expect(ui.getByRole("button", { name: /^Agent a\. работает/ }).title).toMatch(/^Агент\./);
+  expect(ui.getByRole("button", { name: /^Agent a\. работает/ }).title).toMatch(/^Исполнитель\./);
   expect(ui.getByRole("button", { name: /^Solo\./ }).title).toMatch(/^Чат\./);
   fireEvent.click(ui.getByRole("button", { name: "Агенты этого чата: 1" }));
   expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("agents");
@@ -490,7 +506,7 @@ test("the user picks the models for agents and says what each is for", async () 
       router_catalog: () => [{ id: "codex", name: "Codex", models: [model("gpt-6.3-astra"), model("gpt-5.6-luna")], limits: [{ model: null, used: 88, resetsAt: null }] }],
     } as any,
   });
-  await ui.findByText("Главный чат сам подбирает модель под задачу. Можно брать: 1.");
+  await ui.findByText(/^Главный чат сам подбирает модель.*Можно брать: 1\.$/);
   fireEvent.click(ui.getByText("Выбрать модели и для чего они"));
   ui.getByText(/88%/);
   expect(ui.queryByText("GPT-5.6 Luna")).toBeNull();

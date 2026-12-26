@@ -73,7 +73,8 @@ const RULES_RU = `Выбор модели для агентов
 4. Лимит от 90%: эту модель не бери. От 75%: только если нужна именно её сильная сторона. Большую работу дели между разными провайдерами.
 5. Важный результат отдавай на проверку модели другого провайдера, а не той, что его сделала.
 6. Агент не справился: дай задачу модели сильнее, а не повторяй на той же.
-7. Запустив агентов, одной фразой скажи пользователю, кто на какой модели и почему.
+7. В --title сначала назови роль, потом задачу, например «Тестировщик: вход по почте». Роли: Архитектор, Исследователь, Дизайнер, Фронтендер, Бэкендер, Разработчик, Тестировщик, Проверяющий, Аналитик, Автор текстов, Режиссёр, Маркетолог, Админ. Пользователь узнаёт агентов по ролям.
+8. Запустив агентов, одной фразой скажи пользователю, кто на какой модели и почему.
 Прямая просьба пользователя и правила проекта важнее этого списка. Само это правило не повод запускать агентов.`;
 
 const RULES_EN = `Choosing a model for agents
@@ -84,7 +85,8 @@ When you decide on your own to start an agent (bb thread spawn), choose the mode
 4. Limit at 90% or more: do not take this model. At 75% or more: only if its particular strength is needed. Split big work between providers.
 5. Have an important result checked by a model of another provider, not by the one that made it.
 6. If an agent fails, give the task to a stronger model instead of repeating it on the same one.
-7. After starting agents, tell the user in one sentence which model each runs on and why.
+7. In --title name the role first, then the task, for example "Tester: sign-in by email". Roles: Architect, Researcher, Designer, Frontend developer, Backend developer, Developer, Tester, Reviewer, Analyst, Writer, Video maker, Marketer, Operations. The user tells agents apart by their roles.
+8. After starting agents, tell the user in one sentence which model each runs on and why.
 A direct request from the user and the project's rules outrank this list. This rule alone is no reason to start agents.`;
 export const RULES: Record<Lang, string> = { ru: RULES_RU, en: RULES_EN };
 
