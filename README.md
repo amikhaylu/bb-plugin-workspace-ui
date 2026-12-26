@@ -8,7 +8,7 @@
 
 **English** · [Русский](README.ru.md)
 
-<img src="screenshots/workspace.jpg" alt="Workspace board: a column for each project, a card for each chat" width="100%">
+<img src="screenshots/team.jpg" alt="A chat with its team of agents: who does what and how far each one is" width="100%">
 
 </div>
 
@@ -42,16 +42,16 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/side.jpg" alt="A chat beside the board"><br><b>A chat beside the board</b><br>Answer without leaving the board.</td>
-<td width="50%"><img src="screenshots/tabs.jpg" alt="Tabs"><br><b>Tabs</b><br>Each has its project's color and a sign.</td>
+<td width="50%"><img src="screenshots/results.jpg" alt="Results"><br><b>Results</b><br>Everything chats and agents made, in one gallery.</td>
+<td width="50%"><img src="screenshots/agent.jpg" alt="Inside an agent"><br><b>Inside an agent</b><br>Its task, steps, files and model.</td>
 </tr>
 <tr>
 <td><img src="screenshots/start.jpg" alt="Start page"><br><b>Start page</b><br>Your day at a glance.</td>
-<td><img src="screenshots/agents.jpg" alt="Agents"><br><b>Agents</b><br>The main chat, its agents right under it.</td>
+<td><img src="screenshots/workspace.jpg" alt="Board"><br><b>Board</b><br>A column for each project, a card for each chat.</td>
 </tr>
 <tr>
+<td><img src="screenshots/tabs.jpg" alt="Tabs"><br><b>Tabs</b><br>Text, tables and pictures share one column.</td>
 <td><img src="screenshots/looks.jpg" alt="Looks"><br><b>Looks</b><br>One click changes the whole window.</td>
-<td><img src="screenshots/models.jpg" alt="Model menu"><br><b>Model menu</b><br>Every reasoning level in view.</td>
 </tr>
 </table>
 

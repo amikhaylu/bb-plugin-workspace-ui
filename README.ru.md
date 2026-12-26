@@ -8,7 +8,7 @@
 
 [English](README.md) · **Русский**
 
-<img src="screenshots/ru/workspace.jpg" alt="Рабочая область: колонка это проект, карточка это чат" width="100%">
+<img src="screenshots/ru/team.jpg" alt="Чат и его команда агентов: кто что делает и на каком он шаге" width="100%">
 
 </div>
 
@@ -42,16 +42,16 @@ bb plugin install git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git
 
 <table>
 <tr>
-<td width="50%"><img src="screenshots/ru/side.jpg" alt="Чат рядом с доской"><br><b>Чат рядом с доской</b><br>Отвечайте, не уходя с доски.</td>
-<td width="50%"><img src="screenshots/ru/tabs.jpg" alt="Вкладки"><br><b>Вкладки</b><br>У каждой цвет проекта и значок.</td>
+<td width="50%"><img src="screenshots/ru/results.jpg" alt="Результаты"><br><b>Результаты</b><br>Всё, что сделали чаты и агенты, в одной галерее.</td>
+<td width="50%"><img src="screenshots/ru/agent.jpg" alt="Карточка агента"><br><b>Карточка агента</b><br>Задача, шаги, файлы и модель.</td>
 </tr>
 <tr>
 <td><img src="screenshots/ru/start.jpg" alt="Главная"><br><b>Главная</b><br>Весь день на одном экране.</td>
-<td><img src="screenshots/ru/agents.jpg" alt="Агенты"><br><b>Агенты</b><br>Главный чат, а под ним его агенты.</td>
+<td><img src="screenshots/ru/workspace.jpg" alt="Доска"><br><b>Доска</b><br>Колонка это проект, карточка это чат.</td>
 </tr>
 <tr>
-<td><img src="screenshots/ru/looks.jpg" alt="Виды"><br><b>Виды</b><br>Одно нажатие меняет всё окно.</td>
-<td><img src="screenshots/ru/models.jpg" alt="Меню моделей"><br><b>Меню моделей</b><br>Все уровни рассуждений на виду.</td>
+<td><img src="screenshots/ru/tabs.jpg" alt="Вкладки"><br><b>Вкладки</b><br>Текст, таблицы и картинки в одной колонке.</td>
+<td><img src="screenshots/ru/looks.jpg" alt="Вид окна"><br><b>Вид окна</b><br>Одно нажатие меняет всё окно.</td>
 </tr>
 </table>
 

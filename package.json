@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-workspace-ui",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "type": "module",
   "keywords": [
     "bb-plugin",
@@ -18,7 +18,7 @@
   },
   "bb": {
     "name": "Workspace UI",
-    "description": "Groups chats by project, shows which ones wait for you, keeps open chats in tabs and gives each project its own color.",
+    "description": "Groups chats by project, shows what each agent is doing and gathers everything they made in one gallery. Tabs, a board and colors included.",
     "branding": {
       "icon": "Layers"
     },
@@ -74,11 +74,11 @@
       "agents-and-providers"
     ],
     "screenshots": [
-      "./screenshots/workspace.jpg",
-      "./screenshots/side.jpg",
+      "./screenshots/team.jpg",
+      "./screenshots/results.jpg",
+      "./screenshots/agent.jpg",
       "./screenshots/start.jpg",
-      "./screenshots/tabs.jpg",
-      "./screenshots/agents.jpg",
+      "./screenshots/workspace.jpg",
       "./screenshots/looks.jpg"
     ]
   }
