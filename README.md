@@ -31,7 +31,7 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
 | 🏠 **Start page** | What waits for you, running work, new answers and what is left of your model limits. |
-| 👥 **Team of the chat** | Above the message field: which agents work for this chat, who each one is (backend developer, tester, designer) and what it does right now. |
+| 👥 **Team of the chat** | Above the message field: which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A chat you are not in only counts its agents in the sidebar: 3 of 12 at work. |
 | 🧭 **The whole team beside it** | Next to the chat: how many of whom, who is busy, the steps and the last answer of each. Search and filter by role, made for a hundred agents too. |
 | 🤖 **Agents page** | The teams of all chats on one page. Correct an agent's role or model, stop it, or archive finished ones. |
 | 🖼 **Results** | Pictures, videos, pages and documents your chats and agents made, in one gallery. Read or play them in place, find the chat they came from, or show them in the folder. |
@@ -61,7 +61,7 @@ The projects and chats in the pictures are made up.
 
 - **Look of the window, colors, list, font, language:** bb Settings, then Workspace UI. Or the three dots next to Projects.
 - **Name, color and icon of a project or group:** the three dots next to its name.
-- **Models for agents:** the Agents page. Off by default.
+- **Models for agents:** the Agents page. Off by default. When on, the main chat hands out work by what you wrote beside each model, and the number at the right shows how many agents it really gave to each in 7 days.
 
 ## Good to know
 

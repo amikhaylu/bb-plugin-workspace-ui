@@ -5,7 +5,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { AgentDetails } from "./agent";
 import { deedNow, lastWords, useCrew, usePulses, type Crew } from "./crewdata";
 import { ago, rank, stateOf, touched, type State, type Thread } from "./model";
-import { modelName, useModel } from "./models";
+import { modelName, useModel, useModelsOf } from "./models";
 import type { Pulse } from "./pulse";
 import { ROLES, ROLE_IDS, roleMany, roleName, taskOf, type RoleId } from "./roles";
 import { Now } from "./steps-view";
@@ -105,6 +105,21 @@ function RoleFilter({ groups, picked, pick }: { groups: [RoleId, Thread[]][]; pi
   );
 }
 
+/** What the team runs on. Whether the main chat really chooses is seen here. */
+function Models({ agents }: { agents: readonly Thread[] }) {
+  const models = useModelsOf(agents);
+  if (models.length === 0) return null;
+  return (
+    <ul aria-label={tr("На каких моделях работает команда")} className="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[13px] leading-5 text-foreground/80">
+      {models.map(([id, n]) => (
+        <li key={id} title={id}>
+          {modelName(id)} <span className="font-semibold text-foreground">{n}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /** Steps of the agent's own plan, when it keeps one. */
 function Plan({ todos }: { todos: NonNullable<Pulse["todos"]> }) {
   return (
@@ -167,14 +182,20 @@ function LiveCard({ thread, crew, now, open, toggle, pulse }: CardProps & { puls
 function DoneRow({ thread, crew, now, open, toggle }: CardProps) {
   const role = crew.who(thread) ?? "worker";
   const own = stateOf(thread);
+  const model = useModel(thread);
+  const by = model ? modelName(model) : null;
   return (
     <li className={cx(open && card, open && "my-1")}>
       <button type="button" aria-expanded={open} onClick={toggle} title={thread.displayTitle} className={cx("flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-foreground/5", focus)}>
         <RoleMark role={role} size="size-7 rounded-[9px]" icon="size-4" />
         <span className="flex min-w-0 flex-1 flex-col @min-[560px]:flex-row @min-[560px]:items-baseline @min-[560px]:gap-3">
-          <span className="min-w-0 truncate text-[13px] font-medium leading-[18px] text-foreground @min-[560px]:w-36 @min-[560px]:shrink-0">{roleName(role)}</span>
+          <span className="flex min-w-0 items-baseline gap-2 @min-[560px]:w-36 @min-[560px]:shrink-0">
+            <span className="min-w-0 truncate text-[13px] font-medium leading-[18px] text-foreground">{roleName(role)}</span>
+            {by ? <span className="min-w-0 truncate text-xs text-foreground/75 @min-[560px]:hidden">{by}</span> : null}
+          </span>
           <span className="min-w-0 truncate text-[13px] leading-[18px] text-foreground/80">{taskOf(thread.displayTitle, role)}</span>
         </span>
+        {by ? <span title={model ?? undefined} className="hidden max-w-32 shrink-0 truncate text-xs text-foreground/75 @min-[560px]:block">{by}</span> : null}
         <Sign state={own === "fresh" ? "done" : own} words={tr(AGENT_WORD[own])} time={ago(touched(thread), now)} />
       </button>
       {open ? <AgentDetails thread={thread} role={role} task={crew.task(thread)} setRole={(next) => crew.setRole(thread, next)} /> : null}
@@ -218,7 +239,10 @@ export function CrewBoard({ agents, now, folded = false }: { agents: readonly Th
   const props = (thread: Thread) => ({ thread, crew, now, open: open === thread.id, toggle: () => setOpen(open === thread.id ? null : thread.id) });
   return (
     <div className="@container space-y-4">
-      <Progress agents={agents} />
+      <div>
+        <Progress agents={agents} />
+        {agents.length > 1 && !folded ? <Models agents={agents} /> : null}
+      </div>
       {groups.length > 1 ? <RoleFilter groups={groups} picked={role} pick={pick} /> : null}
       {agents.length > MANY ? (
         <input

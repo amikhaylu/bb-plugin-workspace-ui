@@ -11,6 +11,7 @@ export function RouterCard() {
   const rpc = useRpc<typeof rpcContract>();
   const [settings, setSettings] = useState<RouterSettings>(NOTHING_CHANGED);
   const [catalog, setCatalog] = useState<CatalogProvider[] | "loading" | "failed">("loading");
+  const [used, setUsed] = useState<Record<string, number>>();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const load = useCallback(() => {
@@ -23,6 +24,10 @@ export function RouterCard() {
     rpc.call("router_catalog", null).then(setCatalog, () => setCatalog("failed"));
   }, [rpc]);
   useEffect(list, [list]);
+  useEffect(() => {
+    // Without an answer the list simply does not count.
+    if (settings.on && open) rpc.call("router_used", null).then(setUsed, () => undefined);
+  }, [rpc, settings.on, open]);
   const save = (next: RouterSettings) => {
     setSettings(next);
     setFailed(false);
@@ -65,12 +70,13 @@ export function RouterCard() {
           <Icon name="ChevronDown" className={cx("ml-auto size-3.5 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
         </button>
       ) : null}
-      {settings.on && open ? ready.map((p) => <Provider key={p.id} provider={p} settings={settings} set={set} />) : null}
+      {settings.on && open && used ? <p className="px-3 pb-1 text-right text-xs text-foreground/80">{tr("Справа: сколько агентов работало на модели за 7 дней")}</p> : null}
+      {settings.on && open ? ready.map((p) => <Provider key={p.id} provider={p} settings={settings} set={set} used={used} />) : null}
     </section>
   );
 }
 
-function Provider({ provider, settings, set }: { provider: CatalogProvider; settings: RouterSettings; set: (key: string, choice: Choice) => void }) {
+function Provider({ provider, settings, set, used }: { provider: CatalogProvider; settings: RouterSettings; set: (key: string, choice: Choice) => void; used?: Record<string, number> }) {
   const [all, setAll] = useState(false);
   const { providers } = useProviders();
   const known = (m: CatalogModel) => {
@@ -98,7 +104,7 @@ function Provider({ provider, settings, set }: { provider: CatalogProvider; sett
       </div>
       <ul className="mt-1.5">
         {[...first, ...(all ? rest : [])].map((m) => (
-          <ModelRow key={m.id} model={m} choice={choiceOf(settings, provider.id, m.id)} set={(choice) => set(keyOf(provider.id, m.id), choice)} />
+          <ModelRow key={m.id} model={m} choice={choiceOf(settings, provider.id, m.id)} set={(choice) => set(keyOf(provider.id, m.id), choice)} used={used && (used[keyOf(provider.id, m.id)] ?? 0)} />
         ))}
       </ul>
       {rest.length > 0 ? (
@@ -110,7 +116,7 @@ function Provider({ provider, settings, set }: { provider: CatalogProvider; sett
   );
 }
 
-function ModelRow({ model, choice, set }: { model: CatalogModel; choice: { on: boolean; use: string }; set: (choice: Choice) => void }) {
+function ModelRow({ model, choice, set, used }: { model: CatalogModel; choice: { on: boolean; use: string }; set: (choice: Choice) => void; used?: number }) {
   const [use, setUse] = useState(choice.use);
   useEffect(() => {
     setUse(choice.use);
@@ -136,6 +142,9 @@ function ModelRow({ model, choice, set }: { model: CatalogModel; choice: { on: b
         aria-label={tr("Для чего {0}", name)}
         className={cx("h-8 min-w-48 flex-1 rounded-lg border border-foreground/15 bg-background px-2.5 text-[13px] text-foreground placeholder:text-foreground/75 disabled:border-transparent disabled:bg-transparent", focus)}
       />
+      {used === undefined ? null : (
+        <span title={tr("Агентов за 7 дней: {0}", used)} className={cx("w-7 shrink-0 text-right text-[13px] tabular-nums", used > 0 ? "font-semibold text-foreground" : "text-foreground/75")}>{used}</span>
+      )}
     </li>
   );
 }

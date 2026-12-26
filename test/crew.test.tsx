@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { forget } from "../crewdata";
 import { setPick } from "../follow";
 import type { Thread } from "../model";
+import { forgetModels } from "../models";
 
 const NOW = Date.now();
 const HOUR = 3_600_000;
@@ -28,6 +29,7 @@ const options = (threads: Thread[]) => ({
     roles_get: () => ({}),
     roles_set: (next: unknown) => (saved.push(next), {}),
     crew_tasks: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, id === "plain" ? "Ты тестировщик. Проверь оплату." : ""])),
+    crew_models: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, "claude-opus-5-6"])),
     crew_pulse: ({ threadIds }: any) => (asked.push(threadIds), Object.fromEntries(threadIds.map((id: string) => [id, { steps: [step("edit", `${id}.ts`, true), step("say", `Говорит ${id}`)], todos: { done: 3, total: 5, now: "Проверить" } }]))),
   } as any,
   sdk: { threads: { output: async ({ threadId }: any) => ({ output: `Ответ ${threadId}` }), defaultExecutionOptions: async () => ({ model: "claude-opus-5-6", reasoningLevel: "medium", permissionMode: "full", serviceTier: "default" }) } } as any,
@@ -38,6 +40,7 @@ beforeEach(() => {
   setPick("ru");
   localStorage.setItem("bb-plugin-workspace-ui:help", "false");
   forget();
+  forgetModels();
   saved.length = asked.length = 0;
 });
 afterEach(cleanup);
@@ -84,6 +87,24 @@ test("an opened agent tells its task, its way and its answer, and the user corre
   fireEvent.change(ui.getByLabelText("Кто это"), { target: { value: "analyst" } });
   expect(saved).toEqual([{ threadId: "plain", role: "analyst" }]);
   within(ui.getByRole("list", { name: "Кто есть в команде" })).getByText("Аналитик");
+});
+
+test("the team names the model of every agent and counts them", async () => {
+  const model = (id: string) => (id === "b" ? "gpt-6.3-astra" : "claude-opus-5-6");
+  const threads = [thread("main", "Main"), agent("b", "Бэкендер: API корзины", working), agent("c", "Дизайнер: Шапка"), agent("d", "Дизайнер: Подвал")];
+  const more = options(threads);
+  const own = { ...more, rpc: { ...more.rpc, crew_models: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, model(id)])) }, sdk: { threads: { ...more.sdk.threads, defaultExecutionOptions: async ({ threadId }: any) => ({ model: model(threadId) }) } } };
+  const app = await loadPluginApp(() => import("../app"));
+  const slot = (app as any).experimentalTabs?.find((t: any) => t.id === "team") ?? (app as any).tabs?.find((t: any) => t.id === "team");
+  const ui = renderSlot(slot, { threadId: "main", projectId: "p1" } as any, own as any);
+  const counts = await ui.findByLabelText("На каких моделях работает команда");
+  await waitFor(() => expect([...counts.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Opus 5.6 2", "GPT-6.3 Astra 1"]));
+  const done = ui.getByText("Закончили").closest("section")!;
+  expect(within(done).getAllByText("Opus 5.6").length).toBeGreaterThanOrEqual(2);
+  ui.unmount();
+  const team = app.composerCustomizations.find((c) => c.id === "team")!.banners![0]!;
+  const above = renderSlot(team as any, {} as any, { context: { threadId: "main", projectId: "p1" }, ...own } as any);
+  expect((await above.findByText("GPT-6.3 Astra")).closest("button")!.textContent).toContain("API корзины");
 });
 
 test("a hundred agents stay readable: counted by role, found by a word, shown in parts", async () => {

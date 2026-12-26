@@ -81,16 +81,34 @@ test("finished agents fold away and never ask for the user", async () => {
   expect(ui.getByText("Вся команда").closest("button")!.title).toMatch(/Писать им не нужно/);
 });
 
-test("a working agent shows, and its chat says it waits for it", async () => {
-  const ui = await show([thread("main", "Main"), agent("a", { status: "active" }), agent("b")]);
-  expect(rows(ui.container)).toEqual(["main", "a"]);
+test("from outside a chat only counts its agents, inside it those at work show", async () => {
+  const threads = [thread("main", "Main"), agent("a", { status: "active" }), agent("b"), thread("other", "Other")];
+  const ui = await show(threads, "other");
+  expect(new Set(rows(ui.container))).toEqual(new Set(["main", "other"]));
   ui.getByText("Ждёт своих агентов");
-  ui.getByText("1 агент работает");
+  ui.getByText("1 из 2");
+  ui.getByText("Агентов в работе: 1 из 2");
+  // A look inside without opening the chat.
+  fireEvent.click(ui.getByText("1 агент работает"));
+  expect(rows(ui.container)).toHaveLength(4);
+  ui.unmount();
+  for (const active of ["main", "a"]) {
+    const inside = await show(threads, active);
+    expect(new Set(rows(inside.container))).toEqual(new Set(["main", "a", "other"]));
+    inside.getByText("1 из 2");
+    inside.unmount();
+  }
+  // An agent the user has opened stays in sight though it is finished.
+  expect(new Set(rows((await show(threads, "b")).container))).toEqual(new Set(["main", "a", "b", "other"]));
 });
 
 test("a hundred working agents do not bury the projects, and one that asks is never cut", async () => {
   const crowd = Array.from({ length: 100 }, (_, i) => agent(`a${i}`, { status: "active", latestAttentionAt: i }));
-  const ui = await show([thread("main", "Main"), ...crowd]);
+  const outside = await show([thread("main", "Main"), ...crowd]);
+  expect(rows(outside.container)).toEqual(["main"]);
+  outside.getByText("100 из 100");
+  outside.unmount();
+  const ui = await show([thread("main", "Main"), ...crowd], "main");
   expect(rows(ui.container)).toHaveLength(9);
   fireEvent.click(ui.getByText("Ещё 92, вся команда"));
   expect(JSON.stringify(ui.inspection.navigateCalls)).toMatch(/agents.*main/);

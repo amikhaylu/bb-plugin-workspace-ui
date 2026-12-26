@@ -183,6 +183,8 @@ function Row(props: {
   note?: string | null;
   /** What stands before the title, in the room under the project's letter. */
   mark?: ReactNode;
+  /** Its agents at work, said as "3 из 12" beside the sign. */
+  busy?: number;
 }) {
   const { thread, shared, agent } = props;
   const [renaming, setRenaming] = useState(false);
@@ -240,6 +242,12 @@ function Row(props: {
             </span>
             {thread.isPinned ? <Icon name="Pin" aria-label={tr("Закреплён")} className="mt-1 size-3 shrink-0 text-foreground/75" /> : null}
             <Sign state={state} words={words} time={ago(touched(thread), shared.now)} />
+            {props.busy ? (
+              <span title={tr("Агентов в работе: {0} из {1}", props.busy, props.agents!.length)} className={cx("-ml-1 h-5 shrink-0 text-xs font-medium leading-5 tabular-nums", TONE.working)}>
+                <span aria-hidden>{tr("{0} из {1}", props.busy, props.agents!.length)}</span>
+                <span className="sr-only">{tr("Агентов в работе: {0} из {1}", props.busy, props.agents!.length)}</span>
+              </span>
+            ) : null}
           </span>
           {task ? <span className={cx("block text-xs leading-4 text-foreground/80 dark:text-foreground/90", active ? "line-clamp-2" : "truncate")}>{task}</span> : null}
           {small ? (
@@ -272,37 +280,44 @@ function agentSummary(agents: readonly Thread[]): [State, string] {
 }
 
 const SOME = 8;
-/** A chat and the agents it called. Finished agents fold into one line; those
- * at work show, and one that asks or is open shows always. */
+/** A chat and the agents it called. From outside only their number shows: ten
+ * chats with three agents each would bury the projects. Inside the chat, or
+ * in one of its agents, those at work stand under it. */
 function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Shared }) {
   const navigate = useBbNavigate();
   const agents = descendants(tree, thread.id).sort(
     (a, b) => rank(a) - rank(b) || touched(b) - touched(a),
   );
   const key = `agents:${thread.id}`;
-  const open = shared.opened.includes(key);
+  const here = [thread, ...agents].some((t) => t.id === shared.activeThreadId);
+  // A look from outside is not kept: it ends when the chat is left.
+  const [peek, setPeek] = useState(false);
+  useEffect(() => setPeek(false), [here]);
+  const open = here ? shared.opened.includes(key) : peek;
   const always = (t: Thread) => stateOf(t) === "question" || t.id === shared.activeThreadId;
   const works = (t: Thread) => stateOf(t) === "working";
   // A hundred agents would bury the projects: the rest are on their own page.
-  const shown = agents.filter((t, i) => always(t) || (i < SOME && (open || works(t))));
-  const cut = agents.some((t) => works(t) && !shown.includes(t));
+  const shown = here || open ? agents.filter((t, i) => always(t) || (i < SOME && (open || works(t)))) : [];
+  const busy = agents.filter(works).length;
+  const cut = here && busy > shown.filter(works).length;
   const [state, words] = agentSummary(agents);
   const fold = (
     <button
       type="button"
       aria-expanded={open}
       title={words}
-      onClick={() => shared.toggle(key)}
+      onClick={() => (here ? shared.toggle(key) : setPeek(!peek))}
       className={cx("-mx-1 flex h-6 w-8 cursor-pointer items-center justify-center gap-0.5 rounded-md text-[11px] font-medium hover:bg-foreground/10", focus, TONE[state], open && "bg-foreground/7")}
     >
-      {agents.length < 100 ? <Icon name="Bot" className="size-3.5 shrink-0" /> : null}
-      <span aria-hidden>{agents.length}</span>
+      {agents.length < 100 || busy > 0 ? <Icon name="Bot" className="size-3.5 shrink-0" /> : null}
+      {/* At work the number stands beside the sign, with how many of them work. */}
+      {busy > 0 ? null : <span aria-hidden>{agents.length}</span>}
       <span className="sr-only">{words}</span>
     </button>
   );
   return (
     <div>
-      <Row thread={thread} shared={shared} agents={agents} mark={agents.length > 0 ? fold : undefined} />
+      <Row thread={thread} shared={shared} agents={agents} busy={busy} mark={agents.length > 0 ? fold : undefined} />
       {shown.map((t) => (
         <Row
           key={t.id}

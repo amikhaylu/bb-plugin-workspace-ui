@@ -84,6 +84,8 @@ test("the model menu shows what is allowed, its limits, and nothing about the ac
   await harness.behavior.callRpc("router_set", { on: true, models: {} });
   const menu = async () => (await harness.behavior.runCli(["models"])).stdout;
   let out = await menu();
+  // The short rule comes last, right where the choice is made.
+  expect(out.trim().split("\n\n").at(-1)).toMatch(/^Как выбрать:[^]*Новая задача: новый агент/);
   expect(out).toContain("--provider codex --model gpt-6.3-astra --reasoning-level low|high");
   expect(out).toContain("93% — НЕ БРАТЬ");
   expect(out).toContain("Claude Code. Лимит: неизвестен");
@@ -95,6 +97,25 @@ test("the model menu shows what is allowed, its limits, and nothing about the ac
   expect(out).not.toContain("gpt-6.3-astra");
   await harness.behavior.callRpc("router_set", { on: false, models: {} });
   expect(await menu()).not.toContain("--model");
+  await harness.lifecycle.dispose();
+});
+
+test("agents of the last week are counted by model", async () => {
+  const now = Date.now();
+  const rows = [["a", "codex", 1], ["b", "codex", 2], ["c", "claude-code", 3], ["old", "codex", 9], ["mute", "codex", 1]].map(([id, providerId, days]) => ({ id, providerId, createdAt: now - (days as number) * 86_400_000 }));
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "workspace-ui",
+    sdk: { threads: {
+      list: async ({ archived, hasParent }: any) => (hasParent ? rows.filter((r) => (r.id === "b") === archived) : []),
+      defaultExecutionOptions: async ({ threadId }: any) => {
+        if (threadId === "mute") throw new Error("no answer");
+        return { model: threadId === "c" ? "claude-opus-5-6" : "gpt-6.3-astra" };
+      },
+    } } as any,
+  });
+  await plugin(bb);
+  expect(await harness.behavior.callRpc("router_used", null)).toEqual({ "codex/gpt-6.3-astra": 2, "claude-code/claude-opus-5-6": 1 });
+  expect(await harness.behavior.callRpc("crew_models", { threadIds: ["a", "mute", "c"] })).toEqual({ a: "gpt-6.3-astra", c: "claude-opus-5-6" });
   await harness.lifecycle.dispose();
 });
 

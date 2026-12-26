@@ -4,7 +4,7 @@ import { z } from "zod";
 import onest from "./onest.json";
 import { EMPTY } from "./board";
 import { COLORS } from "./colors";
-import { menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings } from "./router";
+import { keyOf, menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings } from "./router";
 import { places, reveal } from "./reveal";
 import { getLang, setLang, tr } from "./lang";
 import { FIRST_MESSAGE, HELPER_TITLE, INSTRUCTIONS } from "./helper";
@@ -70,6 +70,10 @@ export const rpcContract = defineRpcContract({
   roles_set: { input: z.object({ threadId: z.string().min(1).max(200), role: rolesSchema.valueType.nullable() }), output: rolesSchema },
   /** The beginning of the first message each agent was given. */
   crew_tasks: { input: z.object({ threadIds: threadIds.max(100) }), output: z.record(z.string(), z.string()) },
+  /** The model each of these agents works with. */
+  crew_models: { input: z.object({ threadIds: threadIds.max(200) }), output: z.record(z.string(), z.string()) },
+  /** How many agents of the last week run on each model, by "provider/model". */
+  router_used: { input: z.null(), output: z.record(z.string(), z.number()) },
   crew_pulse: { input: z.object({ threadIds: threadIds.max(60), events: z.number().int().min(4).max(100) }), output: z.record(z.string(), pulseSchema) },
   font_get: {
     input: z.null(),
@@ -191,6 +195,7 @@ export default async function plugin(bb: BbPluginApi) {
     // An agent without a first message has told its whole story: ask no more.
     return (Array.isArray(input) ? input.map((part) => (typeof part?.text === "string" ? part.text : "")).join("\n") : "").trim().slice(0, 1500);
   };
+  const modelOf = async (threadId: string) => (await bb.sdk.threads.defaultExecutionOptions({ threadId }))?.model ?? null;
   const pulse = async (threadId: string, limit: number): Promise<Pulse> => {
     const [events, head] = await Promise.all([
       bb.sdk.threads.events.list({ threadId, limit, order: "desc", types: ["item/started", "item/completed"] }),
@@ -218,6 +223,19 @@ export default async function plugin(bb: BbPluginApi) {
       return next;
     },
     crew_tasks: ({ threadIds }) => each(threadIds, firstTask),
+    crew_models: ({ threadIds }) => each(threadIds, modelOf),
+    router_used: async () => {
+      const since = Date.now() - 7 * 86_400_000;
+      const lists = await Promise.all([false, true].map((archived) => bb.sdk.threads.list({ hasParent: true, archived, limit: 200 })));
+      const agents = lists.flat().filter((t) => t.createdAt > since);
+      const models = await each(agents.map((t) => t.id), modelOf);
+      const used: Record<string, number> = {};
+      for (const t of agents) {
+        const key = models[t.id] && keyOf(t.providerId, models[t.id]!);
+        if (key) used[key] = (used[key] ?? 0) + 1;
+      }
+      return used;
+    },
     crew_pulse: ({ threadIds, events }) => each(threadIds, (id) => pulse(id, events)),
     looks_get: () => read(),
     looks_set: ({ projectId, look }) => {

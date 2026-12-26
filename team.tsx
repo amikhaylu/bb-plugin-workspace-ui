@@ -7,6 +7,7 @@ import { tr } from "./lang";
 import { ago, buildTree, descendants, stateOf, touched, type Thread } from "./model";
 import { agentsWords, byState, CrewBoard, Faces, RoleMark } from "./crew";
 import { deedNow, lastWords, useCrew, usePulses } from "./crewdata";
+import { modelName, useModel } from "./models";
 import type { Pulse } from "./pulse";
 import { RESULTS_TAB, ResultsIcon, useResultsOf } from "./results";
 import { roleName, taskOf, type RoleId } from "./roles";
@@ -106,6 +107,7 @@ function Member({ thread, role, pulse, now }: { thread: Thread; role: RoleId | n
   const state = stateOf(thread);
   const said = pulse && lastWords(pulse.steps);
   const deed = pulse && deedNow(pulse.steps);
+  const model = useModel(thread);
   return (
     <li>
       <button type="button" title={[thread.displayTitle, said].filter(Boolean).join("\n")} onClick={() => navigate.toThread(thread.id)} className={cx("flex w-full cursor-pointer items-start gap-3 rounded-xl px-2.5 py-1.5 text-left text-foreground hover:bg-foreground/5", focus)}>
@@ -115,8 +117,9 @@ function Member({ thread, role, pulse, now }: { thread: Thread; role: RoleId | n
             {role ? <span className="shrink-0 text-[13.5px] font-semibold leading-5">{roleName(role)}</span> : null}
             <span className="min-w-0 truncate text-[13.5px] leading-5">{role ? taskOf(thread.displayTitle, role) : thread.displayTitle}</span>
           </span>
-          <span className="block truncate text-[13px] leading-[18px] text-foreground/75">
-            {state === "question" ? tr("Ждёт вашего ответа") : said ? said : deed ? <Now step={deed} /> : tr("Начинает")}
+          <span className="flex min-w-0 text-[13px] leading-[18px] text-foreground/75">
+            {model ? <span title={model} className="shrink-0 whitespace-pre"><span className="font-medium text-foreground/90">{modelName(model)}</span>{" · "}</span> : null}
+            <span className="min-w-0 flex-1 truncate">{state === "question" ? tr("Ждёт вашего ответа") : said ? said : deed ? <Now step={deed} /> : tr("Начинает")}</span>
           </span>
         </span>
         <span className="flex h-5 shrink-0 items-center gap-1 text-xs text-foreground/75">
