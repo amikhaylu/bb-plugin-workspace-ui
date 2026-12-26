@@ -24,8 +24,8 @@ export interface Item {
   state: State;
   words: string;
   agents: Thread[];
-  /** Agents that have finished. */
-  ready: number;
+  /** Agents at work now. */
+  busy: number;
   /** The chat to open: an agent's question is answered in the agent's own. */
   target: Thread;
 }
@@ -37,8 +37,8 @@ export function itemsOf(threads: readonly Thread[], list: readonly Dressed[], he
     return tree.roots.map((thread): Item => {
       const agents = descendants(tree, thread.id);
       const [state, words] = chatStatus(thread, agents, now);
-      const ready = agents.filter((t) => ["fresh", "done"].includes(stateOf(t))).length;
-      const base = { thread, ws, agents, ready, target: thread };
+      const busy = agents.filter((t) => stateOf(t) === "working").length;
+      const base = { thread, ws, agents, busy, target: thread };
       if (needsYou(thread, false)) return { ...base, lane: "waits", state, words };
       const asking = agents.find((t) => needsYou(t, true));
       if (asking) return { ...base, lane: "waits", state: "question", words: tr("Вопрос у агента"), target: asking };

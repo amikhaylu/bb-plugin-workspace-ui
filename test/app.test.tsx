@@ -86,8 +86,7 @@ test("from outside a chat only counts its agents, inside it those at work show",
   const ui = await show(threads, "other");
   expect(new Set(rows(ui.container))).toEqual(new Set(["main", "other"]));
   ui.getByText("Ждёт своих агентов");
-  ui.getByText("1 из 2");
-  ui.getByText("Агентов в работе: 1 из 2");
+  expect(ui.getByText("1 в работе").title).toBe("Агентов в работе: 1, всего: 2");
   // A look inside without opening the chat.
   fireEvent.click(ui.getByText("1 агент работает"));
   expect(rows(ui.container)).toHaveLength(4);
@@ -95,7 +94,7 @@ test("from outside a chat only counts its agents, inside it those at work show",
   for (const active of ["main", "a"]) {
     const inside = await show(threads, active);
     expect(new Set(rows(inside.container))).toEqual(new Set(["main", "a", "other"]));
-    inside.getByText("1 из 2");
+    inside.getByText("1 в работе");
     inside.unmount();
   }
   // An agent the user has opened stays in sight though it is finished.
@@ -106,7 +105,7 @@ test("a hundred working agents do not bury the projects, and one that asks is ne
   const crowd = Array.from({ length: 100 }, (_, i) => agent(`a${i}`, { status: "active", latestAttentionAt: i }));
   const outside = await show([thread("main", "Main"), ...crowd]);
   expect(rows(outside.container)).toEqual(["main"]);
-  outside.getByText("100 из 100");
+  outside.getByText("100 в работе");
   outside.unmount();
   const ui = await show([thread("main", "Main"), ...crowd], "main");
   expect(rows(ui.container)).toHaveLength(9);

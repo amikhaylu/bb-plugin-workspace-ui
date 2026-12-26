@@ -70,7 +70,7 @@ export function Team() {
         <span className="shrink-0 font-semibold">{tr("Команда")}</span>
         {/* The rows below say the same, so the faces give way first. */}
         <span className={cx("hidden shrink-0", results > 0 ? "@min-[640px]:flex" : "@min-[420px]:flex")}><Faces agents={agents} crew={crew} /></span>
-        <span className="ml-auto min-w-0 truncate text-[13px] text-foreground/75">{working > 0 ? tr("работают {0} из {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
+        <span className="ml-auto min-w-0 truncate text-[13px] text-foreground/75">{working > 0 ? tr("{0} в работе, всего {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
         <Icon name={busy ? "ChevronDown" : "ChevronRight"} className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", busy && open && "rotate-180")} />
       </button>
       {results > 0 ? (

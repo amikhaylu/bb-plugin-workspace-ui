@@ -58,7 +58,9 @@ async function card(threads: Thread[], threadId = "main", opens = true) {
 
 test("the team shows who each agent is, what it does now and how far it is", async () => {
   const ui = await tab([thread("main", "Main"), agent("b", "Бэкендер: API корзины", working), agent("plain", "Оплата")]);
-  ui.getByText("Работают 1 из 2");
+  // Two counts, not "1 of 2": that would read as a queue.
+  ui.getByText("1 в работе");
+  ui.getByText("закончили: 1");
   const live = (await ui.findByText("Работают сейчас")).closest("section")!;
   within(live).getByText("Бэкендер");
   within(live).getByText("API корзины");
@@ -112,7 +114,7 @@ test("a hundred agents stay readable: counted by role, found by a word, shown in
   const crowd = Array.from({ length: 100 }, (_, i) => agent(`a${i}`, `${names[i % 4]}: дело ${i}`, i < 40 ? working : i === 99 ? { hasPendingInteraction: true } : {}));
   const ui = await tab([thread("main", "Main"), ...crowd]);
   await ui.findByText("Тестировщики");
-  ui.getByText("Работают 40 из 100");
+  ui.getByText("40 в работе", { selector: "p > span" });
   ui.getByText("ждут ответа: 1");
   const roles = ui.getByRole("list", { name: "Кто есть в команде" });
   expect(within(roles).getAllByRole("button")).toHaveLength(4);
@@ -141,7 +143,7 @@ test("the card in the chat opens the whole team beside it, or its page where the
   const threads = [thread("main", "Main"), agent("b", "Бэкендер: API корзины", working), agent("t", "Тестировщик: корзина")];
   let ui = await card(threads);
   await ui.findByText("Говорит b");
-  ui.getByText("работают 1 из 2");
+  ui.getByText("1 в работе, всего 2");
   fireEvent.click(ui.getByText("Вся команда: 2 агента"));
   expect(JSON.stringify(ui.inspection.experimental_panelCalls)).toContain("team");
   expect(ui.inspection.navigateCalls).toHaveLength(0);

@@ -183,7 +183,8 @@ function Row(props: {
   note?: string | null;
   /** What stands before the title, in the room under the project's letter. */
   mark?: ReactNode;
-  /** Its agents at work, said as "3 из 12" beside the sign. */
+  /** Its agents at work, said beside the sign. Never "2 of 33": that reads as
+   * the second one in a queue. */
   busy?: number;
 }) {
   const { thread, shared, agent } = props;
@@ -243,9 +244,8 @@ function Row(props: {
             {thread.isPinned ? <Icon name="Pin" aria-label={tr("Закреплён")} className="mt-1 size-3 shrink-0 text-foreground/75" /> : null}
             <Sign state={state} words={words} time={ago(touched(thread), shared.now)} />
             {props.busy ? (
-              <span title={tr("Агентов в работе: {0} из {1}", props.busy, props.agents!.length)} className={cx("-ml-1 h-5 shrink-0 text-xs font-medium leading-5 tabular-nums", TONE.working)}>
-                <span aria-hidden>{tr("{0} из {1}", props.busy, props.agents!.length)}</span>
-                <span className="sr-only">{tr("Агентов в работе: {0} из {1}", props.busy, props.agents!.length)}</span>
+              <span title={tr("Агентов в работе: {0}, всего: {1}", props.busy, props.agents!.length)} className={cx("-ml-1 h-5 shrink-0 text-xs font-medium leading-5", TONE.working)}>
+                {tr("{0} в работе", props.busy)}
               </span>
             ) : null}
           </span>
@@ -307,11 +307,10 @@ function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Sh
       aria-expanded={open}
       title={words}
       onClick={() => (here ? shared.toggle(key) : setPeek(!peek))}
-      className={cx("-mx-1 flex h-6 w-8 cursor-pointer items-center justify-center gap-0.5 rounded-md text-[11px] font-medium hover:bg-foreground/10", focus, TONE[state], open && "bg-foreground/7")}
+      className={cx("-mx-1 flex h-6 w-8 cursor-pointer items-center justify-center gap-0.5 rounded-md text-[11px] font-medium hover:bg-foreground/10", focus, TONE[state === "working" ? "done" : state], open && "bg-foreground/7")}
     >
-      {agents.length < 100 || busy > 0 ? <Icon name="Bot" className="size-3.5 shrink-0" /> : null}
-      {/* At work the number stands beside the sign, with how many of them work. */}
-      {busy > 0 ? null : <span aria-hidden>{agents.length}</span>}
+      {agents.length < 100 ? <Icon name="Bot" className="size-3.5 shrink-0" /> : null}
+      <span aria-hidden>{agents.length}</span>
       <span className="sr-only">{words}</span>
     </button>
   );

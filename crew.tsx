@@ -43,31 +43,25 @@ export function rolesOf(agents: readonly Thread[], who: Crew["who"]) {
   return [...groups].sort(([a, x], [b, y]) => count(y, "working") - count(x, "working") || y.length - x.length || ROLE_IDS.indexOf(a) - ROLE_IDS.indexOf(b));
 }
 
-/** "Работают 2 из 28" and the same as a line: finished, at work, in trouble. */
-export function Progress({ agents }: { agents: readonly Thread[] }) {
+/** Who is at work and who has finished, as two counts. Not as a part of the
+ * whole: a chat calls agents as it goes, so the whole is never known. */
+export function Counts({ agents }: { agents: readonly Thread[] }) {
   const working = count(agents, "working");
-  const parts: [State, number][] = [
-    ["question", count(agents, "question")],
-    ["error", count(agents, "error")],
-    ["working", working],
-    ["done", agents.filter((t) => !isLive(t)).length],
-  ];
-  const asks = parts[0]![1];
-  const broke = parts[1]![1];
+  const asks = count(agents, "question");
+  const broke = count(agents, "error");
+  const done = agents.filter((t) => !isLive(t)).length;
   return (
-    <div>
-      <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-foreground">
-        <span className="font-semibold">{working > 0 ? tr("Работают {0} из {1}", working, agents.length) : tr("Закончили все: {0}", agents.length - asks - broke)}</span>
-        {asks > 0 ? <span className="text-[13px] font-medium text-amber-800 dark:text-amber-300">{tr("ждут ответа: {0}", asks)}</span> : null}
-        {broke > 0 ? <span className="text-[13px] font-medium text-red-800 dark:text-red-300">{tr("с ошибкой: {0}", broke)}</span> : null}
-      </p>
-      {/* All finished: a full grey line would tell nothing. */}
-      {parts[3]![1] < agents.length ? (
-        <div aria-hidden className="mt-2 flex h-1.5 gap-0.5 overflow-hidden rounded-full">
-          {parts.map(([state, n]) => (n > 0 ? <span key={state} className={cx("min-w-1.5", state === "done" ? "bg-foreground/20" : DOT[state])} style={{ flexGrow: n }} /> : null))}
-        </div>
+    <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-foreground">
+      {working > 0 ? (
+        <span className="flex items-center gap-1.5 font-semibold">
+          <StateMark state="working" />
+          {tr("{0} в работе", working)}
+        </span>
       ) : null}
-    </div>
+      {asks > 0 ? <span className="text-[13px] font-medium text-amber-800 dark:text-amber-300">{tr("ждут ответа: {0}", asks)}</span> : null}
+      {broke > 0 ? <span className="text-[13px] font-medium text-red-800 dark:text-red-300">{tr("с ошибкой: {0}", broke)}</span> : null}
+      {done > 0 ? <span className={working > 0 ? "text-[13px] text-foreground/75" : "font-semibold"}>{done === agents.length ? tr("Закончили все: {0}", done) : tr("закончили: {0}", done)}</span> : null}
+    </p>
   );
 }
 
@@ -92,7 +86,7 @@ function RoleFilter({ groups, picked, pick }: { groups: [RoleId, Thread[]][]; pi
                   {working > 0 ? (
                     <span className="flex items-center gap-1 text-emerald-800 dark:text-emerald-300">
                       <StateMark state="working" />
-                      {tr("в работе {0}", working)}
+                      {tr("{0} в работе", working)}
                     </span>
                   ) : null}
                 </span>
@@ -240,7 +234,7 @@ export function CrewBoard({ agents, now, folded = false }: { agents: readonly Th
   return (
     <div className="@container space-y-4">
       <div>
-        <Progress agents={agents} />
+        <Counts agents={agents} />
         {agents.length > 1 && !folded ? <Models agents={agents} /> : null}
       </div>
       {groups.length > 1 ? <RoleFilter groups={groups} picked={role} pick={pick} /> : null}

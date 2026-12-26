@@ -18,7 +18,7 @@ import { ago, touched, type Thread } from "./model";
 import { modelName, useModel } from "./models";
 import { useSaid } from "./said";
 import { useStored } from "./store";
-import { Crown, Sign, StateMark, Tile, cx, focus, groupStyle, iconButton, nameBeside, type Dressed } from "./ui";
+import { Crown, Sign, StateMark, TONE, Tile, cx, focus, groupStyle, iconButton, nameBeside, type Dressed } from "./ui";
 
 const FEW = 8;
 const tab = "flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px] text-foreground";
@@ -213,7 +213,7 @@ function Rename({ thread, done }: { thread: Thread; done: () => void }) {
 }
 
 function Card({ item, shared }: { item: Item; shared: Shared }) {
-  const { thread, target, agents, ready } = item;
+  const { thread, target, agents, busy } = item;
   const [renaming, setRenaming] = useState(false);
   const { providers } = useProviders();
   const model = useModel(thread);
@@ -233,14 +233,9 @@ function Card({ item, shared }: { item: Item; shared: Shared }) {
           </span>
           {item.lane === "waits" || item.lane === "news" ? <Said thread={target} /> : null}
           {agents.length > 0 ? (
-            <span className="mt-2.5 block">
-              <span className="flex justify-between text-xs text-foreground/80">
-                <span>{tr("Агенты")}</span>
-                <span >{tr("{0} из {1}", ready, agents.length)}</span>
-              </span>
-              <span className="mt-1 block h-1 overflow-hidden rounded-full bg-foreground/12">
-                <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${(ready / agents.length) * 100}%` }} />
-              </span>
+            <span className="mt-2.5 flex items-center justify-between gap-2 text-xs text-foreground/80">
+              <span className="flex min-w-0 items-center gap-1.5"><Icon name="Bot" className="size-3.5 shrink-0" />{plural(agents.length, "агент", "агента", "агентов")}</span>
+              {busy > 0 ? <span className={cx("shrink-0 font-medium", TONE.working)}>{tr("{0} в работе", busy)}</span> : null}
             </span>
           ) : null}
           <span className="mt-2.5 flex h-5 items-center gap-1.5 text-xs text-foreground/80">
@@ -287,7 +282,7 @@ function List({ list, items, shared }: { list: Dressed[]; items: Item[]; shared:
 }
 
 function Line({ item, shared }: { item: Item; shared: Shared }) {
-  const { thread, target, agents, ready } = item;
+  const { thread, target, agents, busy } = item;
   const [renaming, setRenaming] = useState(false);
   const { providers } = useProviders();
   const model = useModel(thread);
@@ -299,7 +294,7 @@ function Line({ item, shared }: { item: Item; shared: Shared }) {
         <span className="grid w-4 shrink-0 place-items-center">{item.state === "done" ? <Icon name="Check" className="size-3.5 text-foreground/70" /> : <StateMark state={item.state} />}</span>
         <span className="sr-only">{item.words}</span>
         <span className="min-w-0 flex-1 truncate text-sm">{thread.displayTitle}</span>
-        <span className="w-24 shrink-0 text-xs text-foreground/80">{agents.length > 0 ? tr("Агенты: {0} из {1}", ready, agents.length) : ""}</span>
+        <span className={cx("w-24 shrink-0 text-xs", busy > 0 ? TONE.working : "text-foreground/80")}>{busy > 0 ? tr("{0} в работе", busy) : agents.length > 0 ? plural(agents.length, "агент", "агента", "агентов") : ""}</span>
         <span className="flex w-32 shrink-0 items-center gap-1.5 text-xs text-foreground/80">
           <ProviderIcon providerKind="agent" provider={providers.find((p) => p.id === thread.providerId) ?? { id: thread.providerId }} fallback="Bot" className="size-3.5 shrink-0" />
           <span className="truncate">{model ? modelName(model) : ""}</span>

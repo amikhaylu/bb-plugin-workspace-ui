@@ -170,7 +170,7 @@ test("the chat's team is above the message field: a line when all finished, the 
   expect(ui.container.querySelectorAll("li")).toHaveLength(0);
   ui.unmount();
   ui = show([thread("main", "Main"), agent("done"), agent("w", { status: "active" }), agent("q", { hasPendingInteraction: true }), thread("x", "Other", { status: "active" })]);
-  ui.getByText("работают 1 из 3");
+  ui.getByText("1 в работе, всего 3");
   // Who asks stands first.
   expect([...ui.container.querySelectorAll("li button")].map((b) => b.getAttribute("title") ?? b.textContent)).toEqual(["Agent q", "Agent w", "Вся команда: 3 агента"]);
   ui.getByText("Ждёт вашего ответа");
