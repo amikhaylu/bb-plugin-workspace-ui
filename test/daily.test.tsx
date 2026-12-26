@@ -37,6 +37,7 @@ test("steps are named in Russian, and an unknown wording stays whole", () => {
   expect(stepWords("Researched 2 search queries, 1 web page")).toBe("Нашёл в интернете: 2 запроса, 1 страницу");
   expect(stepWords("2m 1s")).toBe("2 мин 1 с");
   expect(stepWords("4 errors")).toBe("4 ошибки");
+  expect([stepWords("1 thread updated"), stepWords("2 threads updated")]).toEqual(["Новости от агентов: 1", "Новости от агентов: 2"]);
   for (const text of ["Ran 2 commands, juggled 3 balls", "cat file", "toString", "constructor", "3 parrots", ""]) expect(stepWords(text)).toBeNull();
 });
 

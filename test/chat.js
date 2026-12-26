@@ -29,6 +29,11 @@
   for (const b of list.querySelectorAll("[data-timeline-items] > [data-timeline-row-id] > div > .group\\/timeline-row > button")) for (const e of b.querySelectorAll("svg, span:not(:has(*))"))
     if (e.getBoundingClientRect().width > 2 && Math.abs(mid(e) - mid(b)) > 1.2) bad.set("crooked chip " + b.textContent.trim().slice(0, 24), mid(e) - mid(b));
   for (const e of list.querySelectorAll("[data-timeline-row-id] .group\\/timeline-row > button span:not(:has(*))")) if (/^(Ran|Viewed|Explored|Edited|Created|Thought|finished)\b/.test(e.textContent) && !e.closest("a")) bad.set("English chip " + e.textContent.slice(0, 24), 0);
+  // One column: the messages, the message field and whatever stands in an answer share both edges.
+  const edges = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right]; }, field = edges(dock.querySelector("[data-promptbox]"));
+  const off2 = (e, [l, r]) => { const [a, b] = edges(e); return Math.max(Math.abs(a - l), Math.abs(b - r)); };
+  if (off2(list, field) > 1.5) bad.set("messages and the field have different edges", off2(list, field));
+  for (const w of list.querySelectorAll("[data-wide-block]")) if (off2(w, edges(w.closest("[data-markdown-preview]"))) > 1.5) bad.set("a block runs past the text", off2(w, edges(w.closest("[data-markdown-preview]"))));
   const seam = glass !== /radial/.test(a.backgroundImage) || a.backgroundImage !== b.backgroundImage || a.backgroundColor !== b.backgroundColor;
   return (bad.size || seam || !seen.length ? "FAIL" : "ok") + ` chat ${root.classList.contains("dark") ? "dark" : "light"} (${seen.length} texts) ${seam ? "seam under the composer; " : ""}` + [...bad].map(([k, v]) => `${k}: ${v.toFixed(2)}`).join("; ");
 })()

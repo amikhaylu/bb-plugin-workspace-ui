@@ -1,3 +1,4 @@
+import { READING } from "./reading";
 import { useEffect } from "react";
 import { CHILDREN_CARD } from "./labels";
 import type { Material } from "./material";
@@ -259,7 +260,7 @@ main[data-sidebar="inset"] .ws-pane .shrink-0.bg-background:has([data-promptbox]
 main[data-sidebar="inset"] .ws-pane [data-overflow-fade="above"].to-background { background: linear-gradient(transparent, var(--background)); }
 /* The start page grows for the dashboard; the composer keeps its own width. */
 main [data-testid="root-compose-compact-home"]:has(.ws-dash) { max-width: 1080px; }
-main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid="plugin-homepage-sections"]), main [data-testid="plugin-homepage-sections"]:has(.ws-dash) > :not(:has(.ws-dash)) { width: 100%; max-width: 728px; margin-inline: auto; }
+main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid="plugin-homepage-sections"]), main [data-testid="plugin-homepage-sections"]:has(.ws-dash) > :not(:has(.ws-dash)) { width: 100%; max-width: 784px; margin-inline: auto; }
 .ws-range { appearance: none; height: 18px; background: transparent; border-radius: 99px; }
 .ws-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--foreground) var(--at), color-mix(in oklab, var(--foreground) 20%, transparent) var(--at)); }
 .ws-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: var(--background); border: 2px solid var(--foreground); }
@@ -295,28 +296,11 @@ ${LEVELS} > [role="radio"][aria-checked="true"] { background: var(--foreground);
 [data-bb-portaled-overlay][role="dialog"] [role="listbox"] > [role="option"] { min-height: 30px; border-radius: 8px; }
 [data-bb-portaled-overlay][role="dialog"] [role="listbox"] > [role="option"][aria-selected="true"] { font-weight: 600; }`;
 
-/** Tables in answers. bb lets them run past the text on both sides and never
- * wraps a cell; here they keep the text's own width and read as rows. Seven
- * columns and more keep bb's extra width, and scroll when that is not enough. */
-const BOX = '[data-wide-block] > div.w-max.overflow-x-auto';
-export const TABLES = `
-${BOX} { border-radius: 12px; background: color-mix(in oklab, var(--foreground) 3%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 11%, transparent); margin-block: 14px; scrollbar-width: thin; }
-${BOX}:not(:has(tr > :nth-child(7))) { width: fit-content; max-width: min(var(--md-content-w, 100%), 100%); min-width: min(16rem, 100%) !important; margin-inline: var(--md-wide-block-start-offset, max(0px, calc((100% - var(--md-content-w, 100%)) / 2))) auto !important; }
-${BOX} > table { width: 100%; border: 0; border-collapse: collapse; line-height: 1.5; }
-${BOX} thead { background: color-mix(in oklab, var(--foreground) 5%, transparent); }
-${BOX} :is(th, td) { border: 0; padding: 10px 14px; vertical-align: top; }
-${BOX} th { padding-block: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
-${BOX} tbody tr { border-top: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent); }
-${BOX} tbody tr:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
-/* Digits of one width leave gaps inside a sentence: only number columns get them. */
-${BOX} td:is([align="right"], [style*="right"]) { font-variant-numeric: tabular-nums; }
-${BOX} td:first-child { font-weight: 500; }`;
-
 export function useGlass(material: Material, tint: string) {
   useEffect(() => {
     const style = document.createElement("style");
     style.dataset.workspacesGlass = "";
-    style.textContent = WORDS + MENU + (material === "glass" ? WINDOW + MATERIAL + SOLID : material === "air" ? FLAT + AIR : FLAT) + PICKER + TABLES;
+    style.textContent = WORDS + MENU + (material === "glass" ? WINDOW + MATERIAL + SOLID : material === "air" ? FLAT + AIR : FLAT) + PICKER + READING;
     document.head.append(style);
     document.documentElement.dataset.wsMaterial = material;
     return () => {

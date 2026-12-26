@@ -32,6 +32,8 @@ export function stepWords(text: string): string | null {
   if (whole) return whole;
   const time = /^(?:(\d+)h ?)?(?:(\d+)m ?)?(?:(\d+)s)?$/.exec(text);
   if (time && text) return [[time[1], "ч"], [time[2], "мин"], [time[3], "с"]].flatMap(([n, unit]) => (n ? [`${n} ${unit}`] : [])).join(" ");
+  const told = /^(\d+) threads? updated$/.exec(text);
+  if (told) return `Новости от агентов: ${told[1]}`;
   const parts = text.split(", ").map((part) => {
     const [, said, count, noun] = /^(?:([A-Za-z]+) )?(\d+) ([a-z ]+)$/.exec(part) ?? [];
     const forms = noun && own(NOUNS, singular(noun));
@@ -45,7 +47,7 @@ export function stepWords(text: string): string | null {
 
 const CHIP = "[data-timeline-row-id] .group\\/timeline-row > button";
 /** The line under a chip: the agent's name, then bb's word and its report. */
-const REPORT = "[data-timeline-items] [role=button] > .relative.my-1.pl-3 p";
+const REPORT = "[data-timeline-items] [role=button] > .relative.my-1.pl-3 p, [data-timeline-row-id] .truncate > [data-markdown-preview] > p:only-child";
 const REPORTED: Record<string, string> = { "completed:": " закончил:", "failed:": " не справился:", "interrupted:": " прерван:" };
 
 export function translateSteps(doc: Document) {
@@ -57,7 +59,9 @@ export function translateSteps(doc: Document) {
     if (!node.nodeValue || !/[a-z]/.test(node.nodeValue) || !parent?.closest(`${CHIP}, ${REPORT}`) || parent.closest("a, code, .prompt-mention-pill")) return;
     const russian = parent.closest(CHIP)
       ? stepWords(node.nodeValue.trim())
-      : (node.previousSibling as Element | null)?.classList?.contains("prompt-mention-pill") && own(REPORTED, node.nodeValue.trim());
+      : node.nodeValue.trim() === "Child thread updates:"
+        ? "Подробности внутри"
+        : (node.previousSibling as Element | null)?.classList?.contains("prompt-mention-pill") && own(REPORTED, node.nodeValue.trim());
     if (!russian) return;
     said.set(node as Text, [node.nodeValue, russian]);
     node.nodeValue = russian;
