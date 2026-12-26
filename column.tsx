@@ -11,6 +11,7 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { useLang } from "./follow";
 import { tr } from "./lang";
+import { ResultsIcon } from "./results";
 import { useStored } from "./store";
 import { cx, focus, iconButton } from "./ui";
 
@@ -76,9 +77,12 @@ const WORDS: Record<string, string> = {
   "__bb__/search-threads": "Поиск bb",
   "__bb__/extensions": "Плагины",
   "__bb__/skills": "Навыки",
+  "workspace-ui/agents": "Агенты",
+  "workspace-ui/results": "Результаты",
 };
 const NEW = "__bb__/new-thread";
 const AGENTS = "workspace-ui/agents";
+const RESULTS = "workspace-ui/results";
 
 function Place({ item, active, held, go, icon }: { item: Item; active: boolean; held: boolean; go: (id: string, split: boolean) => void; icon?: ReactNode }) {
   const { splitProps } = useNavigationSplit(item.id);
@@ -113,7 +117,7 @@ export function ColumnTop() {
   const go = (id: string, split: boolean) => actions.activate(id, { target: split ? "split" : "current" });
   const place = (item: Item, icon?: ReactNode) => <Place key={item.id} item={item} active={item.id === activeItemId} held={isShortcutModifierHeld} go={go} icon={icon} />;
   const find = (id: string) => items.find((i) => i.id === id);
-  const first = [find(NEW), find(AGENTS)].filter((i) => i !== undefined);
+  const first = [find(NEW), find(AGENTS), find(RESULTS)].filter((i) => i !== undefined);
   const rest = items.filter((i) => !first.includes(i));
   // The page that is open keeps its line in sight.
   const here = rest.find((i) => i.id === activeItemId);
@@ -121,7 +125,7 @@ export function ColumnTop() {
     <div className="ws-side ws-top @container px-2 pt-1" translate={lang === "en" ? "no" : undefined}>
       <SearchField ready={() => !isHomeActive && lists.get() === 0 && actions.goHome()} />
       <nav aria-label={tr("Разделы")} className="ws-glass mt-2 rounded-xl p-1">
-        {first.map((item) => place(item, item.id === NEW ? <Icon name="Plus" className="size-4" /> : undefined))}
+        {first.map((item) => place(item, item.id === NEW ? <Icon name="Plus" className="size-4" /> : item.id === RESULTS ? <ResultsIcon /> : undefined))}
         {rest.length > 0 ? (
           <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={cx(line, focus, "hover:bg-foreground/5")}>
             <span className="grid size-[22px] shrink-0 place-items-center"><Icon name="MoreHorizontal" className="size-4" /></span>

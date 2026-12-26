@@ -39,6 +39,7 @@ import { useGlass } from "./glass";
 import { useMaterial } from "./material";
 import { ColumnTop, line, lists, query as queryStore, SearchField, tops } from "./column";
 import { AgentsPage } from "./agents";
+import { ResultsPage, ResultsTab, useHasResults } from "./results";
 import { addGroup, arrange, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
 import { useNewChatHere, usePickNewProject } from "./newproject";
 import { showFolders } from "./folders";
@@ -1597,12 +1598,23 @@ export default definePluginApp((app) => {
     useVisible: useHasTeam,
     component: TeamTab,
   });
+  app.slots.experimental_tab({
+    id: "results",
+    title: tr("Результаты"),
+    icon: "Folder02",
+    context: { kind: "thread" },
+    availability: "fixed",
+    layout: "flush",
+    useVisible: useHasResults,
+    component: ResultsTab,
+  });
   app.composer.customize({ id: "team", scopes: ["thread"], banners: [{ id: "team", chrome: "bare", component: Team }] });
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it
   // opens from the start page and takes no place in bb's bar.
   app.slots.navPanel({ id: "workspace", path: "workspace", title: tr("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
   app.slots.navPanel({ id: "agents", path: "agents", title: tr("Агенты"), icon: "Bot", component: AgentsPage });
+  app.slots.navPanel({ id: "results", path: "results", title: tr("Результаты"), icon: "Folder02", component: ResultsPage });
   app.slots.experimental_threadHeaderTitle({ id: "chat", component: HeaderTabs });
   // One column instead of a strip of icons and a list beside it.
   app.slots.experimental_sidebarNavigation({

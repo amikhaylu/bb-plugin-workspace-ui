@@ -1,3 +1,4 @@
+import { createResults } from "./made";
 import { cliCommand, defineCli, defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import onest from "./onest.json";
@@ -77,6 +78,22 @@ export const rpcContract = defineRpcContract({
   lang_set: { input: langSchema, output: langSchema },
   helper_get: { input: z.null(), output: z.object({ threadId: z.string().nullable() }) },
   helper_open: { input: z.null(), output: z.object({ threadId: z.string() }) },
+  /** The files these chats have made. */
+  results: {
+    input: z.object({ threadIds: threadIds.max(200) }),
+    output: z.array(
+      z.object({
+        id: z.string(),
+        path: z.string(),
+        name: z.string(),
+        kind: z.enum(["image", "video", "audio", "page", "doc", "archive"]),
+        label: z.string(),
+        size: z.number(),
+        at: z.number(),
+        threads: z.array(z.string()),
+      }),
+    ),
+  },
   file_reveal: {
     input: z.object({ path: z.string().min(1).max(4096), threadId: z.string().max(200).nullable(), attachedTo: z.string().max(200).nullable() }),
     output: z.object({ ok: z.boolean() }),
@@ -185,7 +202,9 @@ export default async function plugin(bb: BbPluginApi) {
       todos: items.length > 0 ? { done: items.filter((i) => i.status === "completed").length, total: items.length, now: items.find((i) => i.status === "in_progress")?.text ?? null } : null,
     };
   };
+  const results = createResults(bb);
   bb.rpc.register(rpcContract, {
+    results: ({ threadIds }) => results.find(threadIds),
     roles_get: () => roles(),
     roles_set: ({ threadId, role }) => {
       const next = queue.then(async () => {

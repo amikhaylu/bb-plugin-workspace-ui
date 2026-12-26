@@ -11,7 +11,7 @@ const OUTER = "816px";
 // `data-scroll-attached` would do too, but bb drops it while the user scrolls.
 const COLUMN = 'main :is([style*="--md-content-w"], .chat-prompt-box).max-w-\\[760px\\]:not(' + HOME + ")";
 // Not the one-line glimpse of a folded message.
-const ANSWER = "[data-timeline-row-id] [data-markdown-preview]:not(.truncate > *)";
+const ANSWER = ":is([data-timeline-row-id], .ws-read) [data-markdown-preview]:not(.truncate > *)";
 const WIDE = "[data-wide-block]";
 const BOX = `${WIDE} > div.w-max.overflow-x-auto`;
 const LINE = "color-mix(in oklab, var(--foreground) 11%, transparent)";

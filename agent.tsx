@@ -11,6 +11,7 @@ import {
 import { useWork } from "./crewdata";
 import { stateOf, type Thread } from "./model";
 import { rememberModel } from "./models";
+import { MadeBy } from "./results";
 import { ROLE_IDS, roleName, type RoleId } from "./roles";
 import { Journal } from "./steps-view";
 import { cx, focus } from "./ui";
@@ -209,6 +210,7 @@ export function AgentDetails({ thread, role, task, setRole }: { thread: Thread; 
           <LastWords thread={thread} />
         </div>
       )}
+      <MadeBy thread={thread} />
       <div className="flex flex-wrap gap-x-8 gap-y-3">
         <label className="block">
           <span className={cx("block", part)}>{tr("Кто это")}</span>

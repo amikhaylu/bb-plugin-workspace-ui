@@ -8,6 +8,7 @@ import { ago, buildTree, descendants, stateOf, touched, type Thread } from "./mo
 import { agentsWords, byState, CrewBoard, Faces, RoleMark } from "./crew";
 import { deedNow, lastWords, useCrew, usePulses } from "./crewdata";
 import type { Pulse } from "./pulse";
+import { RESULTS_TAB, ResultsIcon, useResultsOf } from "./results";
 import { roleName, taskOf, type RoleId } from "./roles";
 import { Now } from "./steps-view";
 import { useStored } from "./store";
@@ -48,24 +49,42 @@ export function Team() {
   const crew = useCrew(agents);
   const live = agents.filter((t) => ["question", "working"].includes(stateOf(t)));
   const pulseOf = usePulses(live.slice(0, SHOWN));
+  const made = useResultsOf(id);
   if (!id || agents.length === 0) return null;
+  // As many as the tab shows first: what the chat itself told about.
+  const results = made?.filter((f) => f.threads.includes(id)).length || made?.length || 0;
   const working = agents.filter((t) => stateOf(t) === "working").length;
   // Where the chat has no panel of its own, as beside the board, the page opens.
   const all = () => void (panel.openTab({ tab: TEAM_TAB }) || navigate.toPluginPanel("agents", { subPath: id }));
   const busy = live.length > 0;
   return (
     <section aria-label={tr("Команда этого чата")} translate={lang === "en" ? "no" : undefined} className="ws-team @container rounded-2xl p-1">
+      <div className="flex items-center gap-1">
       <button
         type="button"
         aria-expanded={busy ? open : undefined}
         onClick={() => (busy ? setOpen(!open) : all())}
-        className={cx("flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-foreground hover:bg-foreground/5", focus)}
+        className={cx("flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-foreground hover:bg-foreground/5", focus)}
       >
         <span className="shrink-0 font-semibold">{tr("Команда")}</span>
-        <span className="hidden min-w-0 @min-[420px]:flex"><Faces agents={agents} crew={crew} /></span>
-        <span className="ml-auto truncate text-[13px] text-foreground/75">{working > 0 ? tr("работают {0} из {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
+        {/* The rows below say the same, so the faces give way first. */}
+        <span className={cx("hidden shrink-0", results > 0 ? "@min-[640px]:flex" : "@min-[420px]:flex")}><Faces agents={agents} crew={crew} /></span>
+        <span className="ml-auto min-w-0 truncate text-[13px] text-foreground/75">{working > 0 ? tr("работают {0} из {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
         <Icon name={busy ? "ChevronDown" : "ChevronRight"} className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", busy && open && "rotate-180")} />
       </button>
+      {results > 0 ? (
+        <button
+          type="button"
+          title={tr("Результаты этого чата")}
+          onClick={() => void (panel.openTab({ tab: RESULTS_TAB }) || navigate.toPluginPanel("results"))}
+          className={cx("flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2.5 text-[13px] font-medium text-foreground hover:bg-foreground/5", focus)}
+        >
+          <ResultsIcon className="size-4 text-foreground/75" />
+          <span className="hidden @min-[480px]:inline">{tr("Результаты")}</span>
+          <span className="text-foreground/75">{results}</span>
+        </button>
+      ) : null}
+      </div>
       {busy && open ? (
         <ul>
           {live.slice(0, SHOWN).map((t) => (

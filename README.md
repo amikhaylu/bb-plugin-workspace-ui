@@ -26,7 +26,7 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 
 | Part | What it does |
 |---|---|
-| 🗂 **One calm column** | Search, new chat, agents, and below them your projects. The rest of bb is one click away under More. |
+| 🗂 **One calm column** | Search, new chat, agents, results, and below them your projects. The rest of bb is one click away under More. |
 | 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
@@ -34,6 +34,7 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 | 👥 **Team of the chat** | Above the message field: which agents work for this chat, who each one is (backend developer, tester, designer) and what it does right now. |
 | 🧭 **The whole team beside it** | Next to the chat: how many of whom, who is busy, the steps and the last answer of each. Search and filter by role, made for a hundred agents too. |
 | 🤖 **Agents page** | The teams of all chats on one page. Correct an agent's role or model, stop it, or archive finished ones. |
+| 🖼 **Results** | Pictures, videos, pages and documents your chats and agents made, in one gallery. Read or play them in place, find the chat they came from, or show them in the folder. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 
