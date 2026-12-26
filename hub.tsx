@@ -9,7 +9,8 @@ import { useProjects } from "./items";
 import { Kanban } from "./kanban";
 import { tr } from "./lang";
 import { LookEditor, colorOf } from "./look";
-import { Choice, LOOKS, MiniChat, MiniFont, MiniGlass, MiniWindow } from "./mini";
+import { useMaterial } from "./material";
+import { Choice, LOOKS, MaterialChoice, MiniChat, MiniFont, MiniRows, MiniWindow } from "./mini";
 import { PlaceEditor } from "./place";
 import { RouterCard } from "./routercard";
 import { LanguagePick, SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
@@ -49,56 +50,58 @@ const same = (a: Scene, b: Scene) => JSON.stringify(a) === JSON.stringify(b);
 export function Settings() {
   const lang = useLang();
   const [stored, setScene] = useStored<Scene | null>("scene", null);
-  const [glass, setGlass] = useStored("glass", true);
+  const [material, setMaterial] = useMaterial();
+  const [full, setFull] = useStored("rows-full", false);
   const [chat, setChat] = useStored("chat-look", true);
   const [onest, setOnest] = useStored("onest", true);
   const scene = readScene(stored);
   const tint = document.documentElement.style.getPropertyValue("--ws-tint") || COLORS[0]!;
   const reset = () => {
     setScene(SCENE);
-    setGlass(true);
+    setMaterial("air");
+    setFull(false);
     setChat(true);
     setOnest(true);
   };
   return (
     <div className="@container space-y-4" translate={lang === "en" ? "no" : undefined}>
-      <Block title={tr("Готовые виды")} about={tr("Нажмите на картинку, и окно сразу станет таким.")}>
+      <Block title={tr("Вид окна")} about={tr("Из чего сделано окно. Меняется сразу, проекты и чаты остаются на месте.")}>
+        <MaterialChoice value={material} set={setMaterial} scene={scene} />
+      </Block>
+
+      {material === "plain" ? null : <Block title={tr("Готовые цвета")} about={tr("Нажмите на картинку, и окно сразу станет таким.")}>
         <div className="grid grid-cols-2 gap-3 @min-[620px]:grid-cols-4">
           {LOOKS.map(([name, look]) => {
             const on = same(look, scene);
             return (
               <button key={name} type="button" aria-pressed={on} onClick={() => setScene(look)} className={cx("ws-press cursor-pointer rounded-xl p-1.5 text-left ring-1", focus, on ? "ring-2 ring-foreground/80" : "ring-foreground/15 hover:ring-foreground/40")}>
-                <MiniWindow scene={look} className="h-24 w-full" />
+                <MiniWindow material={material} scene={look} className="h-24 w-full" />
                 <span className={cx("mt-1.5 block px-1 pb-0.5 text-xs text-foreground", on && "font-semibold")}>{tr(name)}</span>
               </button>
             );
           })}
         </div>
-      </Block>
+      </Block>}
 
-      <Block title={tr("Свой вид")} about={tr("Меняется всё окно сразу. Пример показывает, что получится.")}>
+      {material === "plain" ? null : <Block title={tr("Свой цвет")} about={tr("Меняется всё окно сразу. Пример показывает, что получится.")}>
         <div className="grid gap-5 @min-[720px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
-          <MiniWindow scene={scene} className="h-44 w-full self-start @min-[720px]:h-72" />
+          <MiniWindow material={material} scene={scene} className="h-44 w-full self-start @min-[720px]:h-72" />
           <div>
             <h4 className="text-sm font-medium text-foreground">{tr("Фон")}</h4>
-            <SideEditor name={tr("Фон")} tint={tint} value={scene.back} set={(back) => setScene({ ...scene, back })} />
+            <SideEditor name={tr("Фон")} flat={material !== "glass"} tint={tint} value={scene.back} set={(back) => setScene({ ...scene, back })} />
           </div>
           <div>
             <h4 className="text-sm font-medium text-foreground">{tr("Панель")}</h4>
-            {glass ? (
-              <SideEditor name={tr("Панель")} tint={tint} value={scene.panel} set={(panel) => setScene({ ...scene, panel })}>
-                <Slider label={tr("Плотность карточек")} ends={[tr("Прозрачные"), tr("Плотные")]} value={scene.cards} set={(cards) => setScene({ ...scene, cards })} />
-              </SideEditor>
-            ) : (
-              <p className="mt-2 text-xs leading-[1.45] text-foreground/80">{tr("Цвет панели виден только с эффектом стекла. Включите его ниже.")}</p>
-            )}
+            <SideEditor name={tr("Панель")} flat={material !== "glass"} tint={tint} value={scene.panel} set={(panel) => setScene({ ...scene, panel })}>
+              {material === "glass" ? <Slider label={tr("Плотность карточек")} ends={[tr("Прозрачные"), tr("Плотные")]} value={scene.cards} set={(cards) => setScene({ ...scene, cards })} /> : null}
+            </SideEditor>
           </div>
         </div>
-      </Block>
+      </Block>}
 
-      <Block title={tr("Стекло, переписка и шрифт")}>
+      <Block title={tr("Список, переписка и шрифт")}>
         <div className="grid gap-5 @min-[820px]:grid-cols-3">
-          <Choice label={tr("Эффект стекла")} on={glass} set={setGlass} names={[tr("Стекло"), tr("Обычный")]} picture={(on) => <MiniGlass glass={on} />} />
+          <Choice label={tr("Чаты в списке")} on={!full} set={(short) => setFull(!short)} names={[tr("Одной строкой"), tr("С моделью")]} picture={(short) => <MiniRows full={!short} />} />
           <Choice label={tr("Переписка")} on={chat} set={setChat} names={[tr("Цветная"), tr("Как в bb")]} picture={(on) => <MiniChat bright={on} />} />
           <Choice label={tr("Шрифт")} on={onest} set={setOnest} names={["Onest", tr("Как в bb")]} picture={(on) => <MiniFont own={on} />} />
         </div>
@@ -109,7 +112,7 @@ export function Settings() {
 
       <Block title={tr("Язык")} about={tr("«Как в bb» смотрит, на каком языке подписаны кнопки bb. Кроме русского и английского языков пока нет.")} side={<LanguagePick />}>
         <div className="flex items-center justify-between gap-3 border-t border-foreground/10 pt-3 text-xs text-foreground">
-          {tr("Фон, панель, стекло, переписка и шрифт станут такими, как после установки")}
+          {tr("Вид окна, цвета, список, переписка и шрифт станут такими, как после установки")}
           <button type="button" onClick={reset} className={cx(quiet, focus)}>{tr("Сбросить вид")}</button>
         </div>
       </Block>

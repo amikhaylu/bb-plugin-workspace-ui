@@ -3,7 +3,7 @@
   const nap = (ms) => new Promise((r) => setTimeout(r, ms)), bad = [];
   const label = () => document.querySelector("main [data-promptbox-full-label]")?.textContent;
   const from = label();
-  [...document.querySelectorAll('[data-bb-plugin="navigation"] button')].find((b) => /^(Новый чат|New (chat|thread))/.test(b.getAttribute("aria-label") || "")).click();
+  document.querySelector("[data-ws-new-chat]").click();
   for (let i = 0; i < 20 && (location.pathname !== "/" || !label()); i++) await nap(200);
   await nap(800);
   if (location.pathname !== "/" || label() !== from) bad.push(`opened in ${label()} instead of ${from}`);

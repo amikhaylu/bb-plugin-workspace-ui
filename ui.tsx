@@ -1,6 +1,6 @@
 /** Pieces shared by the panel, the tabs and the agents page. */
 import { tr } from "./lang";
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { experimental_Icon as Icon, useRealtime, useRpc, type PluginSidebarProject } from "@get-bb/plugin-sdk/app";
 import { EMPTY, type Board } from "./board";
 import { COLORS } from "./colors";
@@ -195,6 +195,70 @@ export function HelperMark({ size, emoji }: { size: string; emoji?: string }) {
   return (
     <span className={cx("grid shrink-0 place-items-center bg-foreground text-background", size)}>
       <Icon name="Brain" fallback="Bot" className="size-[55%]" />
+    </span>
+  );
+}
+
+export interface Deed {
+  icon: ComponentProps<typeof Icon>["name"];
+  words: string;
+  run: () => void;
+}
+/** Three dots and, under them, what can be done here, in words. */
+export function Menu({ label, deeds, button, size = "size-7" }: { label: string; deeds: Deed[]; button?: RefObject<HTMLButtonElement | null>; size?: string }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLSpanElement>(null);
+  const own = useRef<HTMLButtonElement>(null);
+  const dots = button ?? own;
+  useEffect(() => {
+    if (!open) return;
+    box.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    box.current?.querySelector("[role=menu]")?.scrollIntoView?.({ block: "nearest" });
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+  const keys = (e: KeyboardEvent) => {
+    if (!open) return;
+    if (e.key === "Escape" || e.key === "Tab") {
+      e.stopPropagation();
+      setOpen(false);
+      dots.current?.focus();
+    }
+    const by = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!by) return;
+    e.preventDefault();
+    const all = Array.from(box.current!.querySelectorAll<HTMLElement>("[role=menuitem]"));
+    all[(all.indexOf(document.activeElement as HTMLElement) + by + all.length) % all.length]?.focus();
+  };
+  return (
+    <span ref={box} onKeyDown={keys} className="relative grid shrink-0">
+      <button ref={dots} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={label} title={label} onClick={() => setOpen(!open)} className={cx(iconButton, size, open && "bg-foreground/10 text-foreground")}>
+        <Icon name="MoreHorizontal" className="size-4" />
+      </button>
+      {open ? (
+        <span role="menu" aria-label={label} className="ws-menu absolute right-0 top-full z-30 mt-1 block w-max min-w-44 max-w-[236px] rounded-xl p-1">
+          {deeds.map((deed) => (
+            <button
+              key={deed.words}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                // Before the deed: what it opens may take the keyboard itself.
+                dots.current?.focus();
+                deed.run();
+              }}
+              className="flex min-h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-left text-[13px] leading-[1.3] text-foreground outline-none hover:bg-foreground/7 focus-visible:bg-foreground/7"
+            >
+              <Icon name={deed.icon} className="size-4 shrink-0 text-foreground/80" />
+              {deed.words}
+            </button>
+          ))}
+        </span>
+      ) : null}
     </span>
   );
 }

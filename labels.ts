@@ -14,3 +14,6 @@ export function keepProjectNames(doc: Document) {
   observer.observe(doc.body, { subtree: true, childList: true });
   return () => observer.disconnect();
 }
+
+/** bb's own card with the open chat's agents, by its label in bb's language. */
+export const CHILDREN_CARD = 'section:is([aria-label="Child threads"], [aria-label="Дочерние чаты"])';

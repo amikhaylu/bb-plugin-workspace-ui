@@ -16,6 +16,7 @@ import { LANES, laneName, useItems, type Item } from "./items";
 import { plural, tr } from "./lang";
 import { ago, touched, type Thread } from "./model";
 import { modelName, useModel } from "./models";
+import { useSaid } from "./said";
 import { useStored } from "./store";
 import { Crown, Sign, StateMark, Tile, cx, focus, groupStyle, iconButton, nameBeside, type Dressed } from "./ui";
 
@@ -256,36 +257,9 @@ function Card({ item, shared }: { item: Item; shared: Shared }) {
   );
 }
 
-const heard = new Map<string, { moment: number; text: string }>();
-/** Markdown as one plain line, for a glimpse of an answer. */
-export const plain = (text: string) =>
-  text
-    .replace(/```[\s\S]*?(```|$)/g, " ")
-    .replace(/^\s*\|.*$/gm, " ")
-    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-    .replace(/^\s*(#{1,6}|>|[-*+]|\d+\.)\s+/gm, "")
-    .replace(/[*`]|__/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-
 /** The beginning of the chat's last answer. */
 function Said({ thread }: { thread: Thread }) {
-  const sdk = useSdk();
-  const { id, latestAttentionAt } = thread;
-  const [, redraw] = useState(0);
-  useEffect(() => {
-    if (heard.get(id)?.moment === latestAttentionAt) return;
-    let here = true;
-    Promise.resolve()
-      .then(() => sdk.threads.output({ threadId: id }))
-      .then((r) => {
-        heard.set(id, { moment: latestAttentionAt, text: plain(r.output ?? "").slice(0, 240) });
-        if (here) redraw((n) => n + 1);
-      })
-      .catch(() => undefined);
-    return () => void (here = false);
-  }, [sdk, id, latestAttentionAt]);
-  const text = heard.get(id)?.text;
+  const text = useSaid(thread);
   return text ? <span className="mt-1.5 line-clamp-2 text-xs leading-[1.45] text-foreground/80">{text}</span> : null;
 }
 

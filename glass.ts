@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { CHILDREN_CARD } from "./labels";
+import type { Material } from "./material";
 
 /** The glass material. bb gives a thread list only the scroll area, so the
  * colour behind the glass is drawn on the app's own layout root while the list
@@ -113,9 +115,6 @@ const WINDOW = `
   /* Tabs lie straight on the sheet, with no plate of their own. */
   :is(.dark, :root) main header [data-testid="app-page-header-content-row"] > div:first-child > div:has(.ws-tabs) { padding-inline: 0; background: none; box-shadow: none; backdrop-filter: none; }
   main header [data-thread-header-pane-actions] > * { margin-inline: 0; }
-  /* Russian words are longer than the English ones these boxes were cut for. */
-  main[data-sidebar="inset"] button[aria-haspopup="menu"][class*="settings:w-36"] { width: auto; min-width: 9rem; }
-  main[data-sidebar="inset"] [data-bb-plugin="github"] .uppercase.tracking-wider { letter-spacing: 0; font-size: 10px; }
   /* The fade under the title bar follows the sheet's rounded corners. */
   [data-framed] main[data-sidebar="inset"] [data-testid="title-bar-scroll-fade"] { border-radius: 12px 12px 0 0; overflow: hidden; }
   main[data-sidebar="inset"] [data-testid="title-bar-scroll-fade"] > [data-overflow-fade] { background: linear-gradient(var(--ws-dock), transparent); }
@@ -139,7 +138,58 @@ const WINDOW = `
   }
 }`;
 
+/** Whatever the material: Russian words are longer than the English ones these
+ * boxes were cut for. */
+const WORDS = `
+main[data-sidebar="inset"] button[aria-haspopup="menu"][class*="settings:w-36"] { width: auto; min-width: 9rem; }
+main[data-sidebar="inset"] [data-bb-plugin="github"] .uppercase.tracking-wider { letter-spacing: 0; font-size: 10px; }`;
+
+/** The quiet window: a pale sheet, the chat a clean page on it. The project's
+ * colour is a breath here, and a little more once the user picks a colour. */
+const OTHER = ':is([data-testid="settings-sidebar-body"], [data-testid="plugins-sidebar-body"], [data-testid="plugin-sidebar-body"])';
+const AIR = `
+:root { --ws-a: oklch(from var(--ws-panel, var(--ws-tint)) clamp(.4, l, .66) c h); --ws-side: color-mix(in oklab, var(--ws-a) calc(3.5% * var(--ws-panel-own, 1) * pow(var(--ws-panel-k, 1), 2)), color-mix(in oklab, var(--foreground) 4%, var(--background))); --ws-dock: var(--background); }
+.dark { --ws-side: color-mix(in oklab, var(--ws-a) calc(4% * var(--ws-panel-own, 1) * pow(var(--ws-panel-k, 1), 2)), color-mix(in oklab, black 26%, var(--background))); }
+@media (min-width: 768px) {
+  [data-testid="app-layout-root"] { background: var(--ws-side); }
+  [data-variant="sidebar"][data-state="expanded"] :is([data-sidebar="panel"], [data-sidebar="sidebar"], [data-sidebar="content"], [data-sidebar="collapsible-body"]) { background: transparent; }
+  [data-variant="sidebar"][data-state="expanded"] [data-sidebar="panel"] .to-sidebar { display: none; }
+  :is([data-testid="nav-rail-sidebar-body"], [data-variant="sidebar"] [data-sidebar="collapsible-body"], [data-sidebar="inset-edge"]) { border-color: transparent; }
+  main[data-sidebar="inset"]::after { display: none; }
+  main[data-sidebar="inset"] { background: var(--background); }
+  [data-framed] main[data-sidebar="inset"] { background: transparent; }
+  [data-framed] main[data-sidebar="inset"]::before { background: var(--background); border-radius: 12px; box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent), 0 1px 3px rgb(0 0 0 / .04); }
+  [data-framed] main[data-sidebar="inset"] [data-testid="title-bar-scroll-fade"] { border-radius: 12px 12px 0 0; overflow: hidden; }
+  main[data-sidebar="inset"] .shrink-0.bg-background:has([data-promptbox]) { border-radius: 0 0 12px 12px; }
+}
+/* bb's small grey print was made for white. */
+:is([data-sidebar="panel"], [data-testid="app-window-title-bar"]) button:not(.ws-side *) { color: color-mix(in oklab, var(--foreground) 84%, transparent); }
+${OTHER} :is([class*="text-subtle-foreground"], [class*="text-muted-foreground"]), ${OTHER} label kbd, main header [data-testid="app-page-header-content-row"] .text-muted-foreground { color: color-mix(in oklab, var(--foreground) 80%, transparent); }
+main [data-promptbox] { box-shadow: 0 1px 2px rgb(0 0 0 / .04), 0 8px 24px -18px rgb(0 0 0 / .3); }`;
+
+/** Outside the glass nothing in the column has a plate: lines lie on the sheet,
+ * and a page's cards are drawn with a hairline. */
+const FLAT = `
+.ws-glass { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
+.dark .ws-glass { background: color-mix(in oklab, white 4%, var(--background)); }
+.ws-side .ws-glass, .dark .ws-side .ws-glass, .ws-side .ws-group .ws-glass, .dark .ws-side .ws-group .ws-glass { background: none; box-shadow: none; }
+.ws-side .ws-glass.ws-bar { background: var(--ws-side, var(--sidebar, var(--background))); border-radius: 0; }
+.ws-side .ws-glass.ws-solid, .ws-side .ws-group .ws-glass.ws-solid { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 10%, transparent), 0 6px 20px -14px rgb(0 0 0 / .4); }
+.dark .ws-side .ws-glass.ws-solid, .dark .ws-side .ws-group .ws-glass.ws-solid { background: color-mix(in oklab, white 7%, var(--background)); }
+.ws-side .ws-set { padding: 0; }
+.ws-side .ws-group { padding: 4px 0; background: color-mix(in oklab, var(--ws-soft) 12%, var(--background)); box-shadow: none; }
+.dark .ws-side .ws-group { background: color-mix(in oklab, var(--ws-soft) 15%, var(--background)); }
+.ws-field { background: var(--background); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 11%, transparent); }
+.dark .ws-field { background: color-mix(in oklab, white 6%, transparent); }
+.ws-active { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 8%, transparent), 0 1px 2px rgb(0 0 0 / .07); }
+.dark .ws-active { background: color-mix(in oklab, white 11%, var(--background)); box-shadow: none; }`;
+
 const MATERIAL = `
+.ws-set { background: color-mix(in oklab, var(--background) 35%, transparent); }
+.ws-loose { width: fit-content; height: 26px; margin-bottom: 6px; padding-inline: 8px; border-radius: 8px; background: color-mix(in oklab, var(--background) 74%, transparent); }
+.dark .ws-loose { background: color-mix(in oklab, color-mix(in oklab, white 10%, var(--background)) 80%, transparent); }
+.ws-field { background: color-mix(in oklab, var(--background) 74%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
+.dark .ws-field { background: color-mix(in oklab, color-mix(in oklab, white 10%, var(--background)) 80%, transparent); }
 /* The brighter the panel, the more solid its cards: small print stays readable
  * at any setting. */
 .ws-glass {
@@ -213,6 +263,11 @@ main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid
 .ws-range { appearance: none; height: 18px; background: transparent; border-radius: 99px; }
 .ws-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--foreground) var(--at), color-mix(in oklab, var(--foreground) 20%, transparent) var(--at)); }
 .ws-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: var(--background); border: 2px solid var(--foreground); }
+/* The agents above the message field: the same sheet as the field itself. bb's
+ * own card with the same agents steps aside only while ours is there. */
+.ws-team { background: var(--background); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 11%, transparent); }
+.dark .ws-team { background: color-mix(in oklab, white 5%, var(--background)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 11%, transparent); }
+[data-app-composer]:has(.ws-team) ${CHILDREN_CARD} { display: none; }
 .ws-closer { background: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
 /* The open tab is a quiet grey; its buttons fade in over the end of the title. */
 .ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
@@ -222,10 +277,6 @@ main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid
 .ws-tab-tools-open { --ws-under: var(--ws-tab); }
 .dark .ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 14%, var(--background)); }
 .dark .ws-menu { background: color-mix(in oklab, white 7%, var(--background)); }`;
-
-const PLAIN = `
-.ws-glass { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
-.ws-active { background: color-mix(in oklab, var(--foreground) 9%, transparent); }`;
 
 /** bb's model menu. Its row of reasoning levels is cut for short English words
  * and slides out of the box in other languages; here it wraps into a grid. */
@@ -256,14 +307,18 @@ ${BOX} tbody tr:hover { background: color-mix(in oklab, var(--foreground) 4%, tr
 ${BOX} td:is([align="right"], [style*="right"]) { font-variant-numeric: tabular-nums; }
 ${BOX} td:first-child { font-weight: 500; }`;
 
-export function useGlass(on: boolean, tint: string) {
+export function useGlass(material: Material, tint: string) {
   useEffect(() => {
     const style = document.createElement("style");
     style.dataset.workspacesGlass = "";
-    style.textContent = (on ? WINDOW + MATERIAL + SOLID : PLAIN) + MENU + PICKER + TABLES;
+    style.textContent = WORDS + MENU + (material === "glass" ? WINDOW + MATERIAL + SOLID : material === "air" ? FLAT + AIR : FLAT) + PICKER + TABLES;
     document.head.append(style);
-    return () => style.remove();
-  }, [on]);
+    document.documentElement.dataset.wsMaterial = material;
+    return () => {
+      style.remove();
+      delete document.documentElement.dataset.wsMaterial;
+    };
+  }, [material]);
   useEffect(() => {
     document.documentElement.style.setProperty("--ws-tint", tint);
     return () => {

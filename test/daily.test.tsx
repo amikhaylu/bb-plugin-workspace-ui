@@ -124,8 +124,7 @@ test("search looks inside the conversations and opens the message", async () => 
     rpc: { looks_get: () => ({}), looks_pin: () => ({}), board_get: () => ({ groups: [], loose: [] }), helper_get: () => ({ threadId: null }), font_get: () => ({ latin: "", cyrillic: "" }), status: () => ({}) } as any,
     sdk: { threads: { search, defaultExecutionOptions: async () => null } } as any,
   });
-  fireEvent.click(ui.getByLabelText("Найти чат"));
-  const field = ui.getByLabelText("Текст для поиска");
+  const field = ui.getByLabelText("Найти чат");
   fireEvent.change(field, { target: { value: "го" } });
   ui.getByText(/ещё пару букв/);
   fireEvent.change(field, { target: { value: "голос" } });
@@ -152,6 +151,32 @@ test("a long project shows a few chats and the living ones, a folded one keeps t
   expect(rows()).toEqual(["t0", "t1", "t2", "t3", "t4", "t7", "t8"]);
   fireEvent.click(ui.getByText("Ещё 2 чата"));
   expect(rows()).toHaveLength(9);
-  fireEvent.click(ui.getByLabelText("Свернуть alpha"));
+  fireEvent.click(ui.getByRole("button", { name: /^Свернуть\s?alpha$/ }));
   expect(rows()).toEqual(["t8"]);
+});
+
+test("the chat's team is above the message field while somebody works", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const team = app.composerCustomizations.find((c) => c.id === "team")!.banners![0]!;
+  const show = (threads: Thread[], threadId = "main") =>
+    renderSlot(team as any, {} as any, {
+      context: { threadId, projectId: "p1" },
+      sidebarThreads: state(threads),
+      sdk: { threads: { output: async ({ threadId }: any) => ({ output: `## Said\n**by** ${threadId}` }) } } as any,
+    } as any);
+  let ui = show([thread("main", "Main"), agent("done")]);
+  expect(ui.container.textContent).toBe("");
+  ui.unmount();
+  ui = show([thread("main", "Main"), agent("done"), agent("w", { status: "active" }), agent("q", { hasPendingInteraction: true }), thread("x", "Other", { status: "active" })]);
+  ui.getByText("закончили 1 из 3");
+  await ui.findByText("Said by w");
+  // Who asks stands first.
+  expect([...ui.container.querySelectorAll("li button")].map((b) => b.getAttribute("title")?.split("\n")[0] ?? b.textContent)).toEqual(["Agent q", "Agent w", "Посмотреть и настроить"]);
+  fireEvent.click(ui.getByText("Agent q"));
+  fireEvent.click(ui.getByText("Посмотреть и настроить"));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toMatch(/"q".*agents/);
+  fireEvent.click(ui.getByRole("button", { name: /Команда этого чата/ }));
+  expect(ui.queryByText("Agent q")).toBeNull();
+  ui.unmount();
+  expect(show([thread("main", "Main"), agent("w", { status: "active" })], "w").container.textContent).toBe("");
 });

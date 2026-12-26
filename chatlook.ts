@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { Material } from "./material";
 
 /** How the conversation itself looks. Only colours, sizes and spacing of what
  * bb draws; if bb renames these hooks the rules match nothing. */
@@ -133,13 +134,33 @@ main [data-promptbox] [data-promptbox-submit-action]:not(:disabled) { background
   :is(${FOOT_LEFT}, ${FOOT} > div:last-child, [data-new-thread-footer] > div:first-child) > :is(button, div) { backdrop-filter: none; }
 }`;
 
-export function useChatLook(on: boolean) {
+/** In the quiet window the page is clean, the user's words lie on a pale piece
+ * of the project's colour, and the row under the composer has no shadows. */
+const QUIET = `
+main {
+  --ws-paper: color-mix(in oklab, var(--ws-light) calc(2.4% * (var(--ws-back-own, 1) - 1) * var(--ws-back-k, 1)), var(--background));
+  --ws-mine: color-mix(in oklab, var(--ws-tint) 13%, var(--background));
+  --ws-pill: color-mix(in oklab, var(--foreground) 5%, transparent);
+  --ws-pill-on: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.dark main { --ws-mine: color-mix(in oklab, var(--ws-tint) 30%, var(--background)); --ws-pill: color-mix(in oklab, var(--foreground) 9%, transparent); --ws-pill-on: color-mix(in oklab, var(--foreground) 15%, transparent); }
+${PANE}, ${DOCK}, ${PANE} [data-overflow-fade="above"] { background-image: none !important; }
+${PANE} { box-shadow: none; }
+${MINE}, ${MINE} :is([data-markdown-preview], p, li, a, strong, em, h1, h2, h3, h4, blockquote, code, span, td, th, svg, button):not([data-ws-folder] *) { color: var(--foreground); }
+${MINE} li::marker { color: var(--ws-ink); }
+${MINE} :is(code, .prompt-mention-pill, .overflow-hidden.border) { background: color-mix(in oklab, var(--foreground) 8%, transparent); border-color: color-mix(in oklab, var(--foreground) 14%, transparent); }
+${STEP} { box-shadow: none; }
+main [data-promptbox] { border-color: color-mix(in oklab, var(--foreground) 13%, transparent) !important; }
+main [data-promptbox]:focus-within { border-color: color-mix(in oklab, var(--foreground) 32%, transparent) !important; }
+:is(${FOOT_LEFT}, ${FOOT} > div:last-child, [data-new-thread-footer] > div:first-child) > :is(button, div) { box-shadow: none; backdrop-filter: none; border-radius: 9px; }`;
+
+export function useChatLook(on: boolean, material: Material) {
   useEffect(() => {
     if (!on) return;
     const style = document.createElement("style");
     style.dataset.workspacesChat = "";
-    style.textContent = CHAT;
+    style.textContent = material === "glass" ? CHAT : CHAT + QUIET;
     document.head.append(style);
     return () => style.remove();
-  }, [on]);
+  }, [on, material]);
 }

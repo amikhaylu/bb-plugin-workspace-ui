@@ -8,37 +8,42 @@ CHECK='(()=>{const q=s=>document.querySelector(s),bad=[];
 const alpha=(e,p)=>{const c=getComputedStyle(e,p).backgroundColor,m=c.match(/\/ ([\d.]+)\)$/)||c.match(/^rgba\(.*, ([\d.]+)\)$/);return m?+m[1]:1};
 const see=(s,max,p)=>{for(const e of document.querySelectorAll(s))if(alpha(e,p)>max)bad.push(s+(p||"")+" opaque")};
 if(!q("[aria-label=\"Проекты\"]"))bad.push("panel missing");
-see("[data-sidebar=panel]",0);see("[data-sidebar=sidebar]",0);see("[data-sidebar=content]",0);see("[data-sidebar=collapsible-body]",0);see("main[data-sidebar=inset]",.81);
-const framed=!!q("[data-testid=app-layout-root][data-framed]");if(framed)see("main[data-sidebar=inset]",.81,"::before");
+see("[data-sidebar=panel]",0);see("[data-sidebar=sidebar]",0);see("[data-sidebar=content]",0);see("[data-sidebar=collapsible-body]",0);const glass=document.documentElement.dataset.wsMaterial==="glass";if(glass)see("main[data-sidebar=inset]",.81);
+if(q("[data-testid=app-nav-rail]"))bad.push("a second column of icons");if(!q("[data-ws-new-chat]"))bad.push("column has no new chat");if(document.querySelectorAll("[data-sidebar=panel] input").length!==1)bad.push("not one search field");
+const framed=!!q("[data-testid=app-layout-root][data-framed]");if(framed&&glass)see("main[data-sidebar=inset]",.81,"::before");
 const dock=q("main .shrink-0.bg-background:has([data-promptbox])");
 if(!dock)bad.push("composer dock missing");else if(alpha(dock)<1)bad.push("composer dock is see-through");
-const bar=q(".ws-bar");if(alpha(bar)<.7||!/blur/.test(getComputedStyle(bar).backdropFilter))bad.push("project bar is see-through");
+const bar=q(".ws-bar");if(alpha(bar)<(glass?.7:1)||glass&&!/blur/.test(getComputedStyle(bar).backdropFilter))bad.push("project bar is see-through");
 for(const s of ["[data-testid=nav-rail-sidebar-body]","[data-sidebar=collapsible-body]","[data-sidebar=inset-edge]"]){const e=q(s);if(e&&!/, 0\)$|\/ 0\)$/.test(getComputedStyle(e).borderTopColor))bad.push(s+" line")}
 for(const t of document.querySelectorAll("main div.w-max > table")){const b=t.parentElement.getBoundingClientRect(),c=t.closest(".max-w-none").getBoundingClientRect();if(t.rows[0].cells.length<7&&(Math.abs(b.left-c.left)>1||b.right>c.right+1))bad.push("table leaves the text")}
-return (bad.length?"FAIL ":"ok ")+(framed?"desktop":"browser")+" "+bad.join("; ")})()'
+return (bad.length?"FAIL ":"ok ")+document.documentElement.dataset.wsMaterial+" "+(framed?"desktop":"browser")+" "+bad.join("; ")})()'
+# Says so when a page never showed what the check waits for: that costs half a minute.
+# Any visible match counts: bb keeps the hidden list in place on its Settings pages.
+ready() { agent-browser --session "$S" wait --fn "[...document.querySelectorAll('$1')].some(e=>e.offsetWidth)" >/dev/null 2>&1 || echo "slow $S $(agent-browser --session "$S" get url) $1" >&2; }
 one() { S="ws-live-$1"; shift
-  agent-browser --session "$S" "$@" open "$URL"  >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Проекты"], [data-testid=settings-sidebar-body]' >/dev/null 2>&1; sleep 3
+  agent-browser --session "$S" "$@" open "$URL"  >/dev/null 2>&1; ready '[aria-label="Проекты"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
   agent-browser --session "$S" eval "$CHECK"
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1
     agent-browser --session "$S" eval "$(cat contrast.js)"; agent-browser --session "$S" eval "$(cat chat.js)"; done; agent-browser --session "$S" close >/dev/null 2>&1; }
 # Every tab, three browsers side by side.
 pages() { S="ws-pages-$1"; shift
-  for P in "$@"; do agent-browser --session "$S" --init-script desktop-shell.js open "$BB$P"  >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Проекты"], [data-testid=settings-sidebar-body]' >/dev/null 2>&1; sleep 3
+  for P in "$@"; do agent-browser --session "$S" --init-script desktop-shell.js open "$BB$P"  >/dev/null 2>&1; ready '[aria-label="Проекты"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
     agent-browser --session "$S" eval "$(cat pages.js)"
     for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1
       agent-browser --session "$S" eval "$(cat contrast.js)"; done; agent-browser --session "$S" set media light >/dev/null; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
 # The panel dragged to its narrowest and widest: nothing may stick out.
 width() { S="ws-width"
-  agent-browser --session "$S" --init-script desktop-shell.js open "$URL"  >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Проекты"], [data-testid=settings-sidebar-body]' >/dev/null 2>&1; sleep 3; X=320
-  for W in 240 460; do agent-browser --session "$S" mouse move $X 500 >/dev/null; agent-browser --session "$S" mouse down >/dev/null
-    agent-browser --session "$S" mouse move $W 500 >/dev/null; agent-browser --session "$S" mouse move $W 501 >/dev/null; agent-browser --session "$S" mouse up >/dev/null; X=$W; sleep 1
+  agent-browser --session "$S" --init-script desktop-shell.js open "$URL"  >/dev/null 2>&1; ready '[aria-label="Проекты"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
+  for W in 240 460; do X=$(agent-browser --session "$S" eval "Math.round(document.querySelector('[data-testid=app-sidebar-resize-handle]').getBoundingClientRect().x)+6"); L=$(agent-browser --session "$S" eval "Math.round(document.querySelector('[data-sidebar=panel]').getBoundingClientRect().x)"); T0=$((W+L))
+    agent-browser --session "$S" mouse move $X 500 >/dev/null; agent-browser --session "$S" mouse down >/dev/null
+    agent-browser --session "$S" mouse move $T0 500 >/dev/null; agent-browser --session "$S" mouse move $T0 501 >/dev/null; agent-browser --session "$S" mouse up >/dev/null; sleep 1
     agent-browser --session "$S" eval "(()=>{const p=document.querySelector('[data-sidebar=panel]').offsetWidth,l=document.querySelector('[aria-label=\"Проекты\"]').parentElement.parentElement,r=l.getBoundingClientRect().right;const out=[...l.querySelectorAll('*')].filter(e=>e.getBoundingClientRect().right>r+1).length;return (p===$W&&!out?'ok ':'FAIL ')+'width '+p+' sticking out '+out})()"; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
 # Chats opened one after another in one window, then another page and back:
 # leaving a chat must not break the next one.
 switching() { S="ws-switch"
-  agent-browser --session "$S" --init-script desktop-shell.js open "$URL" >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Открытые чаты"]' >/dev/null 2>&1; sleep 2
+  agent-browser --session "$S" --init-script desktop-shell.js open "$URL" >/dev/null 2>&1; ready '[aria-label="Открытые чаты"]'; sleep 2
   agent-browser --session "$S" eval '(async()=>{const nap=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],been=[];
 const look=async at=>{for(let i=0;i<20&&!document.querySelector("[aria-label=\"Открытые чаты\"]");i++)await nap(200);await nap(500);
 if([...document.querySelectorAll("main [role=alert] button")].length||!document.querySelector("[aria-label=\"Открытые чаты\"] [aria-current]"))bad.push("broken at "+at)};
@@ -49,25 +54,28 @@ if(been.length<2)bad.push("too few chats to switch");return (bad.length?"FAIL ":
 # The plugin's own words follow the language, a new chat the open chat's project,
 # and the model menu keeps its levels inside.
 words() { S="ws-words"
-  agent-browser --session "$S" --init-script desktop-shell.js open "$URL" >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Открытые чаты"]' >/dev/null 2>&1; sleep 2
+  agent-browser --session "$S" --init-script desktop-shell.js open "$URL" >/dev/null 2>&1; ready '[aria-label="Открытые чаты"]'; sleep 2
   agent-browser --session "$S" eval "$(cat newchat.js)"
   for P in "$URL" "$BB/" "$BB/settings/plugins/workspace-ui" "$BB/plugins/workspace-ui/agents"; do
-    agent-browser --session "$S" eval 'localStorage["bb-plugin-workspace-ui:lang"]="en"' >/dev/null; agent-browser --session "$S" open "$P" >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Projects"]' >/dev/null 2>&1; sleep 3
+    agent-browser --session "$S" eval 'localStorage["bb-plugin-workspace-ui:lang"]="en"' >/dev/null; agent-browser --session "$S" open "$P" >/dev/null 2>&1; ready '[aria-label="Projects"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
     agent-browser --session "$S" eval "$(cat english.js)"; done
   # The server keeps the language of the last window: give it back.
   agent-browser --session "$S" eval 'localStorage.removeItem("bb-plugin-workspace-ui:lang")' >/dev/null; agent-browser --session "$S" reload >/dev/null 2>&1; sleep 9
   agent-browser --session "$S" close >/dev/null 2>&1; }
 # The board in both views and both themes, with a chat beside it.
 board() { S="ws-board"
-  agent-browser --session "$S" --init-script desktop-shell.js open "$BB/plugins/workspace-ui/workspace" >/dev/null 2>&1; agent-browser --session "$S" wait '[data-card]' >/dev/null 2>&1; sleep 2
+  agent-browser --session "$S" --init-script desktop-shell.js open "$BB/plugins/workspace-ui/workspace" >/dev/null 2>&1; ready '[data-card]'; sleep 2
   for V in Доска Список; do agent-browser --session "$S" eval "localStorage.setItem('ws-live-thread','$1');localStorage.setItem('ws-live-view','$V')" >/dev/null
     agent-browser --session "$S" eval "$(cat kanban.js)"
     for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
-# Two or three browsers at a time: more of them starve on a busy machine.
+# LIVE_ONLY=width (or board, words, switching) runs a single check.
+if [ -n "$LIVE_ONLY" ]; then "$LIVE_ONLY" "${1:-$BB_THREAD_ID}"; exit; fi
+# Four even shares side by side, about a minute: more browsers starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
-OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /settings/plugins/workspace-ui /) &
+OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
   (width; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
-  (switching; board "${1:-$BB_THREAD_ID}"; words; pages c /plugins/bb--skills/library /plugins/github/github /plugins/automations/automations /plugins/plugin-api-docs/plugin-api) & wait)
+  (switching; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
+  (words; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 60 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 65 ]

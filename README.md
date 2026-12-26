@@ -26,12 +26,14 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 
 | Part | What it does |
 |---|---|
-| 🗂 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
+| 🗂 **One calm column** | Search, new chat, agents, and below them your projects. The rest of bb is one click away under More. |
+| 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
 | 🏠 **Start page** | What waits for you, running work, new answers and what is left of your model limits. |
+| 👥 **Team of the chat** | Above the message field: which agents work for this chat, what each said last, and how many are done. |
 | 🤖 **Agents page** | Who works for whom and on which model. Stop an agent or archive finished ones. |
-| 🎨 **Looks** | Eight ready looks, or your own color, strength and glass. Each part can be turned off. |
+| 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 
 ## How it looks
@@ -55,8 +57,8 @@ The projects and chats in the pictures are made up.
 
 ## Where to change things
 
-- **Colors, background, sidebar, glass, font, language:** bb Settings, then Workspace UI.
-- **Name, color and icon of a project or group:** the palette next to its name.
+- **Look of the window, colors, list, font, language:** bb Settings, then Workspace UI. Or the three dots next to Projects.
+- **Name, color and icon of a project or group:** the three dots next to its name.
 - **Models for agents:** the Agents page. Off by default.
 
 ## Good to know

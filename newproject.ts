@@ -36,8 +36,11 @@ export function usePickNewProject(ids: readonly string[], ready: boolean, compos
 }
 
 const NEW_CHAT = /^(New (chat|thread)|Новый чат)(?![\p{L}])/u;
-const newChatButtons = () =>
-  Array.from(document.querySelectorAll<HTMLElement>('[data-bb-plugin="navigation"] :is(button, a)[aria-label]')).filter((b) => NEW_CHAT.test(b.getAttribute("aria-label")!));
+/** The column's own line, or bb's button when the user keeps bb's navigation. */
+const newChatButtons = () => [
+  ...Array.from(document.querySelectorAll<HTMLElement>("[data-ws-new-chat]")),
+  ...Array.from(document.querySelectorAll<HTMLElement>('[data-bb-plugin="navigation"] :is(button, a)[aria-label]')).filter((b) => NEW_CHAT.test(b.getAttribute("aria-label")!)),
+];
 
 /** Whether the keys are the ones bb itself writes on the button. */
 function pressed(e: KeyboardEvent, keys: string) {

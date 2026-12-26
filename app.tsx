@@ -1,5 +1,5 @@
 import { plural, tr } from "./lang";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type ReactNode, type MouseEvent as ReactMouseEvent } from "react";
 import {
   ThreadTitle,
   definePluginApp,
@@ -36,15 +36,18 @@ import { readScene, SCENE, SceneEditor, useSceneVars, type Scene } from "./scene
 import { useOnest } from "./fonts";
 import { useChatLook } from "./chatlook";
 import { useGlass } from "./glass";
+import { useMaterial } from "./material";
+import { ColumnTop, line, lists, query as queryStore, SearchField, tops } from "./column";
 import { AgentsPage } from "./agents";
 import { addGroup, arrange, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
 import { useNewChatHere, usePickNewProject } from "./newproject";
 import { showFolders } from "./folders";
 import { modelName, useModel } from "./models";
-import { AGENT_WORD, Crown, DOT, HelperMark, Sign, StateMark, TONE, Tile, chatStatus, cx, dress, focus, groupStyle, iconButton, nameBeside, useBoard, useHelper, useLooks, type Dressed } from "./ui";
+import { AGENT_WORD, Crown, DOT, HelperMark, Menu, Sign, StateMark, TONE, Tile, chatStatus, cx, dress, focus, groupStyle, iconButton, nameBeside, useBoard, useHelper, useLooks, type Deed, type Dressed } from "./ui";
 import { keepProjectNames } from "./labels";
 import { translateSteps } from "./steps";
 import { Home } from "./home";
+import { Team } from "./team";
 import { FoundMessages } from "./messages";
 import { besideTab, groupTabs, neighbour, setDrawn, setTabs, useTabs, visit } from "./tabs";
 import type { Look, Looks, rpcContract } from "./server";
@@ -92,6 +95,8 @@ interface Shared {
   folders: Record<string, FolderGit>;
   opened: string[];
   toggle: (key: string) => void;
+  /** Every chat says which model runs it, not only the open one. */
+  full: boolean;
 }
 
 function RenameField({ thread, onDone, className = "h-8 text-sm" }: { thread: Thread; onDone: () => void; className?: string }) {
@@ -168,8 +173,10 @@ function Row(props: {
   agent?: boolean;
   /** A second copy of a row, left out of bb's keyboard order. */
   copy?: boolean;
-  /** Extra context under an agent's title: its own branch or project. */
+  /** Extra context under the title: an agent's branch, a copy's project. */
   note?: string | null;
+  /** What stands before the title, in the room under the project's letter. */
+  mark?: ReactNode;
 }) {
   const { thread, shared, agent } = props;
   const [renaming, setRenaming] = useState(false);
@@ -188,7 +195,10 @@ function Row(props: {
     ? [own === "fresh" ? "done" : own, tr(AGENT_WORD[own])]
     : chatStatus(thread, props.agents ?? [], shared.now);
   const extra = rowStatus?.label ?? (hasUnsubmittedDraft ? tr("черновик") : null);
-  const small = [props.note, model && modelName(model), extra].filter(Boolean).join(" · ");
+  // One line for every chat; the open one says more, and the user may ask for more of all.
+  const full = shared.full || active;
+  const by = model ? modelName(model) : null;
+  const small = [props.note, full && by, extra].filter(Boolean).join(" · ");
   return (
     <ThreadContextMenu thread={thread} requestRename={rename}>
       <div
@@ -197,55 +207,43 @@ function Row(props: {
           active ? "ws-active" : "hover:bg-foreground/5",
         )}
       >
+        {props.mark ? <span className={cx("absolute top-0 grid h-8 place-items-center", agent ? "left-10 w-4" : "left-2 w-[22px]")}>{props.mark}</span> : null}
         <a
           {...splitProps}
           {...shortcut}
           href={thread.href}
           draggable={false}
           aria-current={active ? "page" : undefined}
-          title={thread.displayTitle}
+          title={[thread.displayTitle, by].filter(Boolean).join("\n")}
           onClick={shared.onNavigate}
-          className={cx("flex min-w-0 gap-2 rounded-lg px-2 text-foreground @min-[230px]:gap-2.5 @min-[230px]:px-2.5", focus, agent ? "py-1.5" : "py-2")}
+          className={cx("block min-w-0 rounded-lg py-1.5 pr-2 text-foreground", focus, agent ? "pl-[62px]" : "pl-10")}
         >
-          <ProviderIcon
-            providerKind="agent"
-            provider={shared.providers.get(thread.providerId) ?? { id: thread.providerId }}
-            fallback="Bot"
-            className={cx("mt-0.5 shrink-0", agent ? "size-3.5" : "size-4")}
-          />
-          <span className="min-w-0 flex-1">
-            <span className="flex items-start gap-2">
-              <span
-                className={cx(
-                  "line-clamp-2 min-w-0 flex-1 leading-5",
-                  agent ? "text-[13px]" : "text-sm font-medium",
-                  !agent && (state === "fresh" || state === "question") && "font-semibold",
-                )}
-              >
-                {props.agents?.length ? <Crown className="mb-0.5 mr-1 inline size-3.5" /> : null}
-                {thread.displayTitle}
-              </span>
-              <Sign state={state} words={words} time={ago(touched(thread), shared.now)} />
+          <span className="flex items-start gap-2">
+            <span
+              className={cx(
+                "min-w-0 flex-1 text-[13.5px] leading-5",
+                full ? "line-clamp-2" : "truncate",
+                (active || (!agent && (state === "fresh" || state === "question"))) && "font-semibold",
+              )}
+            >
+              {thread.displayTitle}
             </span>
-            {small || thread.isPinned ? (
-              <span className="flex items-center gap-1.5 text-[11px] leading-4 text-foreground/80 dark:text-foreground/95">
-                {thread.isPinned ? <Icon name="Pin" aria-label={tr("Закреплён")} className="size-3 shrink-0" /> : null}
-                <span title={model ?? undefined} className="min-w-0 truncate">{small}</span>
-              </span>
-            ) : null}
-            {agent || props.copy ? null : (
-              <span className="flex min-w-0 text-[11px] empty:hidden">
-                <ThreadRowMetadata thread={thread} />
-              </span>
-            )}
+            {thread.isPinned ? <Icon name="Pin" aria-label={tr("Закреплён")} className="mt-1 size-3 shrink-0 text-foreground/75" /> : null}
+            <Sign state={state} words={words} time={ago(touched(thread), shared.now)} />
           </span>
-        </a>
-        <span
-          className={cx(
-            "ws-closer absolute right-1.5 flex items-center gap-0.5 rounded-md p-0.5 opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100",
-            agent ? "bottom-0.5" : "bottom-1",
+          {small ? (
+            <span className="flex items-center gap-1.5 text-xs leading-4 text-foreground/80 dark:text-foreground/90">
+              {full && by ? <ProviderIcon providerKind="agent" provider={shared.providers.get(thread.providerId) ?? { id: thread.providerId }} fallback="Bot" className="size-3 shrink-0" /> : null}
+              <span title={model ?? undefined} className="min-w-0 truncate">{small}</span>
+            </span>
+          ) : null}
+          {agent || props.copy ? null : (
+            <span className="flex min-w-0 text-[11px] empty:hidden">
+              <ThreadRowMetadata thread={thread} />
+            </span>
           )}
-        >
+        </a>
+        <span className="ws-closer absolute right-1 top-0.5 flex items-center gap-0.5 rounded-md p-0.5 opacity-0 focus-within:opacity-100 group-hover/row:opacity-100 has-[[data-state=open]]:opacity-100">
           <ChatTools thread={thread} rename={rename} />
         </span>
       </div>
@@ -275,59 +273,48 @@ function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Sh
     stateOf(t) === "question" || stateOf(t) === "working" || t.id === shared.activeThreadId;
   const shown = open ? agents : agents.filter(live);
   const [state, words] = agentSummary(agents);
+  const fold = (
+    <button
+      type="button"
+      aria-expanded={open}
+      title={words}
+      onClick={() => shared.toggle(key)}
+      className={cx("-mx-1 flex h-6 w-8 cursor-pointer items-center justify-center gap-0.5 rounded-md text-[11px] font-medium hover:bg-foreground/10", focus, TONE[state], open && "bg-foreground/7")}
+    >
+      <Icon name="Bot" className="size-3.5 shrink-0" />
+      <span aria-hidden>{agents.length > 99 ? "99+" : agents.length}</span>
+      <span className="sr-only">{words}</span>
+    </button>
+  );
   return (
     <div>
-      <Row thread={thread} shared={shared} agents={agents} />
-      {agents.length > 0 ? (
-        <div className="pb-1 pl-3 @min-[230px]:pl-[26px]">
+      <Row thread={thread} shared={shared} agents={agents} mark={agents.length > 0 ? fold : undefined} />
+      {open && agents.length > 0 ? (
+        <p className="pb-1.5 pl-10 pr-2 pt-0.5 text-xs leading-4 text-foreground/75">{tr("Они отчитываются этому чату сами. Писать им не нужно.")}{" "}
           <button
             type="button"
-            aria-expanded={open}
-            onClick={() => shared.toggle(key)}
-            className={cx(
-              "flex min-h-7 w-full cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs hover:bg-foreground/5",
-              focus,
-              TONE[state],
-            )}
-          >
-            <Icon name="Bot" className="size-3.5 shrink-0" />
-            <span aria-hidden className="min-w-0 text-left text-foreground">{plural(agents.length, "агент", "агента", "агентов")}</span>
-            <Sign state={state} words={words} count={agents.filter((t) => stateOf(t) === state).length} />
-            <Icon
-              name="ChevronDown"
-              className={cx(
-                "ml-auto size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
-                open && "rotate-180",
-              )}
-            />
-          </button>
-          {open ? (
-            <p className="px-2.5 pb-1.5 pt-0.5 text-[11px] leading-4 text-foreground/75">{tr("Они отчитываются этому чату сами. Писать им не нужно.")}{" "}
-              <button
-                type="button"
-                onClick={() => {
-                  navigate.toPluginPanel("agents", { subPath: thread.id });
-                  shared.onNavigate();
-                }}
-                className={cx("cursor-pointer rounded font-medium text-foreground underline underline-offset-2", focus)}
-              >{tr("Посмотреть и настроить")}</button>
-            </p>
-          ) : null}
-          {shown.map((t) => (
-            <Row
-              key={t.id}
-              thread={t}
-              shared={shared}
-              agent
-              note={
-                t.environment?.branchName && t.environment.id !== thread.environment?.id
-                  ? t.environment.branchName
-                  : null
-              }
-            />
-          ))}
-        </div>
+            onClick={() => {
+              navigate.toPluginPanel("agents", { subPath: thread.id });
+              shared.onNavigate();
+            }}
+            className={cx("cursor-pointer rounded font-medium text-foreground underline underline-offset-2", focus)}
+          >{tr("Посмотреть и настроить")}</button>
+        </p>
       ) : null}
+      {shown.map((t) => (
+        <Row
+          key={t.id}
+          thread={t}
+          shared={shared}
+          agent
+          mark={<Icon name="Bot" aria-hidden className="size-3.5 text-foreground/75" />}
+          note={
+            t.environment?.branchName && t.environment.id !== thread.environment?.id
+              ? t.environment.branchName
+              : null
+          }
+        />
+      ))}
     </div>
   );
 }
@@ -345,7 +332,7 @@ function Folder({ place, ws, shared }: { place: Place; ws: Workspace; shared: Sh
     shared.onNavigate();
   };
   return (
-    <div className="mb-1 border-b border-foreground/10 px-2.5 pb-2 pt-1.5">
+    <div className="mb-1 border-b border-foreground/10 px-2 pb-2 pt-1.5">
       <button
         type="button"
         aria-expanded={open}
@@ -401,7 +388,7 @@ function Folder({ place, ws, shared }: { place: Place; ws: Workspace; shared: Sh
 
 function PlaceGroup({ place, ws, shared }: { place: Place; ws: Workspace; shared: Shared }) {
   return (
-    <section className="mb-4">
+    <section className="mb-3">
       <div className="ws-glass rounded-xl p-1">
         <Folder place={place} ws={ws} shared={shared} />
         {place.roots.map((t) => (
@@ -420,39 +407,29 @@ const LEGEND: [State, string][] = [
   ["error", "Остановился с ошибкой"],
 ];
 const HELP: [string, string][] = [
-  ["С чего начать", "Нажмите «Новый чат» и опишите задачу своими словами. Чат появится здесь, в своём проекте."],
+  ["С чего начать", "Нажмите «Новый чат» и опишите задачу своими словами. Чат появится ниже, под своим проектом."],
+  ["Проекты", "Строка с цветной буквой. Нажмите на неё, и под ней откроются чаты проекта. Наведите мышь: плюс начнёт в проекте новый чат, три точки покажут остальное."],
   ["Помощник", "Чат над всеми проектами. Спросите его, что сейчас происходит, что делать дальше и куда за этим идти."],
   ["Чат", "Одна задача. Пишите сюда всё, что к ней относится: вопросы, правки, продолжение."],
-  ["Главный чат и агенты", "Чат с короной раздаёт работу, агенты со значком робота её делают. Пишите главному: агенты сами отчитываются ему. Если у агента появится вопрос, вы увидите его здесь."],
+  ["Главный чат и агенты", "Робот с числом слева от чата: столько агентов работает на этот чат. Нажмите на него, чтобы их увидеть. Пишите главному чату: агенты сами отчитываются ему. Если у агента появится вопрос, вы увидите его здесь."],
   ["Модели для агентов", "Главный чат сам решает, какой моделью делать каждую часть работы: простое отдаёт дешёвым, сложное сильным. Какие модели ему можно брать и для чего, вы выбираете на странице «Агенты»."],
   [SIGNS, ""],
-  ["Группы проектов", "Например, «Личные» и «Работа». Создайте группу кнопкой с папкой и плюсом, потом перетащите в неё проекты. Порядок тоже меняется перетаскиванием."],
-  ["Оформление", "Палитра рядом с проектом или группой меняет название, цвет и значок. Цвет открытого проекта становится цветом всего окна."],
-  ["Фон и панель", "Кнопка с ползунками меняет цвет и яркость фона и боковой панели, прозрачность карточек, стекло и шрифт."],
+  ["Группы проектов", "Например, «Личные» и «Работа». Создайте группу через три точки у слова «Проекты», потом перетащите в неё проекты. Порядок тоже меняется перетаскиванием."],
+  ["Оформление", "Три точки у проекта или группы: название, цвет и значок. Цвет открытого проекта носят и чат, и вкладки."],
+  ["Вид окна", "Три точки у слова «Проекты», потом «Вид окна»: спокойный вид, стекло или как в bb, цвет фона и панели, шрифт."],
   ["Вкладки", "Чаты, которые вы открывали, стоят вверху, как в браузере. Их не больше 8: новая вкладка сама закрывает ту, куда вы давно не заходили. Цвет значка показывает проект, робот на нём означает агента, точка: чат работает или ждёт вас. Наведите на вкладку, чтобы открыть меню или закрыть её. Закрыть вкладку не значит удалить чат, он остаётся в списке слева. Переключать с клавиатуры: Ctrl+Tab."],
-  ["Поиск", "Лупа вверху ищет и по названиям чатов, и по словам внутри переписки. Нажмите на находку, и чат откроется на этом сообщении."],
+  ["Поиск", "Поле вверху ищет и по названиям чатов, и по словам внутри переписки. Нажмите на находку, и чат откроется на этом сообщении."],
   ["Когда нужен новый чат", "Когда начинаете другую задачу или старый чат стал слишком длинным и путается."],
   ["Ветка", "Черновик проекта. Правки лежат в нём отдельно, а основная версия остаётся целой, пока вы сами их туда не добавите."],
   ["Отдельная копия", "Ещё одна папка с тем же проектом (worktree). Нужна, только если два чата сразу меняют одни и те же файлы."],
 ];
 
-/** The way back to the help card, small enough to stay out of the way. */
-function HelpButton({ open, toggle }: { open: boolean; toggle: () => void }) {
-  return (
-    <button data-ws-help type="button" aria-label={tr("Как здесь всё устроено")} title={tr("Как здесь всё устроено")} aria-expanded={open} onClick={toggle} className={cx(iconButton, "size-8")}>
-      <span aria-hidden className="grid size-4 place-items-center rounded-full border-[1.5px] border-current text-[10px] font-bold leading-none">
-        ?
-      </span>
-    </button>
-  );
-}
-
-const FIRST = ["С чего начать", SIGNS, "Помощник"];
+const FIRST = ["С чего начать", "Проекты", SIGNS];
 
 function Help({ onClose }: { onClose: () => void }) {
   const [all, setAll] = useState(false);
   return (
-    <section className="ws-glass ws-pop mb-4 rounded-xl p-3.5">
+    <section className="ws-glass ws-solid ws-pop mb-3 rounded-xl p-3.5">
       <h2 className="text-sm font-semibold text-foreground">{tr("Как здесь всё устроено")}</h2>
       <dl className="mt-2.5 space-y-2.5 text-xs leading-[1.45]">
         {HELP.filter(([term]) => all || FIRST.includes(term)).map(([term, text]) => (
@@ -493,7 +470,7 @@ function Switcher(props: { board: Board; workspaces: Workspace[]; pick: (id: str
   const shown = workspaces.filter((ws) => ws.name.toLocaleLowerCase().includes(needle));
   const item = "flex h-9 w-full cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm text-foreground";
   return (
-    <div className="ws-menu absolute inset-x-0 top-full z-20 -mt-1.5 flex max-h-[min(70vh,560px)] flex-col rounded-xl p-1">
+    <div className="ws-menu absolute inset-x-0 top-full z-20 mt-1 flex max-h-[min(70vh,560px)] flex-col rounded-xl p-1">
       {workspaces.length > 7 ? (
         <input
           autoFocus
@@ -613,7 +590,7 @@ function ProjectBoard(props: {
     save(held.kind === "project" ? moveProject(board, held.id, drop.group, drop.before) : moveGroup(board, held.id, drop.before));
     end();
   };
-  const line = <div aria-hidden data-drop-line className="mb-1.5 h-0.5 rounded-full bg-foreground" />;
+  const line = <div aria-hidden data-drop-line className="my-0.5 h-0.5 rounded-full bg-foreground" />;
   const isUpper = (e: DragEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
     return e.clientY < r.top + r.height / 2;
@@ -648,7 +625,7 @@ function ProjectBoard(props: {
             <section
               aria-label={tr("Группа {0}", group.name)}
               style={plate ? groupStyle(plate) : undefined}
-              className={cx("mb-3 rounded-2xl p-1.5", plate ? "ws-group" : "bg-background/35", held?.id === group.id && "opacity-50")}
+              className={cx("mb-2.5 rounded-2xl p-1.5", plate ? "ws-group" : "ws-set", held?.id === group.id && "opacity-50")}
               onDragOver={(e) =>
                 held?.kind === "group"
                   ? over({ group: null, before: isUpper(e) ? group.id : (board.groups[i + 1]?.id ?? null) })(e)
@@ -670,9 +647,9 @@ function ProjectBoard(props: {
                 remove={() => save(removeGroup(board, group.id))}
               />
               {closed ? null : (
-                <div className="-mb-1.5 pt-1">
+                <div>
                   {list(group.projects, group.id)}
-                  {own.length === 0 ? <p className="px-2 pb-2.5 text-xs text-foreground">{tr("Перетащите сюда проект или выберите эту группу в его палитре")}</p> : null}
+                  {own.length === 0 ? <p className="px-3 pb-2 text-xs text-foreground/80">{tr("Перетащите сюда проект за его название")}</p> : null}
                 </div>
               )}
             </section>
@@ -681,7 +658,7 @@ function ProjectBoard(props: {
       })}
       {held?.kind === "group" && drop && drop.before === null ? line : null}
       <div onDragOver={(e) => held?.kind === "project" && over({ group: null, before: null })(e)}>
-        {plain || (board.loose.length === 0 && held?.kind !== "project") ? null : <h3 className="ws-glass mb-1.5 w-fit rounded-md px-2 py-0.5 text-xs font-medium text-foreground">{tr("Без группы")}</h3>}
+        {plain || (board.loose.length === 0 && held?.kind !== "project") ? null : <h3 className="ws-loose flex h-8 items-center px-3 text-[13px] font-semibold text-foreground/80">{tr("Без группы")}</h3>}
         {list(board.loose, null)}
       </div>
     </div>
@@ -705,7 +682,7 @@ function ProjectChats({ ws, shut, shared }: { ws: Workspace; shut: boolean; shar
         <Chat key={t.id} thread={t} tree={ws.tree} shared={shared} />
       ))}
       {!shut && (rest > 0 || (all && roots.length > FEW)) ? (
-        <button type="button" onClick={() => setAll(!all)} className={cx("h-8 w-full cursor-pointer rounded-lg px-2.5 text-left text-xs text-foreground/80 hover:bg-foreground/5", focus)}>
+        <button type="button" onClick={() => setAll(!all)} className={cx("h-7 w-full cursor-pointer rounded-lg pl-10 pr-2 text-left text-[13px] text-foreground/75 hover:bg-foreground/5", focus)}>
           {all ? tr("Свернуть список") : tr("Ещё {0}", plural(rest, "чат", "чата", "чатов"))}
         </button>
       ) : null}
@@ -713,11 +690,14 @@ function ProjectChats({ ws, shut, shared }: { ws: Workspace; shut: boolean; shar
   );
 }
 
-/** Always in sight: hidden until hover, nobody finds it. */
-function PaletteButton({ label, open, toggle }: { label: string; open: boolean; toggle: () => void }) {
+/** Everything that may be done with a line lies over its end on hover, and is
+ * reached from the keyboard too. Out of the way until then. */
+const tools = "ws-closer absolute right-1 top-0.5 flex items-center rounded-md opacity-0 focus-within:opacity-100 group-hover/line:opacity-100 has-[[aria-expanded=true]]:opacity-100";
+
+function DressButton({ label, open, toggle }: { label: string; open: boolean; toggle: () => void }) {
   return (
     <button type="button" aria-label={label} title={tr("{0}: название, цвет, значок", label)} aria-expanded={open} onClick={toggle} className={cx(iconButton, "size-7", open && "bg-foreground/10 text-foreground")}>
-      <Icon name="Palette" fallback="Pencil" className="size-3.5" />
+      <Icon name="MoreHorizontal" className="size-4" />
     </button>
   );
 }
@@ -769,26 +749,26 @@ function GroupHead(props: {
     );
   return (
     <>
-    <div {...props.grip} className="flex items-center gap-0.5 pr-1">
+    <div {...props.grip} className="group/line relative">
       <button
         type="button"
         aria-expanded={!closed}
         title={closed ? tr("Развернуть группу") : tr("Свернуть группу")}
         onClick={props.toggle}
-        className={cx("flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold text-foreground", focus, props.here ? "ws-active" : "hover:bg-foreground/5")}
+        className={cx("flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-semibold text-foreground/80", focus, props.here ? "ws-active" : "hover:bg-foreground/5")}
       >
-        {mark ? <Tile ws={mark} size="size-5 rounded-md text-[11px]" /> : null}
+        {mark ? <Tile ws={mark} size="size-[22px] rounded-[7px] text-xs" /> : null}
         <span className="min-w-0 truncate">{mark ? nameBeside(mark) : group.name}</span>
-        <span className="text-xs font-normal text-foreground">{group.projects.length}</span>
+        {closed ? <span className="font-normal">{group.projects.length}</span> : null}
+        <Icon name="ChevronDown" className={cx("size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none", closed && "-rotate-90")} />
         <span className="ml-auto">{props.state}</span>
       </button>
-      <PaletteButton label={tr("Оформить группу {0}", group.name)} open={editing} toggle={() => setEditing(!editing)} />
-      <button type="button" tabIndex={-1} aria-hidden title={closed ? tr("Развернуть группу") : tr("Свернуть группу")} onClick={props.toggle} className={cx(iconButton, "size-8")}>
-        <Icon name="ChevronDown" className={cx("size-4 transition-transform duration-150 motion-reduce:transition-none", !closed && "rotate-180")} />
-      </button>
+      <span className={tools}>
+        <DressButton label={tr("Оформить группу {0}", group.name)} open={editing} toggle={() => setEditing(!editing)} />
+      </span>
     </div>
     {editing ? (
-      <div className="ws-glass mb-3 mt-1 rounded-xl p-1">
+      <div className="ws-glass ws-solid mb-3 mt-1 rounded-xl p-1">
         <LookEditor paint="may" look={look} color={colorOf(look)} save={props.dress} name={group.name} rename={props.rename} close={() => setEditing(false)}>
           <div className="mt-3 flex items-center gap-1 text-xs text-foreground">
             <span className="min-w-0 flex-1 font-medium">{tr("Место в списке")}</span>
@@ -838,26 +818,28 @@ function HelperCard(props: { thread: Thread | undefined; open: () => Promise<str
           : ["done", tr("Подскажет, что и где делать")];
   const active = thread !== undefined && thread.id === shared.activeThreadId;
   return (
-    <section aria-label={name} className={cx("ws-glass mb-4 rounded-xl p-2.5", active && "ws-active")}>
-      <div className="flex items-center gap-1">
+    <section aria-label={name} className="ws-glass mb-2 rounded-xl p-1">
+      <div className="group/line relative">
         <button
           type="button"
           onClick={() => void go()}
           aria-current={active ? "page" : undefined}
           title={tr("Чат над всеми проектами")}
-          className={cx("flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-lg text-left", focus)}
+          className={cx(line, focus, "h-auto min-h-8", active ? "ws-active font-medium" : "hover:bg-foreground/5")}
         >
-          <HelperMark size="size-8 rounded-lg" emoji={look.emoji} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-semibold leading-5 text-foreground">{name}</span>
+          <HelperMark size="size-[22px] rounded-[7px] text-xs" emoji={look.emoji} />
+          <span className="min-w-0 flex-1 py-1.5">
+            <span className="block truncate leading-5">{name}</span>
             {thread && phase === "idle" ? null : <span className={cx("block text-xs leading-4", TONE[state])}>{words}</span>}
           </span>
           {thread && phase === "idle" ? <Sign state={state} words={words} time={ago(touched(thread), shared.now)} /> : null}
         </button>
-        <PaletteButton label={tr("Оформить: {0}", name)} open={editing} toggle={() => setEditing(!editing)} />
+        <span className={tools}>
+          <DressButton label={tr("Оформить: {0}", name)} open={editing} toggle={() => setEditing(!editing)} />
+        </span>
       </div>
       {editing ? (
-        <div className="-mx-1 mt-2">
+        <div className="ws-glass ws-solid mt-1 rounded-xl p-1">
           <LookEditor
             paint="none"
             close={() => setEditing(false)}
@@ -887,23 +869,27 @@ function summary(ws: Workspace): [State, string] {
   return ["done", ws.threads.length === 0 ? tr("Чатов пока нет") : tr("Сейчас никто не работает")];
 }
 
-function NewChat({ ws, shared }: { ws: Workspace; shared: Shared }) {
+/** Starts a chat in this very project: a line of its own, or a plus. */
+function NewChat({ ws, shared, plus }: { ws: Workspace; shared: Shared; plus?: boolean }) {
   const navigate = useBbNavigate();
+  const words = tr("Новый чат в «{0}»", ws.name);
   return (
     <button
       type="button"
-      title={tr("Для новой отдельной задачи")}
+      aria-label={words}
+      title={words}
       onClick={() => {
         navigate.toCompose({ projectId: ws.project.id, focusPrompt: true });
         shared.onNavigate();
       }}
-      className={cx(
-        "flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-foreground/[0.07] px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-foreground/[0.12]",
-        focus,
-      )}
+      className={plus ? cx(iconButton, "size-7") : cx(line, focus, "hover:bg-foreground/5")}
     >
-      <Icon name="Plus" className="size-4" />
-      <span className="truncate">{tr("Новый чат в «{0}»", ws.name)}</span>
+      {plus ? <Icon name="Plus" className="size-4" /> : (
+        <>
+          <span className="grid size-[22px] shrink-0 place-items-center"><Icon name="Plus" className="size-4" /></span>
+          <span className="truncate text-[13.5px]">{tr("Новый чат")}</span>
+        </>
+      )}
     </button>
   );
 }
@@ -925,13 +911,14 @@ function Workspaces(props: PluginThreadListProps) {
   const { providers } = useProviders();
   const [selected, setSelected] = useStored<string>("selected", ALL);
   const [opened, setOpened] = useStored<string[]>("opened", []);
-  const [glass, setGlass] = useStored("glass", true);
+  const [material, setMaterial] = useMaterial();
+  const [full] = useStored("rows-full", false);
   const [chatLook, setChatLook] = useStored("chat-look", true);
   const [onest, setOnest] = useStored("onest", true);
   const [stored, setScene] = useStored<Scene | null>("scene", null);
   const scene = readScene(stored);
   const [tuning, setTuning] = useState(false);
-  const tuneButton = useRef<HTMLButtonElement>(null);
+  const dots = useRef<HTMLButtonElement>(null);
   const switchButton = useRef<HTMLButtonElement>(null);
   const [help, setHelp] = useStored("help", true);
   // "all" is the rule and "except" the projects that break it, so a project
@@ -942,7 +929,15 @@ function Workspaces(props: PluginThreadListProps) {
   const [dressing, setDressing] = useState<string | null>(null);
   const sdk = useSdk();
   const [fresh, setFresh] = useState<string | null>(null);
-  const [query, setQuery] = useState<string | null>(null);
+  const query = queryStore.use();
+  const topped = tops.use() > 0;
+  useLayoutEffect(() => {
+    lists.set(lists.get() + 1);
+    return () => {
+      lists.set(lists.get() - 1);
+      queryStore.set("");
+    };
+  }, []);
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -1043,8 +1038,8 @@ function Workspaces(props: PluginThreadListProps) {
   const worn = activeThreadId ? workspaces.find((ws) => ws.project.id === openChat?.projectId) : current;
   // The project picked in the panel is where the user is; "Все" leaves the open chat's.
   useNewChatHere((current ?? worn)?.project.id, (projectId) => navigate.toCompose({ projectId, focusPrompt: true }));
-  useGlass(glass, worn?.color ?? COLORS[0]!);
-  useChatLook(chatLook);
+  useGlass(material, worn?.color ?? COLORS[0]!);
+  useChatLook(chatLook, material);
   useSceneVars(scene);
   useOnest(getFont, onest);
   useEffect(() => showFolders(document, (ask) => rpc.call("file_reveal", ask)), [rpc]);
@@ -1056,6 +1051,7 @@ function Workspaces(props: PluginThreadListProps) {
     providers: useMemo(() => new Map(providers.map((p) => [p.id, p])), [providers]),
     folders,
     opened,
+    full,
     toggle: (key) =>
       setOpened(opened.includes(key) ? opened.filter((k) => k !== key) : [...opened, key]),
   };
@@ -1068,22 +1064,12 @@ function Workspaces(props: PluginThreadListProps) {
       ...folded,
       except: folded.except.includes(id) ? folded.except.filter((x) => x !== id) : [...folded.except, id],
     });
-  const helpButton = (
-    <>
-      <button ref={tuneButton} type="button" aria-label={tr("Фон и панель")} title={tr("Фон и панель: цвет, яркость, стекло, шрифт")} aria-expanded={tuning} onClick={() => setTuning(!tuning)} className={cx(iconButton, "size-8", tuning && "bg-foreground/10 text-foreground")}>
-        <Icon name="SlidersHorizontal" fallback="Settings" className="size-4" />
-      </button>
-      <HelpButton open={help} toggle={() => setHelp(!help)} />
-    </>
-  );
   const allFolded = workspaces.every((ws) => isFolded(ws.project.id));
 
   const names = new Map(workspaces.map((ws) => [ws.project.id, ws.name]));
-  const needle = (query ?? "").trim().toLocaleLowerCase();
+  const needle = query.trim().toLocaleLowerCase();
   const found = needle
-    ? (current ? current.threads : visible).filter((t) =>
-        `${t.displayTitle} ${t.environment?.branchName ?? ""} ${current ? "" : (names.get(t.projectId) ?? "")}`.toLocaleLowerCase().includes(needle),
-      )
+    ? visible.filter((t) => `${t.displayTitle} ${t.environment?.branchName ?? ""} ${names.get(t.projectId) ?? ""}`.toLocaleLowerCase().includes(needle))
     : null;
 
   if (status === "loading" && threads.length === 0)
@@ -1123,11 +1109,12 @@ function Workspaces(props: PluginThreadListProps) {
         <SceneEditor
           scene={scene}
           set={setScene}
-          glass={glass}
-          switches={[[tr("Эффект стекла"), glass, setGlass], [tr("Цветная переписка"), chatLook, setChatLook], [tr("Шрифт Onest"), onest, setOnest]]}
+          material={material}
+          setMaterial={setMaterial}
+          switches={[[tr("Цветная переписка"), chatLook, setChatLook], [tr("Шрифт Onest"), onest, setOnest]]}
           reset={() => {
             setScene(SCENE);
-            setGlass(true);
+            setMaterial("air");
             setChatLook(true);
             setOnest(true);
           }}
@@ -1139,14 +1126,14 @@ function Workspaces(props: PluginThreadListProps) {
           }}
           close={() => {
             setTuning(false);
-            tuneButton.current?.focus();
+            dots.current?.focus();
           }}
         />
       ) : null}
 
       {help ? <Help onClose={() => {
         setHelp(false);
-        tuneButton.current?.parentElement?.querySelector<HTMLElement>("[data-ws-help]")?.focus();
+        dots.current?.focus();
       }} /> : null}
 
     </>
@@ -1156,191 +1143,164 @@ function Workspaces(props: PluginThreadListProps) {
     [tr("Новые ответы"), workspaces.flatMap((ws) => ws.news.map((t) => ({ t, ws })))],
   ];
   const state = current ? summary(current) : null;
+  const byProject = new Map(workspaces.map((ws) => [ws.project.id, ws]));
+  /** A row shown away from its project says whose it is. */
+  const away = (t: Thread) => {
+    const ws = byProject.get(t.projectId);
+    return <Row key={t.id} thread={t} shared={shared} copy note={ws?.name} mark={ws ? <Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /> : undefined} />;
+  };
+  const look: Deed[] = [
+    { icon: "SlidersHorizontal", words: tr("Вид окна"), run: () => setTuning(true) },
+    { icon: "Info", words: tr("Как здесь всё устроено"), run: () => setHelp(true) },
+  ];
+  const toBoard = (id?: string): Deed => ({
+    icon: "Layers",
+    words: id ? tr("Открыть на доске") : tr("Открыть доску"),
+    run: () => {
+      navigate.toPluginPanel("workspace", id ? { subPath: `p/${id}` } : undefined);
+      onNavigate();
+    },
+  });
 
   return (
-    <div className="@container px-2 pb-4" translate={lang === "en" ? "no" : undefined}>
-      <div
-        ref={bar}
-        onKeyDown={(e) => e.key === "Escape" && switching && closeSwitcher()}
-        className="sticky top-0 z-10 pb-3"
-      >
-        <nav aria-label={tr("Проекты")} className="ws-glass ws-bar flex items-center rounded-xl p-1">
-          {current ? (
-            <button type="button" aria-label={tr("Ко всем проектам")} title={tr("Ко всем проектам")} onClick={() => pick(ALL)} className={cx(iconButton, "size-8")}>
-              <Icon name="ChevronLeft" fallback="ArrowLeft" className="size-4" />
-            </button>
-          ) : null}
-          <button
-            ref={switchButton}
-            type="button"
-            aria-expanded={switching}
-            title={tr("Выбрать проект")}
-            onClick={() => setSwitching(!switching)}
-            className={cx("flex h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 text-left text-sm font-semibold text-foreground hover:bg-foreground/5", focus)}
-          >
-            {current ? <Tile ws={current} size="size-6 rounded-md text-xs" /> : <AllMark />}
-            <span className="min-w-0 truncate">{current ? nameBeside(current) : tr("Все проекты")}</span>
-            <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 transition-transform duration-150 motion-reduce:transition-none", switching && "rotate-180")} />
-          </button>
-          <button
-            type="button"
-            aria-label={tr("Найти чат")}
-            title={tr("Найти чат")}
-            aria-expanded={query !== null}
-            onClick={() => {
-              setSwitching(false);
-              setQuery(query === null ? "" : null);
-            }}
-            className={cx(iconButton, "size-8")}
-          >
-            <Icon name="Search" className="size-4" />
-          </button>
-        </nav>
-        {switching ? (
-          <Switcher board={board} workspaces={workspaces} current={current} pick={pick} close={closeSwitcher} />
-        ) : null}
-        {query !== null ? (
-          <input
-            autoFocus
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            onKeyDown={(e) => e.key === "Escape" && setQuery(null)}
-            placeholder={current ? tr("Найти в {0}", current.name) : tr("Найти чат")}
-            aria-label={tr("Текст для поиска")}
-            className={cx("ws-glass ws-bar mt-1.5 h-9 w-full rounded-xl px-3 text-[13px] text-foreground placeholder:text-foreground/75", focus)}
-          />
-        ) : null}
-      </div>
-
-      {found ? null : <HelperCard thread={helperThread} open={helper.open} shared={shared} look={looks.helper ?? {}} save={(look) => save("helper", look)} />}
+    <div className="ws-side @container px-2 pb-4 pt-1" translate={lang === "en" ? "no" : undefined}>
+      {topped ? null : <div className="pb-2"><SearchField /></div>}
 
       {found ? (
         <>
           {found.length === 0 ? (
-            <p className="px-2.5 text-xs text-foreground/75">{tr("Чатов с таким названием нет")}</p>
+            <p className="px-3 pt-2 text-xs text-foreground/75">{tr("Чатов с таким названием нет")}</p>
           ) : (
-            <div className="ws-glass rounded-xl p-1">
-              {found.map((t) => (
-                <Row key={t.id} thread={t} shared={shared} />
-              ))}
-            </div>
+            <section className="ws-glass rounded-xl p-1">
+              <h2 className="flex h-8 items-center px-2 text-sm font-semibold text-foreground">{tr("Чаты")}</h2>
+              {found.map(away)}
+            </section>
           )}
-          <FoundMessages query={(query ?? "").trim()} projectId={current?.project.id ?? null} nameOf={(id) => names.get(id)} onNavigate={onNavigate} />
+          <FoundMessages query={query.trim()} projectId={null} nameOf={(id) => names.get(id)} onNavigate={onNavigate} />
         </>
-      ) : current && state ? (
+      ) : (
         <>
-          <header className="ws-glass mb-4 rounded-xl p-1.5">
-            <div className="flex items-center gap-1 pb-1.5 pl-2 pr-0.5">
-            <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 py-1.5 text-xs leading-4 text-foreground">{state[0] === "done" ? null : <StateMark state={state[0]} />}{state[1]}</p>
-            </div>
-            {helpButton}
-            <button
-              type="button"
-              className={cx(iconButton, "size-7", editing && "bg-foreground/10 text-foreground")}
-              aria-label={tr("Оформление проекта")}
-              title={tr("Оформление проекта")}
-              aria-expanded={editing}
-              onClick={() => setEditing(!editing)}
-            >
-              <Icon name="Palette" fallback="Pencil" className="size-4" />
-            </button>
-            </div>
-            {editing ? (
-              <>
-                {editor(current, () => setEditing(false))}
-              </>
+          <HelperCard thread={helperThread} open={helper.open} shared={shared} look={looks.helper ?? {}} save={(look) => save("helper", look)} />
+          {current
+            ? null
+            : inbox.map(([title, items]) =>
+                items.length > 0 ? (
+                  <section key={title} className="ws-glass mb-2 rounded-xl p-1">
+                    <h2 className="flex h-8 items-center px-2 text-sm font-semibold text-foreground">{title}</h2>
+                    {items.map(({ t }) => away(t))}
+                  </section>
+                ) : null,
+              )}
+        </>
+      )}
+
+      {found ? null : (
+        <div ref={bar} onKeyDown={(e) => e.key === "Escape" && switching && closeSwitcher()} className="sticky top-0 z-10 pb-1">
+          <nav aria-label={tr("Проекты")} className="ws-glass ws-bar flex items-center rounded-xl p-1">
+            {current ? (
+              <button type="button" aria-label={tr("Ко всем проектам")} title={tr("Ко всем проектам")} onClick={() => pick(ALL)} className={cx(iconButton, "size-8")}>
+                <Icon name="ChevronLeft" fallback="ArrowLeft" className="size-4" />
+              </button>
             ) : null}
+            <h2 className="min-w-0 flex-1">
+              <button
+                ref={switchButton}
+                type="button"
+                aria-expanded={switching}
+                title={current ? tr("Выбрать проект") : tr("Показать только один проект")}
+                onClick={() => setSwitching(!switching)}
+                className={cx("flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold text-foreground hover:bg-foreground/5", focus)}
+              >
+                {current ? <Tile ws={current} size="size-[22px] rounded-[7px] text-xs" /> : null}
+                <span className="min-w-0 truncate">{current ? nameBeside(current) : tr("Проекты")}</span>
+                {current ? null : <span className="font-normal text-foreground/75">{workspaces.length}</span>}
+                <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", switching && "rotate-180")} />
+              </button>
+            </h2>
+            <Menu
+              label={current ? tr("Действия: {0}", current.name) : tr("Группы, вид и подсказки")}
+              button={dots}
+              size="size-8"
+              deeds={
+                current
+                  ? [{ icon: "Palette", words: tr("Название, цвет и значок"), run: () => setEditing(true) }, toBoard(current.project.id), ...look]
+                  : [
+                      {
+                        icon: "FolderPlus",
+                        words: tr("Новая группа проектов"),
+                        run: () => {
+                          const id = crypto.randomUUID().slice(0, 8);
+                          setFresh(id);
+                          saveBoard(addGroup(board, id, tr("Новая группа")));
+                        },
+                      },
+                      { icon: allFolded ? "ChevronsDown" : "ChevronsUp", words: allFolded ? tr("Развернуть все") : tr("Свернуть все"), run: () => setFolded({ all: !allFolded, except: [] }) },
+                      toBoard(),
+                      ...look,
+                    ]
+              }
+            />
+          </nav>
+          {switching ? (
+            <Switcher board={board} workspaces={workspaces} current={current} pick={pick} close={closeSwitcher} />
+          ) : null}
+        </div>
+      )}
+      {found ? null : cards}
+
+      {found ? null : current && state ? (
+        <>
+          <section className="ws-glass mb-3 rounded-xl p-1">
+            {editing ? <div className="ws-glass ws-solid mb-1 rounded-xl p-1">{editor(current, () => setEditing(false))}</div> : null}
+            <p className="flex min-h-8 items-center gap-2.5 px-2 text-[13px] leading-4 text-foreground/80">
+              <span className="grid size-[22px] shrink-0 place-items-center"><StateMark state={state[0]} /></span>
+              {state[1]}
+            </p>
             <NewChat ws={current} shared={shared} />
-          </header>
-          {cards}
+          </section>
           {groupByPlace(current.tree.roots).map((place) => (
             <PlaceGroup key={place.key} place={place} ws={current} shared={shared} />
           ))}
         </>
       ) : (
-        <>
-          {inbox.map(([title, items]) =>
-            items.length > 0 ? (
-              <section key={title} className="ws-glass mb-4 rounded-xl p-1">
-                <h2 className="px-2.5 pb-1 pt-1.5 text-sm font-semibold text-foreground">{title}</h2>
-                {items.map(({ t, ws }) => (
-                  <Row key={t.id} thread={t} shared={shared} copy note={ws.name} />
-                ))}
-              </section>
-            ) : null,
-          )}
-          <div className="ws-glass mb-2 rounded-xl p-1">
-            <div className="flex items-center gap-0.5 pl-2">
-              <h2 className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{tr("Проекты: {0}", workspaces.length)}</h2>
-              {helpButton}
-              <button
-                type="button"
-                aria-label={tr("Новая группа проектов")}
-                title={tr("Новая группа проектов, например «Работа»")}
-                onClick={() => {
-                  const id = crypto.randomUUID().slice(0, 8);
-                  setFresh(id);
-                  saveBoard(addGroup(board, id, tr("Новая группа")));
-                }}
-                className={cx(iconButton, "size-8")}
-              >
-                <Icon name="FolderPlus" className="size-4" />
-              </button>
-              <button
-                type="button"
-                aria-label={allFolded ? tr("Развернуть все") : tr("Свернуть все")}
-                title={allFolded ? tr("Развернуть все") : tr("Свернуть все")}
-                onClick={() => setFolded({ all: !allFolded, except: [] })}
-                className={cx(iconButton, "size-8")}
-              >
-                <Icon name={allFolded ? "ChevronsDown" : "ChevronsUp"} fallback="ChevronDown" className="size-4" />
-              </button>
-            </div>
-          </div>
-          {cards}
-          <ProjectBoard board={board} save={saveBoard} fresh={fresh} workspaces={workspaces} activeThreadId={activeThreadId}>
-            {(ws, grip) => {
-              const shut = isFolded(ws.project.id);
+        <ProjectBoard board={board} save={saveBoard} fresh={fresh} workspaces={workspaces} activeThreadId={activeThreadId}>
+          {(ws, grip) => {
+            const shut = isFolded(ws.project.id);
+            const { id } = ws.project;
             return (
-              <section className={cx("ws-glass rounded-xl p-1", shut ? "mb-1.5" : "mb-4")}>
-                <div {...grip} className={cx("flex items-center gap-0.5", !shut && "mb-1")}>
-                  <button
-                    type="button"
-                    title={tr("Открыть проект {0}. Чтобы переставить, перетащите", ws.name)}
-                    onClick={() => pick(ws.project.id)}
-                    className={cx("flex min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-left hover:bg-foreground/5", focus)}
-                  >
-                    <Tile ws={ws} size="size-6 rounded-md text-xs" />
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{nameBeside(ws)}</span>
-                    {shut ? <Pulse ws={ws} /> : null}
-                  </button>
-                  <PaletteButton label={tr("Оформить проект {0}", ws.name)} open={dressing === ws.project.id} toggle={() => setDressing(dressing === ws.project.id ? null : ws.project.id)} />
+              <section className={cx("ws-glass rounded-xl p-1", shut ? "mb-0.5" : "mb-1.5")}>
+                <div {...grip} className="group/line relative">
                   <button
                     type="button"
                     aria-expanded={!shut}
-                    aria-label={`${shut ? tr("Развернуть") : tr("Свернуть")} ${ws.name}`}
-                    title={shut ? tr("Развернуть") : tr("Свернуть")}
-                    onClick={() => fold(ws.project.id)}
-                    className={cx(iconButton, "size-8")}
+                    title={tr("{0}. Чтобы переставить, перетащите", ws.name)}
+                    onClick={() => fold(id)}
+                    className={cx(line, focus, "font-semibold hover:bg-foreground/5")}
                   >
-                    <Icon
-                      name="ChevronDown"
-                      className={cx("size-4 transition-transform duration-150 motion-reduce:transition-none", !shut && "rotate-180")}
-                    />
+                    <span aria-hidden><Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /></span>
+                    <span className="sr-only">{shut ? tr("Развернуть") : tr("Свернуть")} </span>
+                    <span className="min-w-0 truncate">{nameBeside(ws)}</span>
+                    <Icon name="ChevronDown" className={cx("size-3 shrink-0 text-foreground/75 opacity-0 transition-[opacity,transform] duration-150 group-hover/line:opacity-100 motion-reduce:transition-none", shut && "-rotate-90")} />
+                    <span className="ml-auto">{shut ? <Pulse ws={ws} /> : null}</span>
                   </button>
+                  <span className={tools}>
+                    <NewChat ws={ws} shared={shared} plus />
+                    <Menu
+                      label={tr("Действия: {0}", ws.name)}
+                      deeds={[
+                        { icon: "Palette", words: tr("Название, цвет и значок"), run: () => setDressing(id) },
+                        { icon: "Filter", words: tr("Показать только этот проект"), run: () => pick(id) },
+                        toBoard(id),
+                      ]}
+                    />
+                  </span>
                 </div>
-                {dressing === ws.project.id ? editor(ws, () => setDressing(null)) : null}
-                {ws.tree.roots.length > 0 ? (
-                  <ProjectChats ws={ws} shut={shut} shared={shared} />
-                ) : shut ? null : (
-                  <NewChat ws={ws} shared={shared} />
-                )}
+                {dressing === id ? <div className="ws-glass ws-solid my-1 rounded-xl p-1">{editor(ws, () => setDressing(null))}</div> : null}
+                {ws.tree.roots.length > 0 ? <ProjectChats ws={ws} shut={shut} shared={shared} /> : shut ? null : <NewChat ws={ws} shared={shared} />}
               </section>
             );
-            }}
-          </ProjectBoard>
-        </>
+          }}
+        </ProjectBoard>
       )}
     </div>
   );
@@ -1609,12 +1569,21 @@ export default definePluginApp((app) => {
         if (next) navigate.toThread(next);
       },
     });
+  app.composer.customize({ id: "team", scopes: ["thread"], banners: [{ id: "team", chrome: "bare", component: Team }] });
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it
   // opens from the start page and takes no place in bb's bar.
   app.slots.navPanel({ id: "workspace", path: "workspace", title: tr("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
   app.slots.navPanel({ id: "agents", path: "agents", title: tr("Агенты"), icon: "Bot", component: AgentsPage });
   app.slots.experimental_threadHeaderTitle({ id: "chat", component: HeaderTabs });
+  // One column instead of a strip of icons and a list beside it.
+  app.slots.experimental_sidebarNavigation({
+    id: "column",
+    title: "Workspace UI",
+    description: tr("Поиск, новый чат и проекты в одной колонке"),
+    placement: "list",
+    component: ColumnTop,
+  });
   app.slots.experimental_threadList({
     id: "projects",
     title: "Workspace UI",

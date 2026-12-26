@@ -28,7 +28,9 @@
     document.documentElement.style.setProperty("--ws-tint", tint);
     const base = resolve("var(--background)");
     const k = dark ? 36 : 50;
-    const spots = ["--ws-tint", "--ws-b", "--ws-c"].map((v) => resolve(`color-mix(in oklab, var(${v}) ${k}%, transparent)`));
+    // Outside the glass there are no spots of colour: the sheet itself is what lies underneath.
+    const glass = document.documentElement.dataset.wsMaterial === "glass";
+    const spots = glass ? ["--ws-tint", "--ws-b", "--ws-c"].map((v) => resolve(`color-mix(in oklab, var(${v}) ${k}%, transparent)`)) : [getComputedStyle(root).backgroundColor];
     for (const e of seen) {
       const layers = [];
       for (let x = e; x && x !== root; x = x.parentElement) for (const p of x.matches("[data-framed] main[data-sidebar=inset]") ? ["::before", null] : [null]) { const b = getComputedStyle(x, p).backgroundColor; if (b !== "rgba(0, 0, 0, 0)") layers.unshift(b); }
@@ -44,5 +46,5 @@
   }
   for (const [e, style] of plates) e.setAttribute("style", style ?? "");
   document.documentElement.style.setProperty("--ws-tint", old); off.remove(); probe.remove();
-  return (bad.size ? "FAIL" : "ok") + ` contrast ${dark ? "dark" : "light"} (${seen.length} elements, ${n} checks) ` + [...bad].map(([k, v]) => `${k}: ${v.c.toFixed(2)} on ${v.tint}`).join("; ");
+  return (bad.size ? "FAIL" : "ok") + ` contrast ${document.documentElement.dataset.wsMaterial} ${dark ? "dark" : "light"} (${seen.length} elements, ${n} checks) ` + [...bad].map(([k, v]) => `${k}: ${v.c.toFixed(2)} on ${v.tint}`).join("; ");
 })()

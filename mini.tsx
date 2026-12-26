@@ -2,7 +2,8 @@
  * so an example never promises what the window will not show. */
 import type { CSSProperties, ReactNode } from "react";
 import { tr } from "./lang";
-import { SCENE, sceneVars, type Scene } from "./scene";
+import { MATERIALS, type Material } from "./material";
+import { SCENE, materialName, sceneVars, type Scene } from "./scene";
 import { cx } from "./ui";
 
 const line = (width: string, more = "") => <span className={cx("block h-1 rounded-full bg-foreground/25", more)} style={{ width }} />;
@@ -11,7 +12,34 @@ const turn = (from: string, by: number, name: string) => `oklch(from ${from} l c
 const spot = (at: string, color: string, share: number, name: string) =>
   `radial-gradient(90% 80% at ${at}, color-mix(in oklab, ${color} calc(${share}% * var(--ws-${name}-k, 1)), transparent), transparent)`;
 
-export function MiniWindow({ scene, tint, className }: { scene: Scene; tint?: string; className?: string }) {
+/** The quiet window: letters and lines on a pale sheet, the chat a clean page. */
+function MiniAir({ scene, plain, className }: { scene: Scene; plain?: boolean; className?: string }) {
+  const own = (name: string, share: number) => `calc(${share}% * var(--ws-${name}-own, 1) * pow(var(--ws-${name}-k, 1), 2))`;
+  return (
+    <span
+      aria-hidden
+      className={cx("flex gap-1.5 overflow-hidden rounded-lg p-1.5 ring-1 ring-foreground/8", className)}
+      style={{ ...sceneVars(scene), background: `color-mix(in oklab, ${hold("var(--ws-panel)")} ${plain ? "0%" : own("panel", 3.5)}, color-mix(in oklab, var(--foreground) 4%, var(--background)))` } as CSSProperties}
+    >
+      <span className="flex w-[32%] flex-col justify-center gap-2 px-0.5">
+        {[70, 55, 62].map((width, i) => (
+          <span key={i} className="flex items-center gap-1">
+            <span className="size-2 shrink-0 rounded-[3px]" style={{ background: "var(--ws-tint)" }} />
+            {line(`${width}%`)}
+          </span>
+        ))}
+      </span>
+      <span className="flex flex-1 flex-col justify-end gap-1 rounded-[6px] p-1.5 ring-1 ring-foreground/8" style={{ background: plain ? "var(--background)" : `color-mix(in oklab, ${hold("var(--ws-back)")} calc(2.4% * (var(--ws-back-own, 1) - 1) * var(--ws-back-k, 1)), var(--background))` }}>
+        {line("58%")}
+        {line("74%")}
+        <span className="mt-1 h-3 rounded-[4px] bg-background ring-1 ring-foreground/15" />
+      </span>
+    </span>
+  );
+}
+
+export function MiniWindow({ scene, tint, className, material = "glass" }: { scene: Scene; tint?: string; className?: string; material?: Material }) {
+  if (material !== "glass") return <MiniAir scene={scene} plain={material === "plain"} className={className} />;
   const panel = hold("var(--ws-panel)");
   const back = hold("var(--ws-back)");
   return (
@@ -57,28 +85,24 @@ export function MiniChat({ bright }: { bright: boolean }) {
   );
 }
 
-export function MiniGlass({ glass }: { glass: boolean }) {
-  const card = (width: string) => (
-    <span
-      className="flex h-6 items-center gap-1.5 rounded-md px-2"
-      style={glass
-        ? { background: "color-mix(in oklab, var(--background) 60%, transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, white 40%, transparent)" }
-        : { background: "var(--background)", boxShadow: "0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent)" }}
-    >
-      <span className="size-2.5 rounded-[3px]" style={{ background: "var(--ws-tint)" }} />
-      {line(width)}
-    </span>
-  );
+/** Three windows to choose between. */
+export function MaterialChoice({ value, set, scene }: { value: Material; set: (next: Material) => void; scene: Scene }) {
   return (
-    <span
-      aria-hidden
-      className="flex h-full flex-col justify-center gap-1.5 rounded-lg p-2.5"
-      style={{ background: glass ? `${spot("0% 0%", hold("var(--ws-tint)"), 70, "none")}, ${spot("100% 100%", turn(hold("var(--ws-tint)"), 40, "none"), 60, "none")}, var(--background)` : "color-mix(in oklab, var(--foreground) 4%, var(--background))" }}
-    >
-      {card("60%")}
-      {card("40%")}
-      {card("52%")}
-    </span>
+    <div role="radiogroup" aria-label={tr("Вид окна")} className="grid gap-3 @min-[520px]:grid-cols-3">
+      {MATERIALS.map((id) => (
+        <button
+          key={id}
+          type="button"
+          role="radio"
+          aria-checked={value === id}
+          onClick={() => set(id)}
+          className={cx("ws-press cursor-pointer rounded-xl p-2 text-left ring-1 outline-none focus-visible:ring-2 focus-visible:ring-ring", value === id ? "ring-2 ring-foreground/80" : "ring-foreground/15 hover:ring-foreground/40")}
+        >
+          <MiniWindow material={id} scene={scene} className="h-32 w-full" />
+          <span className={cx("mt-2 block px-1 text-xs text-foreground", value === id && "font-semibold")}>{materialName(id)}</span>
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -87,6 +111,20 @@ export function MiniFont({ own }: { own: boolean }) {
     <span aria-hidden className="flex h-full flex-col justify-center text-left text-foreground" style={{ fontFamily: own ? '"Workspaces Onest", sans-serif' : '"Inter Variable", Inter, sans-serif' }}>
       <span className="text-3xl font-semibold leading-none">{tr("Аа Бб")}</span>
       <span className="mt-2 text-xs">{tr("Съешь ещё этих мягких булок, 1234")}</span>
+    </span>
+  );
+}
+
+/** A chat's line in the column, short or with the model that runs it. */
+export function MiniRows({ full }: { full: boolean }) {
+  return (
+    <span aria-hidden className="flex h-full flex-col justify-center gap-2 text-left text-foreground">
+      {[tr("Отчёт за неделю"), tr("Письма после заказа")].map((name) => (
+        <span key={name} className="block">
+          <span className="block truncate text-[13px] leading-5">{name}</span>
+          {full ? <span className="block text-xs leading-4 text-foreground/80">Opus 5.6</span> : null}
+        </span>
+      ))}
     </span>
   );
 }

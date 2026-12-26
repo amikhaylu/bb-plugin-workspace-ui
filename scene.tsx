@@ -5,6 +5,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { NATIVE } from "./lang";
 import { setPick, usePick, type Pick } from "./follow";
 import { Swatches } from "./look";
+import { MATERIALS, type Material } from "./material";
 import { cx, focus } from "./ui";
 
 export interface Side {
@@ -38,6 +39,8 @@ export function sceneVars(scene: Scene): Record<string, string> {
   const one = (name: string, s: Side) => ({
     [`--ws-${name}`]: s.color ?? "var(--ws-tint)",
     [`--ws-${name}-k`]: String(+(s.power / SIDE.power).toFixed(3)),
+    // The quiet look keeps the project's colour to a breath; a picked one may show.
+    [`--ws-${name}-own`]: s.color ? "3" : "1",
     [`--ws-${name}-turn`]: String(+(s.play / SIDE.play).toFixed(3)),
   });
   return { ...one("back", scene.back), ...one("panel", scene.panel), "--ws-cards": String(scene.cards / 100) };
@@ -80,7 +83,7 @@ export function Slider(props: { label: string; ends: [string, string]; value: nu
   );
 }
 
-export function SideEditor({ name, value, tint, set, children }: { name: string; value: Side; tint: string; set: (value: Side) => void; children?: ReactNode }) {
+export function SideEditor({ name, value, tint, set, flat, children }: { name: string; value: Side; tint: string; set: (value: Side) => void; /** One even colour: nothing to blend. */ flat?: boolean; children?: ReactNode }) {
   return (
     <div role="group" aria-label={name}>
       <button
@@ -99,13 +102,14 @@ export function SideEditor({ name, value, tint, set, children }: { name: string;
         />
       </label>
       <Slider label={tr("Сила цвета")} ends={[tr("Без цвета"), tr("Ярко")]} value={value.power} set={(power) => set({ ...value, power })} />
-      <Slider label={tr("Переливы")} ends={[tr("Один тон"), tr("Разные тона")]} value={value.play} set={(play) => set({ ...value, play })} />
+      {flat ? null : <Slider label={tr("Переливы")} ends={[tr("Один тон"), tr("Разные тона")]} value={value.play} set={(play) => set({ ...value, play })} />}
       {children}
     </div>
   );
 }
 
 type Part = "back" | "panel" | "rest";
+export const materialName = (id: Material) => (id === "air" ? tr("Воздух: спокойный, без плашек") : id === "glass" ? tr("Стекло: цвет проекта и плашки") : tr("Как в bb"));
 
 export function SceneEditor(props: {
   scene: Scene;
@@ -113,18 +117,19 @@ export function SceneEditor(props: {
   /** The open project's colour, which a side without its own follows. */
   tint: string;
   switches: [string, boolean, (on: boolean) => void][];
-  glass: boolean;
+  material: Material;
+  setMaterial: (material: Material) => void;
   reset: () => void;
   /** To the page with every setting. */
   more: () => void;
   close: () => void;
 }) {
-  const { scene, set, tint } = props;
-  const [part, setPart] = useState<Part>("back");
-  const parts: [Part, string][] = [["back", tr("Фон")], ["panel", tr("Панель")], ["rest", tr("Общее")]];
+  const { scene, set, tint, material } = props;
+  const [part, setPart] = useState<Part>("rest");
+  const parts: [Part, string][] = [["rest", tr("Общее")], ["back", tr("Фон")], ["panel", tr("Панель")]];
   return (
     <section
-      aria-label={tr("Настройка фона и панели")}
+      aria-label={tr("Вид окна")}
       onKeyDown={(e) => e.key === "Escape" && props.close()}
       className="ws-glass ws-solid ws-pop mb-4 rounded-xl p-3"
     >
@@ -142,15 +147,22 @@ export function SceneEditor(props: {
           </button>
         ))}
       </div>
-      {part === "back" ? <SideEditor name={tr("Фон")} tint={tint} value={scene.back} set={(back) => set({ ...scene, back })} /> : null}
-      {part === "panel" && !props.glass ? <p className="py-2 text-xs leading-[1.45] text-foreground">{tr("Цвет панели виден только с эффектом стекла. Он включается в разделе «Общее».")}</p> : null}
-      {part === "panel" && props.glass ? (
-        <SideEditor name={tr("Панель")} tint={tint} value={scene.panel} set={(panel) => set({ ...scene, panel })}>
-          <Slider label={tr("Плотность карточек")} ends={[tr("Прозрачные"), tr("Плотные")]} value={scene.cards} set={(cards) => set({ ...scene, cards })} />
+      {part === "back" ? <SideEditor name={tr("Фон")} flat={material !== "glass"} tint={tint} value={scene.back} set={(back) => set({ ...scene, back })} /> : null}
+      {part === "panel" && material === "plain" ? <p className="py-2 text-xs leading-[1.45] text-foreground">{tr("В виде «Как в bb» цвет панели выбирает сам bb.")}</p> : null}
+      {part === "panel" && material !== "plain" ? (
+        <SideEditor name={tr("Панель")} flat={material !== "glass"} tint={tint} value={scene.panel} set={(panel) => set({ ...scene, panel })}>
+          {material === "glass" ? <Slider label={tr("Плотность карточек")} ends={[tr("Прозрачные"), tr("Плотные")]} value={scene.cards} set={(cards) => set({ ...scene, cards })} /> : null}
         </SideEditor>
       ) : null}
       {part === "rest" ? (
         <>
+          <div role="radiogroup" aria-label={tr("Вид окна")} className="mb-2 grid gap-1">
+            {MATERIALS.map((id) => (
+              <button key={id} type="button" role="radio" aria-checked={material === id} onClick={() => props.setMaterial(id)} className={cx("h-8 cursor-pointer rounded-lg border px-2.5 text-left text-xs text-foreground", focus, material === id ? "border-foreground/70 font-semibold" : "border-foreground/15 hover:border-foreground/40")}>
+                {materialName(id)}
+              </button>
+            ))}
+          </div>
           {props.switches.map(([label, on, turn]) => (
             <label key={label} className="flex h-8 cursor-pointer items-center gap-2 text-xs text-foreground">
               <input type="checkbox" checked={on} onChange={(e) => turn(e.target.checked)} className="size-4 accent-foreground" />

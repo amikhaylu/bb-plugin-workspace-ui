@@ -59,20 +59,24 @@ test("a group gets a colour, an icon and a name, and gives them back", async () 
 
 test("a project is dressed and renamed from the list; the personal space and the helper get names of their own", async () => {
   const { ui, looks, updates } = await panel();
-  fireEvent.click(ui.getByLabelText("Оформить проект alpha"));
+  const dress = (name: string) => {
+    fireEvent.click(ui.getByRole("button", { name: `Действия: ${name}` }));
+    fireEvent.click(ui.getByRole("menuitem", { name: "Название, цвет и значок" }));
+  };
+  dress("alpha");
   fireEvent.click(ui.getByLabelText("Цвет: Серый"));
   expect(looks.at(-1)).toEqual(["p1", { color: 15 }]);
   const name = ui.getByLabelText("Название");
   fireEvent.change(name, { target: { value: "beta" } });
   fireEvent.blur(name);
   expect(updates).toEqual([{ projectId: "p1", name: "beta" }]);
-  fireEvent.click(ui.getByLabelText("Оформить проект Личное"));
+  dress("Личное");
   // Only one project's editor is open at a time.
   fireEvent.change(ui.getByLabelText("Название"), { target: { value: "Моё" } });
   fireEvent.blur(ui.getByLabelText("Название"));
   expect(looks.at(-1)).toEqual(["me", { name: "Моё" }]);
   expect(updates).toHaveLength(1);
-  fireEvent.click(ui.getByLabelText("Оформить проект Моё"));
+  fireEvent.click(ui.getByText("Готово"));
   fireEvent.click(ui.getByLabelText("Оформить: Помощник"));
   fireEvent.change(ui.getByLabelText("Название"), { target: { value: "Штурман" } });
   fireEvent.blur(ui.getByLabelText("Название"));
@@ -87,7 +91,11 @@ test("the backdrop and the panel are tuned apart, and go back to the usual", asy
   const { ui } = await panel();
   const css = (name: string) => document.documentElement.style.getPropertyValue(name);
   expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel-turn"), css("--ws-cards")]).toEqual(["var(--ws-tint)", "1", "1", "0.3"]);
-  fireEvent.click(ui.getByRole("button", { name: "Фон и панель" }));
+  const dots = ui.getByRole("button", { name: "Группы, вид и подсказки" });
+  fireEvent.click(dots);
+  fireEvent.click(ui.getByRole("menuitem", { name: "Вид окна" }));
+  fireEvent.click(ui.getByRole("radio", { name: /^Стекло/ }));
+  fireEvent.click(ui.getByRole("button", { name: "Фон" }));
   fireEvent.click(ui.getByLabelText("Фон, цвет: Морской"));
   fireEvent.click(ui.getByRole("button", { name: "Панель" }));
   fireEvent.change(ui.getByLabelText("Панель: любой другой цвет"), { target: { value: "#ff0000" } });
@@ -99,7 +107,7 @@ test("the backdrop and the panel are tuned apart, and go back to the usual", asy
   expect([css("--ws-back"), css("--ws-panel"), css("--ws-panel-k")]).toEqual(["var(--ws-tint)", "var(--ws-tint)", "1"]);
   fireEvent.keyDown(ui.getByText("Сбросить всё"), { key: "Escape" });
   expect(ui.queryByText("Сбросить всё")).toBeNull();
-  expect(document.activeElement).toBe(ui.getByRole("button", { name: "Фон и панель" }));
+  expect(document.activeElement).toBe(dots);
   ui.unmount();
   expect(css("--ws-back")).toBe("");
 });

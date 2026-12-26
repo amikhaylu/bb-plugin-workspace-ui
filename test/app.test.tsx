@@ -61,6 +61,13 @@ beforeEach(() => {
   localStorage.setItem("bb-plugin-workspace-ui:help", "false");
 });
 afterEach(cleanup);
+/** Opens the three dots with this name and takes one line under them. */
+const choose = (ui: { getByRole: any }, menu: string | RegExp, words: string) => {
+  fireEvent.click(ui.getByRole("button", { name: menu }));
+  fireEvent.click(ui.getByRole("menuitem", { name: words }));
+};
+const LIST = "Группы, вид и подсказки";
+const only = (ui: { getByRole: any }, name: string) => choose(ui, `Действия: ${name}`, "Показать только этот проект");
 const rows = (el: HTMLElement) =>
   [...el.querySelectorAll("[data-sidebar-thread-id]")].map((n) => n.getAttribute("data-sidebar-thread-id"));
 const agent = (id: string, more: Partial<Thread> = {}) => thread(id, `Agent ${id}`, { parentThreadId: "main", ...more });
@@ -94,7 +101,7 @@ test("every thread is reachable, none is drawn twice for the keyboard", async ()
 
 test("switching project filters the list and the folder offers one step", async () => {
   const ui = await show([thread("main", "Main"), thread("other", "Other", { projectId: "p2" })]);
-  fireEvent.click(ui.getByTitle(/^Открыть проект alpha/));
+  only(ui, "alpha");
   expect(rows(ui.container)).toEqual(["main"]);
   fireEvent.click(await ui.findByText("14 файлов ещё не сохранены"));
   fireEvent.click(ui.getByText("Сохранить правки"));
@@ -134,25 +141,31 @@ test("the header names the state, and an agent leads back to its chat", async ()
 
 test("search, help, look and glass", async () => {
   const ui = await show([thread("main", "Main"), thread("x", "Отчёт")]);
-  fireEvent.click(ui.getByRole("button", { name: "Найти чат" }));
-  fireEvent.change(ui.getByLabelText("Текст для поиска"), { target: { value: "отч" } });
-  expect(rows(ui.container)).toEqual(["x"]);
-  fireEvent.click(ui.getByRole("button", { name: "Найти чат" }));
-  fireEvent.click(ui.getByRole("button", { name: "Как здесь всё устроено" }));
+  fireEvent.change(ui.getByLabelText("Найти чат"), { target: { value: "отч" } });
+  const found = () => [...ui.container.querySelectorAll('a[href^="/threads/"]')].map((a) => a.getAttribute("href"));
+  expect(found()).toEqual(["/threads/x"]);
+  fireEvent.click(ui.getByRole("button", { name: "Очистить поиск" }));
+  expect(rows(ui.container)).toHaveLength(2);
+  choose(ui, LIST, "Как здесь всё устроено");
   fireEvent.click(ui.getByText("Понятно"));
-  fireEvent.click(ui.getByTitle(/^Открыть проект alpha/));
-  fireEvent.click(ui.getByRole("button", { name: "Оформление проекта" }));
+  expect(document.activeElement).toBe(ui.getByRole("button", { name: LIST }));
+  only(ui, "alpha");
+  choose(ui, "Действия: alpha", "Название, цвет и значок");
   fireEvent.click(ui.getByText("🎨"));
   fireEvent.click(ui.getByText("Буква"));
   await waitFor(() => {
     const sets = ui.inspection.rpcCalls.filter((c: any) => c.method === "looks_set");
     expect(sets.map((c: any) => c.input.look)).toEqual([{ emoji: "🎨" }, {}]);
   });
-  expect(document.querySelector("style[data-workspaces-glass]")!.textContent).toContain("app-layout-root");
-  fireEvent.click(ui.getByRole("button", { name: "Фон и панель" }));
-  fireEvent.click(ui.getByRole("button", { name: "Общее" }));
-  fireEvent.click(ui.getByLabelText("Эффект стекла"));
-  expect(document.querySelector("style[data-workspaces-glass]")!.textContent).not.toContain("app-layout-root");
+  const css = () => document.querySelector("style[data-workspaces-glass]")!.textContent!;
+  const air = css();
+  choose(ui, "Действия: alpha", "Вид окна");
+  fireEvent.click(ui.getByRole("radio", { name: /^Стекло/ }));
+  expect(css()).toContain("app-layout-root");
+  expect(css()).not.toBe(air);
+  expect(document.documentElement.dataset.wsMaterial).toBe("glass");
+  fireEvent.click(ui.getByRole("radio", { name: "Как в bb" }));
+  expect(css()).not.toContain("app-layout-root");
   ui.lifecycle.unmount();
   expect(document.querySelector("style[data-workspaces-glass]")).toBeNull();
 });
@@ -160,20 +173,20 @@ test("search, help, look and glass", async () => {
 test("projects fold one by one and all at once, and the choice is kept", async () => {
   const list = [thread("main", "Main", { status: "active" }), thread("other", "Other", { projectId: "p2" })];
   let ui = await show(list);
-  fireEvent.click(ui.getByRole("button", { name: "Свернуть alpha" }));
+  fireEvent.click(ui.getByRole("button", { name: /^Свернуть\s?alpha$/ }));
   expect(rows(ui.container)).toEqual(["other"]);
   ui.getByText(/^работает: \d/);
-  fireEvent.click(ui.getByRole("button", { name: "Свернуть все" }));
+  choose(ui, LIST, "Свернуть все");
   expect(rows(ui.container)).toEqual([]);
   cleanup();
   ui = await show(list);
   expect(rows(ui.container)).toEqual([]);
-  fireEvent.click(ui.getByRole("button", { name: "Развернуть beta" }));
+  fireEvent.click(ui.getByRole("button", { name: /^Развернуть\s?beta$/ }));
   expect(rows(ui.container)).toEqual(["other"]);
-  fireEvent.click(ui.getByRole("button", { name: "Свернуть beta" }));
-  fireEvent.click(ui.getByRole("button", { name: "Развернуть все" }));
+  fireEvent.click(ui.getByRole("button", { name: /^Свернуть\s?beta$/ }));
+  choose(ui, LIST, "Развернуть все");
   expect(rows(ui.container).sort()).toEqual(["main", "other"]);
-  fireEvent.click(ui.getByTitle(/^Открыть проект beta/));
+  only(ui, "beta");
   expect(rows(ui.container)).toEqual(["other"]);
 });
 
@@ -201,8 +214,8 @@ test("fifteen projects: folded at first, and found by name in the switcher", asy
   const many = Array.from({ length: 15 }, (_, i) => ({ id: `m${i}`, name: `project ${i}`, isPersonal: false, href: "", settingsHref: "" }));
   const ui = await show([thread("a", "Chat A", { projectId: "m3" }), thread("b", "Chat B", { projectId: "m14" })], null, null, many);
   expect(rows(ui.container)).toEqual([]);
-  ui.getByText("Проекты: 15");
-  const open = () => fireEvent.click(ui.getByTitle("Выбрать проект"));
+  expect(ui.getByRole("heading", { name: /^Проекты\s?15$/ })).toBeTruthy();
+  const open = () => fireEvent.click(ui.getByTitle(/^(Выбрать|Показать только один) проект$/));
   open();
   fireEvent.change(ui.getByLabelText("Найти проект"), { target: { value: "14" } });
   fireEvent.keyDown(ui.getByLabelText("Найти проект"), { key: "Enter" });
@@ -218,7 +231,7 @@ test("fifteen projects: folded at first, and found by name in the switcher", asy
   fireEvent.pointerDown(document.body);
   expect(ui.queryByLabelText("Найти проект")).toBeNull();
   fireEvent.click(ui.getByRole("button", { name: "Ко всем проектам" }));
-  ui.getByText("Проекты: 15");
+  expect(ui.getByRole("heading", { name: /^Проекты\s?15$/ })).toBeTruthy();
 });
 
 test("a project's name is kept out of translation, other labels are not", async () => {
@@ -245,13 +258,13 @@ test("only an open question says it waits; an answer is news, once its agents ar
   ui = await show([thread("main", "Main", fresh), agent("a")]);
   expect(ui.queryByText("Ждёт вас")).toBeNull();
   ui.getByText("Новые ответы");
-  fireEvent.click(ui.getByRole("button", { name: "Свернуть alpha" }));
+  fireEvent.click(ui.getByRole("button", { name: /^Свернуть\s?alpha/ }));
   ui.getByText(/^новый ответ: \d/);
   cleanup();
   localStorage.removeItem("bb-plugin-workspace-ui:folded");
   ui = await show([thread("main", "Main", { hasPendingInteraction: true })]);
   ui.getByText("Ждёт вас");
-  fireEvent.click(ui.getByRole("button", { name: "Свернуть alpha" }));
+  fireEvent.click(ui.getByRole("button", { name: /^Свернуть\s?alpha$/ }));
   ui.getByText(/^ждёт вас: \d/);
 });
 
@@ -425,7 +438,7 @@ test("a project is dragged into a group, a new group asks for its name, a remove
   const ui = await show([thread("a", "One")], null, null, projects, { groups: [{ id: "w", name: "Работа", projects: [] }], loose: [] }, saved);
   await ui.findByText("Работа");
   ui.getByText(/^Перетащите сюда проект/);
-  const head = ui.getByTitle(/Открыть проект beta/).parentElement!;
+  const head = ui.getByTitle(/^beta\. Чтобы переставить/).parentElement!;
   const dataTransfer = { setData: vi.fn(), effectAllowed: "", dropEffect: "" };
   fireEvent.dragStart(head, { dataTransfer });
   const group = ui.getByRole("region", { name: "Группа Работа" });
@@ -440,7 +453,7 @@ test("a project is dragged into a group, a new group asks for its name, a remove
   expect(saved.at(-1)!.groups).toHaveLength(1);
   fireEvent.click(ui.getByText("Точно убрать? Проекты останутся"));
   expect(saved.at(-1)).toEqual({ groups: [], loose: ["p2", "p1"] });
-  fireEvent.click(ui.getByLabelText("Новая группа проектов"));
+  choose(ui, LIST, "Новая группа проектов");
   const field = ui.getByLabelText("Название группы");
   fireEvent.change(field, { target: { value: "Личные" } });
   fireEvent.keyDown(field, { key: "Enter" });
@@ -498,8 +511,7 @@ test("the conversation look can be switched off and leaves nothing behind", asyn
   const ui = await show([thread("main", "Main")]);
   const look = () => document.querySelector("style[data-workspaces-chat]");
   expect(look()).not.toBeNull();
-  fireEvent.click(ui.getByRole("button", { name: "Фон и панель" }));
-  fireEvent.click(ui.getByRole("button", { name: "Общее" }));
+  choose(ui, LIST, "Вид окна");
   fireEvent.click(ui.getByLabelText("Цветная переписка"));
   expect(look()).toBeNull();
   fireEvent.click(ui.getByLabelText("Цветная переписка"));
@@ -531,4 +543,70 @@ test("a new chat opens in the project the user is in, by click and by keys", asy
   await tick();
   expect(go).toHaveBeenCalledTimes(2);
   nav.remove();
+});
+
+const place = (id: string, label: string, more: object = {}) => ({
+  id, label, icon: { kind: "host", name: "search" }, action: { kind: "search-threads" }, isDisabled: false, isVisible: true,
+  isLoading: false, pluginId: null, shortcut: null, badge: null, ...more,
+}) as any;
+
+test("the column holds the few places to go, and the rest is one click away", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const items = [
+    place("__bb__/new-thread", "New thread", { shortcut: { label: "⌘N", ariaKeyShortcuts: "Meta+N" } }),
+    place("__bb__/extensions", "Plugins"),
+    place("other/page", "Their page", { isVisible: false }),
+    place("workspace-ui/agents", "Агенты"),
+  ];
+  const top = (more: object) => renderSlot(app.experimentalSidebarNavigations[0]! as any, { isCompactViewport: false, placement: "list", experimental_Original: () => null } as any, { sidebarNavigation: { items, ...more } } as any);
+  let ui = top({ isHomeActive: true });
+  const lines = () => [...ui.getByRole("navigation", { name: "Разделы" }).querySelectorAll("button")].map((b) => b.textContent);
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Ещё"]);
+  // The marker is what sends a new chat to the project the user is in.
+  expect(ui.container.querySelector("[data-ws-new-chat]")!.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
+  fireEvent.click(ui.getByText("Ещё"));
+  // What the user hid in bb is still reachable.
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Ещё", "Плагины", "Their page"]);
+  fireEvent.click(ui.getByText("Плагины"));
+  fireEvent.click(ui.getByText("Агенты"), { metaKey: true });
+  expect(JSON.stringify(ui.inspection.sidebarNavigationCalls)).toMatch(/extensions.*current.*agents.*split/);
+  // The language is read from bb's labelled buttons: the column's own must not answer for them.
+  expect(ui.container.querySelectorAll("nav [aria-label]")).toHaveLength(0);
+  cleanup();
+  localStorage.clear();
+  ui = top({ activeItemId: "__bb__/extensions", isHomeActive: false });
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Ещё", "Плагины"]);
+  // Words typed where there is no list lead back to it.
+  fireEvent.change(ui.getByLabelText("Найти чат"), { target: { value: "а" } });
+  expect(JSON.stringify(ui.inspection.sidebarNavigationCalls)).toMatch(/home/i);
+  const list = await show([thread("main", "Main"), thread("x", "Аист")]);
+  expect(list.container.querySelector("input")).toBeNull();
+  expect(list.queryByText("Main")).toBeNull();
+  list.getByText("Аист");
+});
+
+test("before 1.1 there was only glass, on or off: off stays bb's own look", async () => {
+  await show([thread("main", "Main")]);
+  expect(document.documentElement.dataset.wsMaterial).toBe("air");
+  cleanup();
+  expect(document.documentElement.dataset.wsMaterial).toBeUndefined();
+  localStorage.setItem("bb-plugin-workspace-ui:glass", "false");
+  await show([thread("main", "Main")]);
+  expect(document.documentElement.dataset.wsMaterial).toBe("plain");
+});
+
+test("the three dots work from the keyboard", async () => {
+  const ui = await show([thread("main", "Main")]);
+  const dots = ui.getByRole("button", { name: LIST });
+  fireEvent.click(dots);
+  const items = ui.getAllByRole("menuitem");
+  expect(document.activeElement).toBe(items[0]);
+  fireEvent.keyDown(items[0]!, { key: "ArrowUp" });
+  expect(document.activeElement).toBe(items.at(-1));
+  fireEvent.keyDown(items.at(-1)!, { key: "Escape" });
+  expect(ui.queryByRole("menu")).toBeNull();
+  expect(document.activeElement).toBe(dots);
+  fireEvent.click(dots);
+  fireEvent.pointerDown(document.body);
+  expect(ui.queryByRole("menu")).toBeNull();
 });

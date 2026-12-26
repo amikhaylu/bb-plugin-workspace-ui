@@ -5,7 +5,7 @@
   const page = location.pathname;
   const alpha = (e) => { const m = getComputedStyle(e).backgroundColor.match(/\/ ([\d.]+)\)$|, ([\d.]+)\)$/); return m ? +(m[1] ?? m[2]) : 1; };
   const menu = q(":is([data-testid=settings-sidebar-body],[data-testid=plugins-sidebar-body],[data-testid=plugin-sidebar-body]) [data-sidebar=content] > div");
-  if (/^\/(settings|plugins$|plugins\/bb--skills)/.test(page)) { if (!menu) bad.push("menu missing"); else if (alpha(menu) < 0.5) bad.push("menu has no plate"); }
+  if (/^\/(settings|plugins$|plugins\/bb--skills)/.test(page)) { if (!menu) bad.push("menu missing"); else if (document.documentElement.dataset.wsMaterial === "glass" && alpha(menu) < 0.5) bad.push("menu has no plate"); }
   for (const plate of document.querySelectorAll("main header [data-testid=app-page-header-content-row] > div > div:first-child, main header [data-testid=app-page-header-content-row] > div:last-child")) {
     if (alpha(plate) < 0.5 || !box(plate).width) continue;
     for (const e of plate.querySelectorAll("p,a,button,span")) if (!e.closest("[role=group]") && box(e).width > 2 && box(e).right > box(plate).right + 1) { bad.push("header sticks out: " + (e.getAttribute("aria-label") || e.textContent).slice(0, 24)); break; }

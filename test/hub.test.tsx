@@ -4,7 +4,7 @@ import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { setPick } from "../follow";
 import { COLORS } from "../colors";
-import { plain } from "../kanban";
+import { plain } from "../said";
 import { LOOKS } from "../mini";
 import { readScene } from "../scene";
 
@@ -102,12 +102,17 @@ test("a ready-made look is one click, and the examples switch things", async () 
   fireEvent.click(ui.getByRole("button", { name: "Океан" }));
   expect(stored("scene")).toEqual(LOOKS.find(([name]) => name === "Океан")![1]);
   expect(ui.getByRole("button", { name: "Океан" }).getAttribute("aria-pressed")).toBe("true");
-  const glass = ui.getByRole("radiogroup", { name: "Эффект стекла" });
-  fireEvent.click(glass.querySelectorAll("button")[1]!);
-  expect(stored("glass")).toBe(false);
-  ui.getByText(/Включите его ниже/);
+  // Colours that blend are there for the glass only, and bb's own look has none.
+  expect(ui.queryByText("Переливы")).toBeNull();
+  fireEvent.click(ui.getByRole("radio", { name: /^Стекло/ }));
+  expect(stored("material")).toBe("glass");
+  expect(ui.getAllByText("Переливы")).toHaveLength(2);
+  fireEvent.click(ui.getByRole("radio", { name: "С моделью" }));
+  expect(stored("rows-full")).toBe(true);
+  fireEvent.click(ui.getAllByRole("radio", { name: "Как в bb" })[0]!);
+  expect(ui.queryByText("Готовые цвета")).toBeNull();
   fireEvent.click(ui.getByRole("button", { name: "Сбросить вид" }));
-  expect(stored("glass")).toBe(true);
+  expect([stored("material"), stored("rows-full")]).toEqual(["air", false]);
   expect(ui.getByRole("button", { name: "Как у проекта" }).getAttribute("aria-pressed")).toBe("true");
 });
 
@@ -131,7 +136,7 @@ test("English is English everywhere on the page", async () => {
   setPick("en");
   for (const path of ["", "settings"]) {
     const ui = await page(path);
-    await ui.findByRole("region", { name: path ? "Your own look" : "Job" });
+    await ui.findByRole("region", { name: path ? "Your own color" : "Job" });
     const text = [ui.container.textContent, ...[...ui.container.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a)))].join(" ");
     expect(text.replace("Русский", "")).not.toMatch(/[А-Яа-яЁё]/);
     cleanup();
