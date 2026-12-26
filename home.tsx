@@ -56,7 +56,7 @@ function Chats({ items, now, projectId }: { items: Item[]; now: number; projectI
               className={cx("flex h-8 cursor-pointer items-center gap-1.5 rounded-lg px-2.5 text-[13px] text-foreground", focus, open === lane ? "ws-active font-semibold" : "hover:bg-foreground/5")}
             >
               {lane === "done" ? tr("Недавние") : laneName(lane)}
-              {lane !== "done" && count > 0 ? <span className="tabular-nums text-foreground/80">{count}</span> : null}
+              {lane !== "done" && count > 0 ? <span className="text-foreground/80">{count}</span> : null}
             </button>
           );
         })}
@@ -132,7 +132,7 @@ function Projects({ items, list }: { items: Item[]; list: Dressed[] }) {
                   {(["waits", "works", "news"] as const).map((lane) => {
                     const count = own.filter((i) => i.lane === lane).length;
                     return count > 0 ? (
-                      <span key={lane} title={`${laneName(lane)}: ${count}`} className="flex items-center gap-1 text-xs tabular-nums text-foreground">
+                      <span key={lane} title={`${laneName(lane)}: ${count}`} className="flex items-center gap-1 text-xs text-foreground">
                         <StateMark state={SIGN[lane]} />
                         <span aria-hidden>{count}</span>
                         <span className="sr-only">{`${laneName(lane)}: ${count}`}</span>
@@ -186,7 +186,7 @@ function Limits() {
             <div key={l.key}>
               <p className="flex justify-between gap-2 text-xs text-foreground">
                 <span className="truncate font-medium">{l.name}</span>
-                <span className="shrink-0 tabular-nums">{tr("занято {0}%", used)}</span>
+                <span className="shrink-0">{tr("занято {0}%", used)}</span>
               </p>
               <div role="progressbar" aria-label={l.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={used} className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/12">
                 <div className={cx("h-full rounded-full", used >= 90 ? "bg-red-500" : used >= 75 ? "bg-amber-500" : "bg-emerald-500")} style={{ width: `${used}%` }} />

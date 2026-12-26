@@ -1,6 +1,6 @@
-/** The plugin's own page: the board, and every setting with an example. */
+/** The board's page, and the plugin's page in bb's settings: every setting with an example. */
 import { useCallback, useState, type ReactNode } from "react";
-import { experimental_Icon as Icon, useBbNavigate, useSdk } from "@get-bb/plugin-sdk/app";
+import { experimental_Icon as Icon, useSdk } from "@get-bb/plugin-sdk/app";
 import { dressGroup, renameGroup } from "./board";
 import { COLORS } from "./colors";
 import { useLang } from "./follow";
@@ -21,26 +21,10 @@ const quiet = "ws-press h-8 shrink-0 cursor-pointer rounded-lg border border-for
 
 export function Hub({ subPath }: { subPath: string }) {
   const lang = useLang();
-  const navigate = useBbNavigate();
-  const own = lang === "en" ? "no" : undefined;
-  if (!subPath.startsWith("look"))
-    return (
-      <div className="@container flex h-full flex-col pt-4" translate={own}>
-        <h2 className="sr-only">{tr("Рабочая область")}</h2>
-        <Kanban projectId={/^p\/(.+)$/.exec(subPath)?.[1] ?? null} />
-      </div>
-    );
   return (
-    <div className="h-full overflow-y-auto p-4 md:p-6" translate={own}>
-      <div className="@container mx-auto w-full max-w-[1040px]">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-xl font-semibold text-foreground">{tr("Настройки")}</h2>
-          <button type="button" onClick={() => navigate.toPluginPanel("workspace")} className={cx("ws-glass h-10 cursor-pointer rounded-xl px-4 text-sm text-foreground hover:bg-foreground/5", focus)}>
-            {tr("Вернуться к доске")}
-          </button>
-        </div>
-        <Settings />
-      </div>
+    <div className="@container flex h-full flex-col pt-4" translate={lang === "en" ? "no" : undefined}>
+      <h2 className="sr-only">{tr("Доска")}</h2>
+      <Kanban projectId={/^p\/(.+)$/.exec(subPath)?.[1] ?? null} />
     </div>
   );
 }
@@ -62,7 +46,8 @@ function Block({ title, about, children, side }: { title: string; about?: string
 
 const same = (a: Scene, b: Scene) => JSON.stringify(a) === JSON.stringify(b);
 
-function Settings() {
+export function Settings() {
+  const lang = useLang();
   const [stored, setScene] = useStored<Scene | null>("scene", null);
   const [glass, setGlass] = useStored("glass", true);
   const [chat, setChat] = useStored("chat-look", true);
@@ -76,7 +61,7 @@ function Settings() {
     setOnest(true);
   };
   return (
-    <div className="space-y-4">
+    <div className="@container space-y-4" translate={lang === "en" ? "no" : undefined}>
       <Block title={tr("Готовые виды")} about={tr("Нажмите на картинку, и окно сразу станет таким.")}>
         <div className="grid grid-cols-2 gap-3 @min-[620px]:grid-cols-4">
           {LOOKS.map(([name, look]) => {

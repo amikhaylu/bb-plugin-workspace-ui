@@ -51,7 +51,7 @@ if(been.length<2)bad.push("too few chats to switch");return (bad.length?"FAIL ":
 words() { S="ws-words"
   agent-browser --session "$S" --init-script desktop-shell.js open "$URL" >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Открытые чаты"]' >/dev/null 2>&1; sleep 2
   agent-browser --session "$S" eval "$(cat newchat.js)"
-  for P in "$URL" "$BB/" "$BB/plugins/workspace-ui/workspace/look" "$BB/plugins/workspace-ui/agents"; do
+  for P in "$URL" "$BB/" "$BB/settings/plugins/workspace-ui" "$BB/plugins/workspace-ui/agents"; do
     agent-browser --session "$S" eval 'localStorage["bb-plugin-workspace-ui:lang"]="en"' >/dev/null; agent-browser --session "$S" open "$P" >/dev/null 2>&1; agent-browser --session "$S" wait '[aria-label="Projects"]' >/dev/null 2>&1; sleep 3
     agent-browser --session "$S" eval "$(cat english.js)"; done
   # The server keeps the language of the last window: give it back.
@@ -66,7 +66,7 @@ board() { S="ws-board"
   agent-browser --session "$S" close >/dev/null 2>&1; }
 # Two or three browsers at a time: more of them starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
-OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /plugins/workspace-ui/workspace/look /) &
+OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /settings/plugins/workspace-ui /) &
   (width; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
   (switching; board "${1:-$BB_THREAD_ID}"; words; pages c /plugins/bb--skills/library /plugins/github/github /plugins/automations/automations /plugins/plugin-api-docs/plugin-api) & wait)
 echo "$OUT"

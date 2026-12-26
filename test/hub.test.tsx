@@ -20,9 +20,11 @@ const chat = (id: string, more = {}) => ({
 });
 
 const saved: any[] = [];
+/** The board at a path, or "settings": the plugin's page in bb's settings. */
 async function page(subPath: string) {
   const app = await loadPluginApp(() => import("../app"));
-  return renderSlot(app.navPanels.find((p) => p.id === "workspace")! as any, { subPath } as any, {
+  const slot = subPath === "settings" ? app.settingsSections[0]! : app.navPanels.find((p) => p.id === "workspace")!;
+  return renderSlot(slot as any, (subPath === "settings" ? {} : { subPath }) as any, {
     sidebarThreads: { status: "ready", threads: [chat("Old"), chat("Asks", { hasPendingInteraction: true, latestAttentionAt: Date.now() })] as any, projects, sections: [] },
     rpc: {
       looks_get: () => ({}),
@@ -72,6 +74,15 @@ test("a card opens its chat beside the board, and the list view is remembered", 
   ui.getByRole("complementary", { name: "Чат: Old" });
 });
 
+test("the board is out of bb's bar, and settings lie in bb's own", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  expect(app.navPanels.filter((p) => !p.experimental_hideFromNavigation).map((p) => p.id)).toEqual(["agents"]);
+  const ui = await page("");
+  await ui.findByRole("region", { name: "Job" });
+  fireEvent.click(ui.getByRole("button", { name: "Настройки" }));
+  expect(JSON.stringify(ui.inspection)).toMatch(/settings/i);
+});
+
 test("a glimpse of an answer is plain words", () => {
   expect(plain("## Готово\n\n| a | b |\n|---|---|\n\n1. Поправил `x.ts`, см. [файл](/a/b)\n```js\ncode\n```\n**Всё**")).toBe("Готово Поправил x.ts, см. файл Всё");
 });
@@ -86,7 +97,7 @@ test("a group's colour fills its whole plate", async () => {
 });
 
 test("a ready-made look is one click, and the examples switch things", async () => {
-  const ui = await page("look");
+  const ui = await page("settings");
   for (const [, look] of LOOKS) expect(readScene(look)).toEqual(look);
   fireEvent.click(ui.getByRole("button", { name: "Океан" }));
   expect(stored("scene")).toEqual(LOOKS.find(([name]) => name === "Океан")![1]);
@@ -101,7 +112,7 @@ test("a ready-made look is one click, and the examples switch things", async () 
 });
 
 test("projects, groups and the helper are named from one list", async () => {
-  const ui = await page("look");
+  const ui = await page("settings");
   const rename = async (row: RegExp, name: string) => {
     fireEvent.click(await ui.findByRole("button", { name: row }));
     const field = ui.getByLabelText("Название");
@@ -118,7 +129,7 @@ test("projects, groups and the helper are named from one list", async () => {
 
 test("English is English everywhere on the page", async () => {
   setPick("en");
-  for (const path of ["", "look"]) {
+  for (const path of ["", "settings"]) {
     const ui = await page(path);
     await ui.findByRole("region", { name: path ? "Your own look" : "Job" });
     const text = [ui.container.textContent, ...[...ui.container.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a)))].join(" ");

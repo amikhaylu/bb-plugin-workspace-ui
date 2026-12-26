@@ -252,7 +252,8 @@ ${BOX} :is(th, td) { border: 0; padding: 10px 14px; vertical-align: top; }
 ${BOX} th { padding-block: 8px; font-size: 12px; font-weight: 600; white-space: nowrap; color: color-mix(in oklab, var(--foreground) 80%, transparent); }
 ${BOX} tbody tr { border-top: 1px solid color-mix(in oklab, var(--foreground) 9%, transparent); }
 ${BOX} tbody tr:hover { background: color-mix(in oklab, var(--foreground) 4%, transparent); }
-${BOX} td { font-variant-numeric: tabular-nums; }
+/* Digits of one width leave gaps inside a sentence: only number columns get them. */
+${BOX} td:is([align="right"], [style*="right"]) { font-variant-numeric: tabular-nums; }
 ${BOX} td:first-child { font-weight: 500; }`;
 
 export function useGlass(on: boolean, tint: string) {

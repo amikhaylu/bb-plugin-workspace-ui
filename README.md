@@ -27,7 +27,7 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 | Part | What it does |
 |---|---|
 | 🗂 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
-| 📋 **Workspace board** | A column for each project, a card for each chat. There is a list view too. |
+| 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
 | 🏠 **Start page** | What waits for you, running work, new answers and what is left of your model limits. |
 | 🤖 **Agents page** | Who works for whom and on which model. Stop an agent or archive finished ones. |
@@ -55,7 +55,7 @@ The projects and chats in the pictures are made up.
 
 ## Where to change things
 
-- **Colors, background, sidebar, glass, font, language:** Workspace in the left bar, then the gear at the top right.
+- **Colors, background, sidebar, glass, font, language:** bb Settings, then Workspace UI.
 - **Name, color and icon of a project or group:** the palette next to its name.
 - **Models for agents:** the Agents page. Off by default.
 

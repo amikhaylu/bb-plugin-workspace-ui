@@ -1,7 +1,7 @@
 // With English chosen, none of the plugin's own labels stays Russian. Names of
 // chats, projects and groups are the user's and are left out.
 (() => {
-  const mine = document.querySelectorAll(".ws-glass button, .ws-glass h2, .ws-glass h3, .ws-glass h4, .ws-glass p, .ws-glass option, .ws-glass label, .ws-tabs button, main h2");
+  const mine = document.querySelectorAll(".ws-glass button, .ws-glass h2, .ws-glass h3, .ws-glass h4, .ws-glass p, .ws-glass option, .ws-glass label, .ws-tabs button, main [translate] h2");
   const names = [...document.querySelectorAll("a[data-sidebar-thread-id]")].map((a) => a.title);
   const own = (text) => text && /[А-Яа-яЁё]/.test(text) && !/Русский|“/.test(text);
   const bad = [];

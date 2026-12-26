@@ -28,7 +28,7 @@ import { explain, nextStep, type FolderGit } from "./branch";
 import { COLORS } from "./colors";
 import { useStored } from "./store";
 import { PlaceEditor } from "./place";
-import { Hub } from "./hub";
+import { Hub, Settings } from "./hub";
 import { followLanguage, useLang, whileRussian } from "./follow";
 import { HELPER_TITLE } from "./helper";
 import { colorOf, LookEditor } from "./look";
@@ -1135,7 +1135,7 @@ function Workspaces(props: PluginThreadListProps) {
           more={() => {
             setTuning(false);
             onNavigate();
-            navigate.toPluginPanel("workspace", { subPath: "look" });
+            navigate.experimental_toSettings();
           }}
           close={() => {
             setTuning(false);
@@ -1609,7 +1609,10 @@ export default definePluginApp((app) => {
         if (next) navigate.toThread(next);
       },
     });
-  app.slots.navPanel({ id: "workspace", path: "workspace", title: tr("Рабочая область"), icon: "Layers", component: Hub });
+  app.slots.settingsSection({ id: "look", component: Settings });
+  // The panel and the start page already say most of what the board does, so it
+  // opens from the start page and takes no place in bb's bar.
+  app.slots.navPanel({ id: "workspace", path: "workspace", title: tr("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
   app.slots.navPanel({ id: "agents", path: "agents", title: tr("Агенты"), icon: "Bot", component: AgentsPage });
   app.slots.experimental_threadHeaderTitle({ id: "chat", component: HeaderTabs });
   app.slots.experimental_threadList({

@@ -254,7 +254,6 @@ export const EN: Record<string, string> = {
   "Плотные": "Solid",
   "Фон, панель и переключатели станут такими, как после установки": "Background, sidebar and switches go back to how they were after installing",
   "Сбросить всё": "Reset all",
-  "Рабочая область": "Workspace",
   "Настройки": "Settings",
   "Все настройки": "All settings",
   "Лимиты моделей": "Model limits",
@@ -322,7 +321,6 @@ export const EN: Record<string, string> = {
   "Чат: {0}": "Chat: {0}",
   "На весь экран": "Full screen",
   "Закрыть чат": "Close the chat",
-  "Вернуться к доске": "Back to the board",
   "Цвет подложки и значка": "Color of the plate and the icon",
 };
 

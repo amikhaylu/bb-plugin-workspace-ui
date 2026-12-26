@@ -31,7 +31,7 @@
     const spots = ["--ws-tint", "--ws-b", "--ws-c"].map((v) => resolve(`color-mix(in oklab, var(${v}) ${k}%, transparent)`));
     for (const e of seen) {
       const layers = [];
-      for (let x = e; x && x !== root; x = x.parentElement) { const b = getComputedStyle(x).backgroundColor; if (b !== "rgba(0, 0, 0, 0)") layers.unshift(b); }
+      for (let x = e; x && x !== root; x = x.parentElement) for (const p of x.matches("[data-framed] main[data-sidebar=inset]") ? ["::before", null] : [null]) { const b = getComputedStyle(x, p).backgroundColor; if (b !== "rgba(0, 0, 0, 0)") layers.unshift(b); }
       const color = getComputedStyle(e).color, need = e.matches("svg") ? 3 : 4.5;
       for (const spot of [resolve("transparent"), ...spots]) {
         const bg = paint([base, spot, ...layers]), fg = paint([base, spot, ...layers, color]);

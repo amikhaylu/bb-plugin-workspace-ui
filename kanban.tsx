@@ -61,7 +61,7 @@ export function Kanban({ projectId }: { projectId: string | null }) {
               </button>
             ))}
           </div>
-          <button type="button" aria-label={tr("Настройки")} title={tr("Настройки")} onClick={() => navigate.toPluginPanel("workspace", { subPath: "look" })} className={cx("ws-glass grid size-10 cursor-pointer place-items-center rounded-xl text-foreground hover:bg-foreground/5", focus)}>
+          <button type="button" aria-label={tr("Настройки")} title={tr("Настройки")} onClick={() => navigate.experimental_toSettings()} className={cx("ws-glass grid size-10 cursor-pointer place-items-center rounded-xl text-foreground hover:bg-foreground/5", focus)}>
             <Icon name="Settings" className="size-4" />
           </button>
         </div>
@@ -122,7 +122,7 @@ function Column(props: { title: string; color: string; items: Item[]; shared: Sh
     <section aria-label={props.title} style={tinted(props.color)} className={cx("ws-lane flex max-h-full min-h-0 flex-col self-start rounded-2xl", props.className)}>
       <header className="flex h-12 shrink-0 items-center gap-2 pl-3 pr-2">
         {props.children}
-        <span aria-hidden className="shrink-0 text-xs tabular-nums text-foreground/80">{items.length}</span>
+        <span aria-hidden className="shrink-0 text-xs text-foreground/80">{items.length}</span>
       </header>
       <ul className="flex min-h-0 flex-col gap-2 overflow-y-auto px-2 pb-2 pt-0.5 [scrollbar-width:thin]">
         {shown.map((item) => <Card key={item.thread.id} item={item} shared={shared} />)}
@@ -235,7 +235,7 @@ function Card({ item, shared }: { item: Item; shared: Shared }) {
             <span className="mt-2.5 block">
               <span className="flex justify-between text-xs text-foreground/80">
                 <span>{tr("Агенты")}</span>
-                <span className="tabular-nums">{tr("{0} из {1}", ready, agents.length)}</span>
+                <span >{tr("{0} из {1}", ready, agents.length)}</span>
               </span>
               <span className="mt-1 block h-1 overflow-hidden rounded-full bg-foreground/12">
                 <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${(ready / agents.length) * 100}%` }} />
@@ -245,7 +245,7 @@ function Card({ item, shared }: { item: Item; shared: Shared }) {
           <span className="mt-2.5 flex h-5 items-center gap-1.5 text-xs text-foreground/80">
             <ProviderIcon providerKind="agent" provider={providers.find((p) => p.id === thread.providerId) ?? { id: thread.providerId }} fallback="Bot" className="size-3.5 shrink-0" />
             <span className="min-w-0 truncate">{model ? modelName(model) : ""}</span>
-            <span className="ml-auto shrink-0 tabular-nums transition-opacity group-focus-within/card:opacity-0 group-hover/card:opacity-0">{ago(touched(thread), shared.now)}</span>
+            <span className="ml-auto shrink-0 transition-opacity group-focus-within/card:opacity-0 group-hover/card:opacity-0">{ago(touched(thread), shared.now)}</span>
           </span>
         </button>
       </ThreadContextMenu>
@@ -330,7 +330,7 @@ function Line({ item, shared }: { item: Item; shared: Shared }) {
           <ProviderIcon providerKind="agent" provider={providers.find((p) => p.id === thread.providerId) ?? { id: thread.providerId }} fallback="Bot" className="size-3.5 shrink-0" />
           <span className="truncate">{model ? modelName(model) : ""}</span>
         </span>
-        <span className="w-14 shrink-0 text-right text-xs tabular-nums text-foreground/80">{ago(touched(thread), shared.now)}</span>
+        <span className="w-14 shrink-0 text-right text-xs text-foreground/80">{ago(touched(thread), shared.now)}</span>
       </button>
       <Menu thread={thread} rename={() => setRenaming(true)} />
     </li>

@@ -162,7 +162,7 @@ export function StateMark({ state }: { state: State }) {
  * readers; a finished chat shows only how long ago that was. */
 export function Sign({ state, words, time, count }: { state: State; words: string; time?: string; count?: number }) {
   return (
-    <span title={words} className={cx("flex h-5 shrink-0 items-center gap-1 text-xs tabular-nums", TONE[state])}>
+    <span title={words} className={cx("flex h-5 shrink-0 items-center gap-1 text-xs", TONE[state])}>
       {state === "done" ? <span aria-hidden>{time}</span> : <StateMark state={state} />}
       {count && count > 1 ? <span aria-hidden className="font-medium">{count}</span> : null}
       <span className="sr-only">{words}</span>

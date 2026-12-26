@@ -5,7 +5,7 @@ The sidebar lists your projects instead of one long run of chats. Each project h
 - **Projects and groups.** Put projects into groups such as Work and Home and drag them into your order. Each has its own name, color and icon, and a group's color fills its whole plate.
 - **Signs instead of words.** A blinking dot means work in progress, a blue dot a new answer, a question mark that a chat waits for you, an exclamation mark an error.
 - **Start page.** Under the composer: what waits for you, running work, new answers, your projects and what is left of your model limits.
-- **Workspace board.** A column for each project, a card for each chat. Open one project to see its chats by stage. A chat opens beside the board, and there is a list view too.
+- **Board.** Opens from the start page. A column for each project, a card for each chat. Open one project to see its chats by stage. A chat opens beside the board, and there is a list view too.
 - **Tabs.** Up to eight open chats in the header. Ctrl+Tab switches between them.
 - **Agents page.** Who works for whom and on which model. Stop an agent, or archive those that finished long ago.
 - **Looks.** Eight ready looks, or your own color, strength and glass for the background and the sidebar. Each part can be turned off.
@@ -14,7 +14,7 @@ The sidebar lists your projects instead of one long run of chats. Each project h
 
 ## Where to change things
 
-- **Colors, background, sidebar, glass, font, language:** Workspace in the left bar, then the gear at the top right. The sliders button above the project list opens the same controls in a small window.
+- **Colors, background, sidebar, glass, font, language:** bb Settings, then Workspace UI. The sliders button above the project list opens the same controls in a small window.
 - **Name, color and icon of a project or group:** the palette next to its name.
 - **Models for agents:** the Agents page.
 
