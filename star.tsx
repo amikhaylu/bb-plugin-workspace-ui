@@ -1,73 +1,146 @@
-/** The plugin asks for a star once it has been of use, and can be told where to
- * write when something is wrong. */
-import { useCallback, useEffect, useState } from "react";
+/** The plugin asks for a star once it has been of use, and can be told what is
+ * good and what is missing. */
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { experimental_Icon as Icon, useBbNavigate, useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
 import { tr } from "./lang";
+import { NEWS } from "./news";
 import type { rpcContract } from "./server";
+import { Dipper, type Lamp } from "./sky";
 import { cx, focus } from "./ui";
 
 export const REPO = "https://github.com/amikhaylu/bb-plugin-workspace-ui";
 
-function useOpen() {
+export function useOpen() {
   const navigate = useBbNavigate();
   return useCallback((url: string) => { if (!navigate.openUrl(url)) window.open(url, "_blank", "noopener"); }, [navigate]);
 }
 
-const Star = ({ className }: { className?: string }) => (
+const Five = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
     <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z" />
   </svg>
 );
 
-/** Stands at the foot of the panel, over nothing one works with. */
-export function StarCard() {
+export const main = cx("ws-press flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 text-[13px] font-semibold", focus);
+export const plain = cx("ws-press flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-foreground/15 px-3.5 text-[13px] text-foreground hover:bg-foreground/5", focus);
+const gold = "bg-[#f5b301] text-[#2c2000] hover:bg-[#ffc52e]";
+export const dark = "bg-foreground text-background hover:opacity-85";
+
+/** A card of the corner: the sky, the words, the way out. */
+export function Card({ label, sky, close, children }: { label: string; sky: ReactNode; close: () => void; children: ReactNode }) {
+  return (
+    <section
+      aria-label={label}
+      onKeyDown={(e) => { if (e.key === "Escape" && !e.defaultPrevented) close(); }}
+      className="ws-corner relative overflow-hidden rounded-2xl"
+    >
+      {sky}
+      <button type="button" aria-label={tr("Закрыть")} title={tr("Закрыть")} onClick={close} className="ws-press absolute right-2 top-2 grid size-8 cursor-pointer place-items-center rounded-lg text-white/85 outline-none hover:bg-white/15 hover:text-white focus-visible:ring-2 focus-visible:ring-white">
+        <Icon name="X" className="size-4" />
+      </button>
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+export const Words = ({ title, children }: { title: string; children: ReactNode }) => (
+  <>
+    <h2 className="text-balance text-base font-semibold leading-snug text-foreground">{title}</h2>
+    <p className="mt-1 text-pretty text-[13px] leading-[1.45] text-foreground/80">{children}</p>
+  </>
+);
+
+type Answer = "given" | "later" | "never";
+/** What the card shows: the question, what was opened, or the way to say no. */
+type Stage = "ask" | "write" | "starred" | "written" | "later";
+
+export function useStar() {
   const rpc = useRpc<typeof rpcContract>();
-  const open = useOpen();
-  const [due, setDue] = useState(false);
+  const [{ due, last, given }, setState] = useState({ due: false, last: false, given: false });
+  const [stage, setStage] = useState<Stage>("ask");
   const load = useCallback(() => {
-    rpc.call("star_get", null).then((r) => setDue(r.due), () => undefined);
+    rpc.call("star_get", null).then(setState, () => undefined);
   }, [rpc]);
   useEffect(load, [load]);
   useRealtime("star", load);
-  if (!due) return null;
-  const answer = (what: "given" | "later" | "never") => {
-    setDue(false);
+  const answer = useCallback((what: Answer) => {
+    setState((now) => ({ ...now, due: false, given: now.given || what === "given" }));
     rpc.call("star_set", what).catch(() => undefined);
+  }, [rpc]);
+  return { shown: due || stage !== "ask", last, given, stage, setStage, answer };
+}
+type Star = ReturnType<typeof useStar>;
+
+/** Written here, sent there: the text opens on GitHub ready to be posted. */
+export function Review({ back, sent }: { back: () => void; sent: () => void }) {
+  const open = useOpen();
+  const id = useId();
+  const [text, setText] = useState("");
+  const said = text.trim();
+  const send = () => {
+    const first = said.split("\n")[0]!;
+    const ask = new URLSearchParams({ title: first.length > 70 ? `${first.slice(0, 69)}…` : first, body: `${said}\n\nWorkspace UI ${NEWS.version}` });
+    open(`${REPO}/issues/new?${ask}`);
+    sent();
   };
-  const small = cx("h-8 flex-1 cursor-pointer rounded-lg text-xs text-foreground/80 hover:bg-foreground/5 hover:text-foreground", focus);
   return (
-    <section aria-label={tr("Нравится интерфейс?")} className="ws-glass ws-solid ws-pop sticky bottom-0 z-10 mt-4 rounded-xl p-3.5 pb-2">
-      <div className="flex items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#f5b301] text-[#3d2c00]"><Star className="size-5" /></span>
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold leading-5 text-foreground">{tr("Нравится интерфейс?")}</h2>
-          <p className="mt-0.5 text-xs leading-[1.45] text-foreground/80">{tr("Звезда на GitHub поможет другим найти Workspace UI.")}</p>
-        </div>
+    <form onSubmit={(e) => { e.preventDefault(); if (said) send(); }}>
+      <label htmlFor={id} className="block text-base font-semibold leading-snug text-foreground">{tr("Что понравилось, чего не хватает?")}</label>
+      {/* A longer text does not fit into a link. */}
+      <textarea id={id} autoFocus rows={4} maxLength={900} value={text} onChange={(e) => setText(e.target.value)} className={cx("ws-field mt-2.5 block w-full resize-none rounded-lg p-2.5 text-[13px] leading-[1.45] text-foreground", focus)} />
+      <p className="mt-2 text-pretty text-xs leading-[1.45] text-foreground/80">{tr("Отзыв откроется на GitHub, отправите его там. Его увидят все.")}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="submit" disabled={!said} className={cx(main, dark, "flex-1 whitespace-nowrap disabled:cursor-default disabled:opacity-40")}>{tr("Открыть на GitHub")}</button>
+        <button type="button" onClick={back} className={plain}>{tr("Назад")}</button>
       </div>
-      <button type="button" onClick={() => { open(REPO); answer("given"); }} className={cx("ws-press mt-3 h-8 w-full cursor-pointer rounded-lg bg-foreground text-xs font-medium text-background hover:opacity-85", focus)}>{tr("Поставить звезду на GitHub")}</button>
-      <div className="mt-1 flex gap-1">
-        <button type="button" title={tr("Напомнить через неделю")} onClick={() => answer("later")} className={small}>{tr("Позже")}</button>
-        <button type="button" onClick={() => answer("never")} className={small}>{tr("Не показывать")}</button>
-      </div>
-    </section>
+    </form>
   );
 }
 
-/** The same for good, at the end of the settings. */
-export function About() {
+export const StarButton = ({ run, className }: { run: () => void; className?: string }) => (
+  <button type="button" onClick={run} className={cx(main, gold, "ws-light whitespace-nowrap", className)}><Five className="size-4" />{tr("Поставить звезду")}</button>
+);
+
+export function StarCard({ star, lamps }: { star: Star; lamps: readonly Lamp[] }) {
   const open = useOpen();
-  const link = cx("ws-press flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-foreground/15 px-3 text-xs text-foreground hover:bg-foreground/5", focus);
+  const { stage, setStage, answer, last } = star;
+  const lit = stage === "starred" || star.given;
+  // A closed card says when it is back, and goes by itself.
+  useEffect(() => {
+    if (stage !== "later") return;
+    const timer = setTimeout(() => setStage("ask"), 6000);
+    return () => clearTimeout(timer);
+  }, [stage, setStage]);
+  const close = () => {
+    if (stage === "starred" || stage === "written") return setStage("ask");
+    answer("later");
+    setStage(last ? "ask" : "later");
+  };
+  if (stage === "later")
+    return (
+      <section role="status" className="ws-corner flex items-center justify-between gap-3 rounded-2xl py-2 pl-4 pr-2 text-[13px] text-foreground">
+        {tr("Напомню через неделю")}
+        <button type="button" onClick={() => { answer("never"); setStage("ask"); }} className={cx("h-8 cursor-pointer rounded-lg px-2.5 text-foreground/80 hover:bg-foreground/5 hover:text-foreground", focus)}>{tr("Не напоминать")}</button>
+      </section>
+    );
   return (
-    <section aria-label="Workspace UI" className="ws-glass flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl p-4">
-      <div className="min-w-52 flex-1">
-        <h3 className="text-[15px] font-semibold leading-5 text-foreground">Workspace UI</h3>
-        <p className="mt-0.5 text-xs leading-[1.45] text-foreground/80">{tr("Бесплатный плагин с открытым кодом. Напишите, чего не хватает или что сломалось.")}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => open(REPO)} className={link}><Star className="size-3.5 text-[#d99a00]" />{tr("Поставить звезду")}</button>
-        <button type="button" onClick={() => open(`${REPO}/issues/new`)} className={link}><Icon name="MessageSquare" className="size-3.5" />{tr("Написать автору")}</button>
-        <button type="button" onClick={() => open(`${REPO}/releases`)} className={link}><Icon name="Info" className="size-3.5" />{tr("Что нового")}</button>
-      </div>
-    </section>
+    <Card label={tr("Звезда и отзыв")} sky={<Dipper lamps={lamps} lit={lit} className="h-32 w-full" />} close={close}>
+      {stage === "write" ? (
+        <Review back={() => setStage("ask")} sent={() => { answer("given"); setStage("written"); }} />
+      ) : stage === "starred" ? (
+        <Words title={tr("Осталось нажать Star")}>{tr("Страница GitHub уже открыта, кнопка справа вверху. Спасибо!")}</Words>
+      ) : stage === "written" ? (
+        <Words title={tr("Осталось отправить")}>{tr("Ваш текст уже на странице GitHub. Спасибо!")}</Words>
+      ) : (
+        <>
+          <Words title={tr("Не хватает одной звезды")}>{tr("Цветные звёзды это ваши проекты. Седьмую поставьте на GitHub, и Workspace UI найдут другие.")}</Words>
+          <div className="mt-3.5 flex flex-wrap gap-2">
+            <StarButton className="flex-1" run={() => { open(REPO); answer("given"); setStage("starred"); }} />
+            <button type="button" onClick={() => setStage("write")} className={cx(plain, "flex-1 whitespace-nowrap")}>{tr("Написать отзыв")}</button>
+          </div>
+        </>
+      )}
+    </Card>
   );
 }
+
+export const lampsOf = (list: readonly { name: string; color: string }[]): Lamp[] => list.map(({ name, color }) => ({ name, color }));

@@ -1,15 +1,21 @@
 import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-bb/plugin-sdk/testing";
 import { expect, test, vi } from "vitest";
+import { NEWS } from "../news";
 import { RULES } from "../router";
 import plugin from "../server";
 
 async function start() {
   const alive = new Set<string>();
+  const checks: string[] = [];
+  const installed: any[] = [];
   const spawned: any[] = [];
   const { bb, harness } = createFakePluginHost({
     pluginId: "workspace-ui",
     sdk: {
-      plugins: { list: async () => ({ plugins: [] }) },
+      plugins: {
+        list: async () => ({ plugins: installed }),
+        checkUpdates: async ({ pluginId }: any) => (checks.push(pluginId), []),
+      },
       providers: {
         list: async () => [{ id: "codex", displayName: "Codex" }, { id: "claude-code", displayName: "Claude Code" }, { id: "down", displayName: "Down" }],
         models: async ({ providerId }: any) => {
@@ -40,7 +46,7 @@ async function start() {
   await plugin(bb);
   await harness.behavior.callRpc("lang_set", "ru");
   const open = () => harness.behavior.callRpc("helper_open", null) as Promise<{ threadId: string }>;
-  return { harness, alive, spawned, open };
+  return { harness, alive, spawned, open, checks, installed };
 }
 
 test("the helper is one chat, and comes back after it is deleted", async () => {
@@ -246,5 +252,43 @@ test("a language that is not shipped is made by the smallest model, in hidden ch
   const book = (await (await harness.behavior.fetchHttp("GET", "/words?lang=nl")).json()) as any;
   expect(book.bb["Settings"]).toBe("nl Settings");
   expect(book.own["Results"]).toBe("nl Results");
+  await harness.lifecycle.dispose();
+});
+
+test("a new version is told of when bb finds it, and what it brought is told once", async () => {
+  vi.useFakeTimers({ now: 1_000 * 86_400_000, toFake: ["Date"] });
+  try {
+    const { harness, checks, installed } = await start();
+    const get = () => harness.behavior.callRpc("update_get", null) as Promise<{ version: string; to: string | null; news: boolean }>;
+    // Somebody new has nothing to compare with.
+    expect(await get()).toEqual({ version: NEWS.version, to: null, news: false });
+    installed.push({ id: "workspace-ui", version: "1.1.0", updateState: { outcome: "current", lastCheckAt: Date.now() } });
+    expect(await get()).toEqual({ version: "1.1.0", to: null, news: false });
+    expect(checks).toEqual([]);
+    installed[0].updateState = { outcome: "update-available", availableVersion: "f7636e29da40", availableLabel: "9.0.0", lastCheckAt: Date.now() - 86_400_000 };
+    expect((await get()).to).toBe("9.0.0");
+    await get();
+    expect(checks).toEqual(["workspace-ui"]);
+    // A copy from a folder has nowhere to take updates from.
+    installed[0].updateState = { outcome: "pinned" };
+    vi.setSystemTime(Date.now() + 5 * 86_400_000);
+    expect((await get()).to).toBeNull();
+    expect(checks).toHaveLength(1);
+    await harness.lifecycle.dispose();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("those who had an older version hear the news, and are asked for a star another day", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "workspace-ui", sdk: { plugins: { list: async () => ({ plugins: [] }) } } as any });
+  await bb.storage.kv.set("looks", { proj_a: { color: 1 } });
+  await plugin(bb);
+  const call = (name: string) => harness.behavior.callRpc(name, null) as Promise<any>;
+  expect((await call("update_get")).news).toBe(true);
+  expect((await call("star_get")).due).toBe(true);
+  await call("news_seen");
+  expect((await call("update_get")).news).toBe(false);
+  expect((await call("star_get")).due).toBe(false);
   await harness.lifecycle.dispose();
 });

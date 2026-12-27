@@ -15,5 +15,6 @@ export function keepProjectNames(doc: Document) {
   return () => observer.disconnect();
 }
 
-/** bb's own card with the open chat's agents, by its label in bb's language. */
-export const CHILDREN_CARD = 'section:is([aria-label="Child threads"], [aria-label="Дочерние чаты"])';
+/** bb's own card with the open chat's agents. Known by the button in it: its
+ * label is another one in every language. */
+export const CHILDREN_CARD = "section:has(#thread-prompt-banner-child-threads-toggle)";

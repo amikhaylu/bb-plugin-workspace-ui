@@ -72,13 +72,22 @@ board() { S="ws-board"
 gallery() { S="ws-gallery"
   agent-browser --session "$S" --init-script desktop-shell.js open "$BB/plugins/workspace-ui/results" >/dev/null 2>&1; ready '[aria-label="Проекты"]'
   agent-browser --session "$S" eval "$(cat gallery.js)"; agent-browser --session "$S" close >/dev/null 2>&1; }
+# The card in the corner, asked for in this window only: inside bb's sheet, at its corner.
+corner() { S="ws-corner"; R="**/api/v1/plugins/workspace-ui/rpc"
+  agent-browser --session "$S" --init-script desktop-shell.js open about:blank >/dev/null 2>&1
+  agent-browser --session "$S" network route "$R/star_get" --body '{"ok":true,"result":{"due":true,"last":false,"given":false}}' >/dev/null
+  agent-browser --session "$S" network route "$R/update_get" --body '{"ok":true,"result":{"version":"1.0.0","to":null,"news":false}}' >/dev/null
+  agent-browser --session "$S" open "$BB/" >/dev/null 2>&1; ready '.ws-corner'; sleep 1
+  agent-browser --session "$S" eval '(()=>{const c=document.querySelector(".ws-corner"),m=document.querySelector("main[data-sidebar=inset]");if(!c||!m.contains(c))return "FAIL no card in the corner";const a=c.getBoundingClientRect(),b=m.getBoundingClientRect(),out=[...c.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>a.right+1).length;return (Math.abs(b.right-a.right-16)<2&&Math.abs(b.bottom-a.bottom-16)<2&&!out?"ok ":"FAIL ")+"corner "+Math.round(a.width)+"x"+Math.round(a.height)+" sticking out "+out})()'
+  for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
+  agent-browser --session "$S" close >/dev/null 2>&1; }
 # LIVE_ONLY=width (or board, gallery, words, switching) runs a single check.
 if [ -n "$LIVE_ONLY" ]; then "$LIVE_ONLY" "${1:-$BB_THREAD_ID}"; exit; fi
 # Four even shares side by side, about a minute: more browsers starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
 OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
-  (width; gallery; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
+  (width; gallery; corner; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
   (switching; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
   (words; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 70 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 73 ]

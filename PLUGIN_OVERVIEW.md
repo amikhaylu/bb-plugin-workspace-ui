@@ -16,12 +16,14 @@ The sidebar lists your projects instead of one long run of chats. Each project h
 - **Looks.** Quiet, glass, or the same as bb. Eight ready colors, or your own for the background and the sidebar. Each part can be turned off.
 - **New chat in the open project.** The New chat button starts in the project you are in.
 - **Search** through chat titles and message text.
+- **Updates in sight.** When a new version is out, a card on the start page and a line in the sidebar say so. One click installs it, and a short list tells what is new.
 
 ## Where to change things
 
 - **Look of the window, colors, list, font, language:** bb Settings, then Workspace UI. The three dots next to Projects open the same controls in a small window.
 - **Name, color and icon of a project or group:** the three dots next to its name.
 - **Models for agents:** the Agents page.
+- **Feedback:** the last card of the plugin's settings.
 
 ## Optional
 

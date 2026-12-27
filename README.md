@@ -38,6 +38,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 🖼 **Results** | Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need, play or read them in place, start a new chat with a file, or find the chat it came from. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
+| ⬆️ **Updates in sight** | When a new version is out, a card on the start page and a line in the sidebar say so. One click installs it, and a short list tells what is new. |
 
 ## How it looks
 
@@ -51,7 +52,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 <td><img src="screenshots/workspace.jpg" alt="Board"><br><b>Board</b><br>A column for each project, a card for each chat.</td>
 </tr>
 <tr>
-<td><img src="screenshots/tabs.jpg" alt="Tabs"><br><b>Tabs</b><br>Text, tables and pictures share one column.</td>
+<td><img src="screenshots/language.jpg" alt="bb in Japanese"><br><b>Your language</b><br>Thirteen are ready, a model makes any other.</td>
 <td><img src="screenshots/looks.jpg" alt="Looks"><br><b>Looks</b><br>One click changes the whole window.</td>
 </tr>
 </table>
@@ -63,6 +64,7 @@ The projects and chats in the pictures are made up.
 - **Look of the window, colors, list, font, language:** bb Settings, then Workspace UI. Or the three dots next to Projects.
 - **Name, color and icon of a project or group:** the three dots next to its name.
 - **Models for agents:** the Agents page. Off by default. When on, the main chat hands out work by what you wrote beside each model, and the number at the right shows how many agents it really gave to each in 7 days.
+- **Feedback:** the last card of the plugin's settings, or [an issue here](https://github.com/amikhaylu/bb-plugin-workspace-ui/issues/new).
 
 ## Good to know
 

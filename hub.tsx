@@ -15,7 +15,7 @@ import { PlaceEditor } from "./place";
 import { RouterCard } from "./routercard";
 import { SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
 import { useStored } from "./store";
-import { About } from "./star";
+import { About } from "./about";
 import { LanguageCard } from "./tongue";
 import { HelperMark, Tile, cx, focus, useHelper } from "./ui";
 

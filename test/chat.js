@@ -34,6 +34,9 @@
   const off2 = (e, [l, r]) => { const [a, b] = edges(e); return Math.max(Math.abs(a - l), Math.abs(b - r)); };
   if (off2(list, field) > 1.5) bad.set("messages and the field have different edges", off2(list, field));
   for (const w of list.querySelectorAll("[data-wide-block]")) if (off2(w, edges(w.closest("[data-markdown-preview]"))) > 1.5) bad.set("a block runs past the text", off2(w, edges(w.closest("[data-markdown-preview]"))));
+  // One card of agents above the field: bb's own steps aside in any language.
+  const twin = document.querySelector("#thread-prompt-banner-child-threads-toggle");
+  if (document.querySelector(".ws-team") && twin && twin.offsetWidth) bad.set("bb's card of agents beside ours", 0);
   const seam = glass !== /radial/.test(a.backgroundImage) || a.backgroundImage !== b.backgroundImage || a.backgroundColor !== b.backgroundColor;
   return (bad.size || seam || !seen.length ? "FAIL" : "ok") + ` chat ${root.classList.contains("dark") ? "dark" : "light"} (${seen.length} texts) ${seam ? "seam under the composer; " : ""}` + [...bad].map(([k, v]) => `${k}: ${v.toFixed(2)}`).join("; ");
 })()

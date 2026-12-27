@@ -264,6 +264,30 @@ main[data-sidebar="inset"] .ws-pane [data-overflow-fade="above"].to-background {
 /* The start page grows for the dashboard; the composer keeps its own width. */
 main [data-testid="root-compose-compact-home"]:has(.ws-dash) { max-width: 1080px; }
 main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid="plugin-homepage-sections"]), main [data-testid="plugin-homepage-sections"]:has(.ws-dash) > :not(:has(.ws-dash)) { width: 100%; max-width: 784px; margin-inline: auto; }
+/* The card in the corner: always solid, with a night sky on top in both themes. */
+.ws-corner { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent), 0 24px 60px -18px rgb(0 0 0 / .45); transform-origin: bottom right; transition: opacity 260ms cubic-bezier(.16, 1, .3, 1), transform 260ms cubic-bezier(.16, 1, .3, 1); }
+.dark .ws-corner { background: color-mix(in oklab, white 9%, var(--background)); }
+/* bb's own short messages come up in the same corner: the card makes room. */
+body:has([data-sonner-toast]:not([data-removed="true"])) .ws-corner { transform: translateY(-112px); }
+@starting-style { .ws-corner { opacity: 0; transform: translateY(14px); } }
+.ws-sky { background: #141c33; }
+.ws-dust { fill: #aebbe0; opacity: .55; }
+.ws-line, .ws-link { fill: none; stroke: #7f8fbf; stroke-width: 1.2; }
+.ws-line { stroke-dasharray: 1; animation: ws-draw 900ms cubic-bezier(.65, 0, .35, 1) backwards; }
+.ws-link { stroke-dasharray: 3 5; }
+.ws-link-on { stroke: #ffd257; stroke-dasharray: none; }
+.ws-lamp { animation: ws-rise 420ms ease-out backwards; }
+.ws-last { fill: #f5b301; fill-opacity: 0; stroke: #ffd257; stroke-width: 1.4; stroke-linejoin: round; transition: fill-opacity 180ms ease-out; }
+.ws-last-on, .ws-corner:has(.ws-light:is(:hover, :focus-visible)) .ws-last, .ws-glass:has(.ws-light:is(:hover, :focus-visible)) .ws-last { fill-opacity: 1; }
+.ws-last-on { animation: ws-light 420ms cubic-bezier(.16, 1, .3, 1); }
+.ws-ray { stroke: #ffd257; stroke-width: 1.6; stroke-linecap: round; animation: ws-rise 500ms ease-out 160ms backwards; }
+.ws-tail { fill: none; stroke-width: 1.4; stroke-linecap: round; opacity: .8; }
+.ws-comet { animation: ws-fly 900ms cubic-bezier(.16, 1, .3, 1) backwards; }
+@keyframes ws-draw { from { stroke-dashoffset: 1; } }
+@keyframes ws-rise { from { opacity: 0; } }
+@keyframes ws-light { from { transform: scale(.4); } }
+@keyframes ws-fly { from { opacity: 0; transform: translate(-90px, 42px); } }
+@media (prefers-reduced-motion: reduce) { .ws-corner { transition: none; } .ws-line, .ws-lamp, .ws-last-on, .ws-ray, .ws-comet { animation: none; } }
 .ws-range { appearance: none; height: 18px; background: transparent; border-radius: 99px; }
 .ws-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--foreground) var(--at), color-mix(in oklab, var(--foreground) 20%, transparent) var(--at)); }
 .ws-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: var(--background); border: 2px solid var(--foreground); }

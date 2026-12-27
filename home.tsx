@@ -2,6 +2,7 @@
  * projects, and how much of the models' limits is left. */
 import { useEffect, useState } from "react";
 import { experimental_Icon as Icon, useBbNavigate, useRpc, type PluginHomepageSectionProps } from "@get-bb/plugin-sdk/app";
+import { useCalmPage } from "./corner";
 import { useLang } from "./follow";
 import { LANES, laneName, useItems, type Item, type Lane } from "./items";
 import { locale, plural, tr } from "./lang";
@@ -19,6 +20,7 @@ const quiet = "cursor-pointer rounded-lg text-xs text-foreground hover:bg-foregr
 export function Home({ projectId }: PluginHomepageSectionProps) {
   const lang = useLang();
   const { items, list, now, status } = useItems();
+  useCalmPage();
   if (status !== "ready") return null;
   if (items.length === 0)
     return <p className="px-1 text-sm text-foreground/80">{tr("Опишите задачу своими словами и отправьте. Чат появится слева, а здесь будет видно, что с ним происходит.")}</p>;

@@ -33,7 +33,8 @@ import { followLanguage, given, speakLanguage, useLang } from "./follow";
 import { HELPER_TITLE } from "./helper";
 import { colorOf, LookEditor } from "./look";
 import { readScene, SCENE, SceneEditor, useSceneVars, type Scene } from "./scene";
-import { StarCard } from "./star";
+import { Corner } from "./corner";
+import { lampsOf } from "./star";
 import { LanguageHint } from "./tongue";
 import { useOnest } from "./fonts";
 import { useChatLook } from "./chatlook";
@@ -1335,7 +1336,7 @@ function Workspaces(props: PluginThreadListProps) {
           }}
         </ProjectBoard>
       )}
-      {help || tuning || found ? null : <StarCard />}
+      <Corner lamps={lampsOf(workspaces)} />
     </div>
   );
 }

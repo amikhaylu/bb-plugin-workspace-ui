@@ -1,6 +1,6 @@
 {
   "name": "bb-plugin-workspace-ui",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "type": "module",
   "keywords": [
     "bb-plugin",
@@ -10,7 +10,9 @@
     "agents",
     "dashboard",
     "themes",
-    "russian"
+    "russian",
+    "language",
+    "translation"
   ],
   "engines": {
     "bb": ">=0.52",
@@ -76,8 +78,8 @@
     "screenshots": [
       "./screenshots/team.jpg",
       "./screenshots/results.jpg",
-      "./screenshots/agent.jpg",
       "./screenshots/start.jpg",
+      "./screenshots/language.jpg",
       "./screenshots/workspace.jpg",
       "./screenshots/looks.jpg"
     ]

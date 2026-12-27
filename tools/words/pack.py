@@ -25,8 +25,9 @@ for one,many in json.load(open(f'{here}/steps.json'))['counted']:
     rows.append({'s':one})
 keys=list(dict.fromkeys(r['s'] for r in rows if seen(r['s'])))
 for l in langs:
+    mine=load('own',l) # the plugin's own words are not bb's
     for k in json.load(open(f'{here}/fix/{l}.json')) if os.path.exists(f'{here}/fix/{l}.json') else []:
-        if k not in keys: keys.append(k)
+        if k not in keys and k not in mine: keys.append(k)
 json.dump(keys,open(f'{root}/english.json','w'),ensure_ascii=False,indent=0)
 for l in langs:
     d=all_[l]; out=[]

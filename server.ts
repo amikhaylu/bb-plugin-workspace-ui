@@ -1,4 +1,5 @@
 import { createResults } from "./made";
+import { NEWS } from "./news";
 import { cliCommand, defineCli, defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import onest from "./onest.json";
@@ -117,8 +118,12 @@ export const rpcContract = defineRpcContract({
     ),
   },
   /** Whether it is time to ask for a star, and what the user answered. */
-  star_get: { input: z.null(), output: z.object({ due: z.boolean() }) },
+  star_get: { input: z.null(), output: z.object({ due: z.boolean(), last: z.boolean(), given: z.boolean() }) },
   star_set: { input: z.enum(["given", "later", "never"]), output: z.null() },
+  /** The version at work, a newer one if bb found it, and whether the user has
+   * yet to hear what this one brought. */
+  update_get: { input: z.null(), output: z.object({ version: z.string(), to: z.string().nullable(), news: z.boolean() }) },
+  news_seen: { input: z.null(), output: z.null() },
   /** Files the user marked, by the ids `results` gives them. */
   stars_get: { input: z.null(), output: z.array(z.string()) },
   stars_set: { input: z.object({ id: z.string().regex(/^[0-9a-f]{24}$/), on: z.boolean() }), output: z.array(z.string()) },
@@ -249,14 +254,29 @@ export default async function plugin(bb: BbPluginApi) {
   };
   // Asked for a star after three days of use, or now by those who had the
   // plugin before it learned to ask.
-  const star = async () => {
-    const parsed = z.object({ at: z.number().nullable(), asked: z.number() }).safeParse(await bb.storage.kv.get("star"));
+  const veteran = Object.keys(await read()).length > 0;
+  const star = async (): Promise<{ at: number | null; asked: number; given?: boolean | undefined }> => {
+    const parsed = z.object({ at: z.number().nullable(), asked: z.number(), given: z.boolean().optional() }).safeParse(await bb.storage.kv.get("star"));
     if (parsed.success) return parsed.data;
-    const first = { at: Date.now() + (Object.keys(await read()).length > 0 ? 0 : 3 * DAY), asked: 0 };
+    const first = { at: Date.now() + (veteran ? 0 : 3 * DAY), asked: 0 };
     await bb.storage.kv.set("star", first);
     return first;
   };
   await star();
+  // News are for those who had an older version, not for a new user.
+  if (typeof (await bb.storage.kv.get("news")) !== "string") await bb.storage.kv.set("news", veteran ? "" : NEWS.version);
+  let looked = 0;
+  const newer = async () => {
+    const me = (await bb.sdk.plugins.list()).plugins.find((p) => p.id === bb.pluginId);
+    const state = me?.updateState;
+    // bb looks for updates now and then; the plugin asks for its own twice a day.
+    if (state && state.outcome !== "pinned" && Date.now() - Math.max(looked, state.lastCheckAt ?? 0) > DAY / 2) {
+      looked = Date.now();
+      bb.sdk.plugins.checkUpdates({ pluginId: bb.pluginId }).then(() => bb.realtime.publish("update", null), () => undefined);
+    }
+    // From Git the version is a commit, and its number is the label.
+    return { version: me?.version ?? NEWS.version, to: state?.outcome === "update-available" ? (state.availableLabel ?? state.availableVersion ?? null) : null };
+  };
   const results = createResults(bb);
   const stars = async () => {
     const parsed = z.array(z.string()).safeParse(await bb.storage.kv.get("stars"));
@@ -265,13 +285,23 @@ export default async function plugin(bb: BbPluginApi) {
   bb.rpc.register(rpcContract, {
     results: ({ threadIds }) => results.find(threadIds),
     star_get: async () => {
-      const at = (await star()).at;
-      return { due: at !== null && Date.now() >= at };
+      const { at, asked, given } = await star();
+      return { due: at !== null && Date.now() >= at, last: asked >= 2, given: given ?? false };
     },
     star_set: async (what) => {
-      const { asked } = await star();
+      const { asked, given } = await star();
       // Put off three times is an answer too.
-      await bb.storage.kv.set("star", { at: what === "later" && asked < 2 ? Date.now() + 7 * DAY : null, asked: asked + 1 });
+      await bb.storage.kv.set("star", { at: what === "later" && asked < 2 ? Date.now() + 7 * DAY : null, asked: asked + 1, given: given || what === "given" });
+      bb.realtime.publish("star", null);
+      return null;
+    },
+    update_get: async () => ({ ...(await newer()), news: (await bb.storage.kv.get("news")) !== NEWS.version }),
+    news_seen: async () => {
+      await bb.storage.kv.set("news", NEWS.version);
+      // One card a day is enough.
+      const { at, ...rest } = await star();
+      if (at !== null) await bb.storage.kv.set("star", { ...rest, at: Math.max(at, Date.now() + DAY) });
+      bb.realtime.publish("update", null);
       bb.realtime.publish("star", null);
       return null;
     },

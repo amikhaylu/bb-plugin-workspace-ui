@@ -6,6 +6,7 @@ import { button } from "./agent";
 import { RoleIcon } from "./crew";
 import { useCrew, type Crew } from "./crewdata";
 import { ending, KINDS, type Kind } from "./finds";
+import { useCalmPage } from "./corner";
 import { useLang } from "./follow";
 import { locale, tr } from "./lang";
 import { ago, buildTree, descendants, isWorking, touched, type Thread } from "./model";
@@ -602,6 +603,7 @@ export function FreshResults() {
 /** Everything all chats have made. */
 export function ResultsPage() {
   const lang = useLang();
+  useCalmPage();
   const { threads, projects, status } = useAllThreads();
   const { looks } = useLooks();
   const [project, setProject] = useState<string | null>(null);
