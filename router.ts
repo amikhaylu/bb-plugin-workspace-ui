@@ -1,6 +1,6 @@
 /** Which models a main chat may start agents on, and what each is for. The
  * chat makes the choice; this gives it the menu and the rules. */
-import { getLang, locale, type Lang } from "./lang";
+import { base, getLang, locale } from "./lang";
 import { modelName } from "./modelname";
 
 export interface Choice {
@@ -92,7 +92,7 @@ When you decide on your own to start an agent (bb thread spawn), choose the mode
 9. In --title name the role first, then the task, for example "Tester: sign-in by email". Roles: Architect, Researcher, Designer, Frontend developer, Backend developer, Developer, Tester, Reviewer, Analyst, Writer, Video maker, Marketer, Operations. The user tells agents apart by their roles.
 10. After starting agents, tell the user one sentence about each: which model it runs on and which kind of work from the list it fits.
 A direct request from the user and the project's rules outrank this list. This rule alone is no reason to start agents.`;
-export const RULES: Record<Lang, string> = { ru: RULES_RU, en: RULES_EN };
+export const RULES: Record<"ru" | "en", string> = { ru: RULES_RU, en: RULES_EN };
 
 const SAY = {
   ru: {
@@ -108,12 +108,12 @@ const SAY = {
 };
 
 const when = (iso: string | null) =>
-  iso ? `${SAY[getLang()].resets}${new Date(iso).toLocaleString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` : "";
+  iso ? `${SAY[base()].resets}${new Date(iso).toLocaleString(locale(), { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}` : "";
 
 /** What `bb workspace-ui models` prints. The short rule goes with it: a chat
  * reads this at the moment it chooses, however long ago it read the rest. */
 export function menu(settings: RouterSettings, catalog: readonly CatalogProvider[]): string {
-  const say = SAY[getLang()];
+  const say = SAY[base()];
   if (!settings.on) return say.off;
   const parts = catalog.flatMap((p) => {
     const rows = p.models.flatMap((m) => {

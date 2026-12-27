@@ -3,7 +3,6 @@ import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import { cleanup, fireEvent, waitFor } from "@testing-library/react";
 import { setPick } from "../follow";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { stepWords, translateSteps } from "../steps";
 import { besideTab } from "../tabs";
 import type { Thread } from "../model";
 
@@ -30,32 +29,6 @@ beforeEach(() => {
   localStorage.setItem("bb-plugin-workspace-ui:help", "false");
 });
 afterEach(cleanup);
-
-test("steps are named in Russian, and an unknown wording stays whole", () => {
-  expect(stepWords("Ran 2 commands, viewed 8 images")).toBe("Выполнил 2 команды, посмотрел 8 картинок");
-  expect(stepWords("Ran 11 commands, explored 4 files, 1 list, viewed 21 images")).toBe("Выполнил 11 команд, изучил 4 файла, 1 список, посмотрел 21 картинку");
-  expect(stepWords("Researched 2 search queries, 1 web page")).toBe("Нашёл в интернете: 2 запроса, 1 страницу");
-  expect(stepWords("2m 1s")).toBe("2 мин 1 с");
-  expect(stepWords("4 errors")).toBe("4 ошибки");
-  expect([stepWords("1 thread updated"), stepWords("2 threads updated")]).toEqual(["Новости от агентов: 1", "Новости от агентов: 2"]);
-  for (const text of ["Ran 2 commands, juggled 3 balls", "cat file", "toString", "constructor", "3 parrots", ""]) expect(stepWords(text)).toBeNull();
-});
-
-test("only bb's own words in a chip change, also later ones, and all come back", async () => {
-  const host = document.createElement("div");
-  host.innerHTML = `<div data-timeline-row-id="1"><div class="group/timeline-row"><button><span class="v">Ran 1 command</span><a>finished</a><span class="mono"><code>error</code></span></button></div><p>finished</p></div><div data-timeline-items><div role="button"><div class="relative my-1 pl-3"><p class="r"><a class="prompt-mention-pill">Bob</a> completed:<br>completed:</p></div></div></div>`;
-  document.body.append(host);
-  const stop = translateSteps(document);
-  const verb = host.querySelector(".v")!;
-  expect(verb.textContent).toBe("Выполнил 1 команду");
-  expect([host.querySelector("a"), host.querySelector("code"), host.querySelector("p")].map((e) => e!.textContent)).toEqual(["finished", "error", "finished"]);
-  expect(host.querySelector(".r")!.textContent).toBe("Bob закончил:completed:");
-  verb.firstChild!.nodeValue = "Ran 2 commands";
-  await waitFor(() => expect(verb.textContent).toBe("Выполнил 2 команды"));
-  stop();
-  expect(verb.textContent).toBe("Ran 2 commands");
-  host.remove();
-});
 
 test("the keyboard walks the tabs round, from any page", () => {
   const ids = ["a", "b", "c"];

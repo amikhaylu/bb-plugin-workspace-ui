@@ -100,7 +100,8 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
   const find = async (threadIds: readonly string[]): Promise<Found[]> => {
     const ids = [...new Set(threadIds)];
     if (ids.length === 0) return [];
-    const threads = await bb.sdk.threads.list({ threadIds: ids, limit: ids.length });
+    // A chat put away in the archive has not lost its files.
+    const threads = (await Promise.all([false, true].map((archived) => bb.sdk.threads.list({ threadIds: ids, archived, limit: ids.length })))).flat();
     const queue = lane(6);
     const said = await Promise.all(
       threads.map((t) =>

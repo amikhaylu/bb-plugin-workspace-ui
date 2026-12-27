@@ -6,13 +6,15 @@ import { EMPTY } from "./board";
 import { COLORS } from "./colors";
 import { keyOf, menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings } from "./router";
 import { places, reveal } from "./reveal";
-import { getLang, setLang, tr } from "./lang";
+import { base, getLang, setLang, tr } from "./lang";
+import { createWords, LANG, type Worker } from "./words";
 import { FIRST_MESSAGE, HELPER_TITLE, INSTRUCTIONS } from "./helper";
+import { modelName } from "./modelname";
 import { isRole, ROLE_IDS, type RoleId } from "./roles";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
 
 /** What the windows speak; prompts and command output follow it. */
-const langSchema = z.enum(["ru", "en"]);
+const langSchema = z.string().regex(LANG);
 const lookSchema = z.object({
   color: z.number().int().min(0).max(31).optional(),
   emoji: z.string().max(16).optional(),
@@ -80,6 +82,22 @@ export const rpcContract = defineRpcContract({
     output: z.object({ latin: z.string(), cyrillic: z.string() }),
   },
   lang_set: { input: langSchema, output: langSchema },
+  /** Languages there is a dictionary for, and how far a new one has come. */
+  words_state: {
+    input: z.object({ lang: langSchema.nullable() }),
+    output: z.object({
+      ready: z.array(z.string()),
+      made: z.array(z.string()),
+      /** Phrases still without a translation in this language. */
+      left: z.number(),
+      making: z.object({ lang: z.string(), done: z.number(), total: z.number(), failed: z.string().nullable() }).nullable(),
+      worker: z.string().nullable(),
+      /** Other plugins that translate bb too. */
+      others: z.array(z.object({ id: z.string(), name: z.string() })),
+    }),
+  },
+  words_make: { input: z.object({ lang: langSchema }), output: z.null() },
+  words_stop: { input: z.null(), output: z.null() },
   helper_get: { input: z.null(), output: z.object({ threadId: z.string().nullable() }) },
   helper_open: { input: z.null(), output: z.object({ threadId: z.string() }) },
   /** The files these chats have made. */
@@ -98,11 +116,19 @@ export const rpcContract = defineRpcContract({
       }),
     ),
   },
+  /** Whether it is time to ask for a star, and what the user answered. */
+  star_get: { input: z.null(), output: z.object({ due: z.boolean() }) },
+  star_set: { input: z.enum(["given", "later", "never"]), output: z.null() },
+  /** Files the user marked, by the ids `results` gives them. */
+  stars_get: { input: z.null(), output: z.array(z.string()) },
+  stars_set: { input: z.object({ id: z.string().regex(/^[0-9a-f]{24}$/), on: z.boolean() }), output: z.array(z.string()) },
   file_reveal: {
     input: z.object({ path: z.string().min(1).max(4096), threadId: z.string().max(200).nullable(), attachedTo: z.string().max(200).nullable() }),
     output: z.object({ ok: z.boolean() }),
   },
 });
+
+const DAY = 86_400_000;
 
 export default async function plugin(bb: BbPluginApi) {
   const read = async (): Promise<Looks> => {
@@ -128,15 +154,29 @@ export default async function plugin(bb: BbPluginApi) {
       // The project's remembered agent may be a weak local model.
       providerId: "claude-code",
       title: tr(HELPER_TITLE),
-      prompt: FIRST_MESSAGE[getLang()],
+      prompt: FIRST_MESSAGE[base()],
       pluginMetadata: { role: "helper" },
     });
     await bb.storage.kv.set("helper", thread.id);
     bb.realtime.publish("helper", null);
     return { threadId: thread.id };
   };
+  /** Translating labels is simple work: the smallest model at hand does it. */
+  const translator = async (): Promise<Worker | null> => {
+    const all = (await catalog()).flatMap((p) => p.models.map((m) => ({ p, m })));
+    const found = [/haiku/i, /luna|mini|nano|flash|lite/i, /sonnet|terra/i, /./].map((size) => all.find(({ p, m }) => /^(claude-code|codex)$/.test(p.id) && size.test(m.id))).find(Boolean) ?? all[0];
+    return found ? { providerId: found.p.id, model: found.m.id, name: modelName(found.m.id) } : null;
+  };
+  const words = createWords(bb, translator);
+  bb.http.route("POST", "/missed", async (context) => {
+    const seen = z.array(z.string().min(2).max(400)).max(300).safeParse(await context.req.json().catch(() => null));
+    if (seen.success) await words.missed(seen.data);
+    return new Response(null, { status: seen.success ? 204 : 400 });
+  });
+  const TRANSLATORS = /russian|i18n|japanese|korean|chinese|locali[sz]|translat(e|ion)-ui/i;
+  const speak = async (lang: string) => setLang(lang, lang === "ru" || lang === "en" ? {} : (await words.book(lang)).own);
   const spoken = langSchema.safeParse(await bb.storage.kv.get("lang"));
-  setLang(spoken.success ? spoken.data : "en");
+  await speak(spoken.success ? spoken.data : "en");
   const stored = routerSchema.safeParse(await bb.storage.kv.get("router"));
   let router: RouterSettings = stored.success ? stored.data : NOTHING_CHANGED;
   /** Models and limits as they are now. A provider that does not answer is
@@ -207,9 +247,46 @@ export default async function plugin(bb: BbPluginApi) {
       todos: items.length > 0 ? { done: items.filter((i) => i.status === "completed").length, total: items.length, now: items.find((i) => i.status === "in_progress")?.text ?? null } : null,
     };
   };
+  // Asked for a star after three days of use, or now by those who had the
+  // plugin before it learned to ask.
+  const star = async () => {
+    const parsed = z.object({ at: z.number().nullable(), asked: z.number() }).safeParse(await bb.storage.kv.get("star"));
+    if (parsed.success) return parsed.data;
+    const first = { at: Date.now() + (Object.keys(await read()).length > 0 ? 0 : 3 * DAY), asked: 0 };
+    await bb.storage.kv.set("star", first);
+    return first;
+  };
+  await star();
   const results = createResults(bb);
+  const stars = async () => {
+    const parsed = z.array(z.string()).safeParse(await bb.storage.kv.get("stars"));
+    return parsed.success ? parsed.data : [];
+  };
   bb.rpc.register(rpcContract, {
     results: ({ threadIds }) => results.find(threadIds),
+    star_get: async () => {
+      const at = (await star()).at;
+      return { due: at !== null && Date.now() >= at };
+    },
+    star_set: async (what) => {
+      const { asked } = await star();
+      // Put off three times is an answer too.
+      await bb.storage.kv.set("star", { at: what === "later" && asked < 2 ? Date.now() + 7 * DAY : null, asked: asked + 1 });
+      bb.realtime.publish("star", null);
+      return null;
+    },
+    stars_get: () => stars(),
+    stars_set: ({ id, on }) => {
+      const next = queue.then(async () => {
+        const rest = (await stars()).filter((one) => one !== id);
+        const all = on ? [...rest, id].slice(-2000) : rest;
+        await bb.storage.kv.set("stars", all);
+        bb.realtime.publish("stars", null);
+        return all;
+      });
+      queue = next.catch(() => undefined);
+      return next;
+    },
     roles_get: () => roles(),
     roles_set: ({ threadId, role }) => {
       const next = queue.then(async () => {
@@ -287,7 +364,7 @@ export default async function plugin(bb: BbPluginApi) {
     },
     lang_set: async (lang) => {
       if (lang !== getLang()) {
-        setLang(lang);
+        await speak(lang);
         await bb.storage.kv.set("lang", lang);
       }
       return lang;
@@ -297,6 +374,18 @@ export default async function plugin(bb: BbPluginApi) {
       const thread = ask.threadId ? await bb.sdk.threads.get({ threadId: ask.threadId, include: ["environment"] } as never).catch(() => null) : null;
       const workspace = (thread as { environment?: { path?: string | null } | null } | null)?.environment?.path ?? null;
       return { ok: await reveal(places(ask, bb.server.experimental_dataDir, workspace)) };
+    },
+    words_state: async ({ lang }) => ({
+      ...(await words.state(lang)),
+      others: (await bb.sdk.plugins.list().catch(() => ({ plugins: [] }))).plugins.filter((p) => p.enabled && p.id !== "workspace-ui" && TRANSLATORS.test(p.id)).map((p) => ({ id: p.id, name: p.name ?? p.id })),
+    }),
+    words_make: async ({ lang }) => {
+      await words.make(lang);
+      return null;
+    },
+    words_stop: () => {
+      words.stop();
+      return null;
     },
     helper_get: async () => ({ threadId: await helper() }),
     helper_open: () => {
@@ -309,7 +398,7 @@ export default async function plugin(bb: BbPluginApi) {
   // Metadata only adds these words to the chat, never a tool or a permission.
   // The model rules go to main chats only: agents do the work, not hire.
   bb.agents.configure(({ pluginMetadata, thread, origin }) => {
-    const instructions = pluginMetadata.role === "helper" ? INSTRUCTIONS[getLang()] : router.on && !thread.parentThreadId && origin.kind !== "fork" ? RULES[getLang()] : null;
+    const instructions = pluginMetadata.role === "helper" ? INSTRUCTIONS[base()] : router.on && !thread.parentThreadId && origin.kind !== "fork" ? RULES[base()] : null;
     return { tools: [], skills: [], ...(instructions ? { instructions } : {}) };
   });
 }

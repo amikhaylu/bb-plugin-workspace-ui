@@ -138,7 +138,23 @@ test("English is English everywhere on the page", async () => {
     const ui = await page(path);
     await ui.findByRole("region", { name: path ? "Your own color" : "Job" });
     const text = [ui.container.textContent, ...[...ui.container.querySelectorAll("[aria-label], [title], [placeholder]")].flatMap((e) => ["aria-label", "title", "placeholder"].map((a) => e.getAttribute(a)))].join(" ");
-    expect(text.replace("Русский", "")).not.toMatch(/[А-Яа-яЁё]/);
+    expect(text.replace(/Русский|Українська/g, "")).not.toMatch(/[А-Яа-яЁё]/);
     cleanup();
   }
+});
+
+test("a star is asked for once it is due, and the answer is kept", async () => {
+  const { StarCard } = await import("../star");
+  const said: string[] = [];
+  const opened: string[] = [];
+  const app = { component: StarCard } as any;
+  const show = (due: boolean) => renderSlot(app, {} as any, { rpc: { star_get: () => ({ due }), star_set: (what: string) => (said.push(what), null) } as any, navigate: { openUrl: (url: string) => (opened.push(url), true) } } as any);
+  const early = show(false);
+  await new Promise((r) => setTimeout(r, 20));
+  expect(early.queryByRole("button")).toBeNull();
+  early.unmount();
+  const ui = show(true);
+  fireEvent.click(await ui.findByRole("button", { name: "Позже" }));
+  await waitFor(() => expect(said).toEqual(["later"]));
+  expect(ui.queryByRole("button")).toBeNull();
 });

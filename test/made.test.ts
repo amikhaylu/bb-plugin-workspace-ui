@@ -55,7 +55,7 @@ async function start(small: any = async () => null) {
     pluginId: "workspace-ui",
     sdk: {
       threads: {
-        list: async ({ threadIds }: any) => threadIds.map((id: string) => ({ id, createdAt: Date.now() - 3_600_000, environmentPath: join(root, "work") })),
+        list: async ({ threadIds, archived }: any) => (archived ? [] : threadIds).map((id: string) => ({ id, createdAt: Date.now() - 3_600_000, environmentPath: join(root, "work") })),
         events: {
           list: async (ask: any) => {
             asked.push(ask);

@@ -132,12 +132,14 @@ interface CardProps {
   now: number;
   open: boolean;
   toggle: () => void;
+  /** Whose agent it is, where agents of several chats stand together. */
+  from?: string;
 }
 
 const card = "rounded-xl bg-foreground/[0.035] dark:bg-foreground/[0.06]";
 
 /** An agent at work, waiting or in trouble: the whole of it at a glance. */
-function LiveCard({ thread, crew, now, open, toggle, pulse }: CardProps & { pulse?: Pulse }) {
+function LiveCard({ thread, crew, now, open, toggle, from, pulse }: CardProps & { pulse?: Pulse }) {
   const role = crew.who(thread) ?? "worker";
   const model = useModel(thread);
   const state = stateOf(thread);
@@ -158,6 +160,7 @@ function LiveCard({ thread, crew, now, open, toggle, pulse }: CardProps & { puls
             </span>
           </span>
           <span className="mt-0.5 line-clamp-2 text-[13.5px] leading-5 text-foreground">{taskOf(thread.displayTitle, role)}</span>
+          {from ? <span className="block truncate text-xs leading-[18px] text-foreground/75">{from}</span> : null}
           {said ? <span className="mt-1 line-clamp-2 text-[13px] leading-[19px] text-foreground/75">{said}</span> : null}
           {deed || pulse?.todos ? (
             <span className="mt-2 flex items-center gap-3 text-xs text-foreground/75">
@@ -173,7 +176,7 @@ function LiveCard({ thread, crew, now, open, toggle, pulse }: CardProps & { puls
 }
 
 /** A finished one takes a line: who, on what, how long ago. */
-function DoneRow({ thread, crew, now, open, toggle }: CardProps) {
+function DoneRow({ thread, crew, now, open, toggle, from }: CardProps) {
   const role = crew.who(thread) ?? "worker";
   const own = stateOf(thread);
   const model = useModel(thread);
@@ -189,7 +192,8 @@ function DoneRow({ thread, crew, now, open, toggle }: CardProps) {
           </span>
           <span className="min-w-0 truncate text-[13px] leading-[18px] text-foreground/80">{taskOf(thread.displayTitle, role)}</span>
         </span>
-        {by ? <span title={model ?? undefined} className="hidden max-w-32 shrink-0 truncate text-xs text-foreground/75 @min-[560px]:block">{by}</span> : null}
+        {from ? <span title={from} className="hidden w-44 shrink-0 truncate text-xs text-foreground/75 @min-[720px]:block">{from}</span> : null}
+        {by ? <span title={model ?? undefined} className={cx("hidden shrink-0 truncate text-xs text-foreground/75 @min-[560px]:block", from ? "w-24" : "max-w-32")}>{by}</span> : null}
         <Sign state={own === "fresh" ? "done" : own} words={tr(AGENT_WORD[own])} time={ago(touched(thread), now)} />
       </button>
       {open ? <AgentDetails thread={thread} role={role} task={crew.task(thread)} setRole={(next) => crew.setRole(thread, next)} /> : null}
@@ -206,7 +210,7 @@ const CARDS = 12;
 const more = "mt-1 h-9 w-full cursor-pointer rounded-xl px-2 text-left text-[13px] text-foreground/80 hover:bg-foreground/5";
 
 /** `folded` keeps the finished ones behind a button: a page of many teams. */
-export function CrewBoard({ agents, now, folded = false }: { agents: readonly Thread[]; now: number; folded?: boolean }) {
+export function CrewBoard({ agents, now, folded = false, from }: { agents: readonly Thread[]; now: number; folded?: boolean; from?: (thread: Thread) => string | undefined }) {
   const crew = useCrew(agents);
   const [picked, pick] = useState<RoleId | null>(null);
   const [query, setQuery] = useState("");
@@ -230,7 +234,7 @@ export function CrewBoard({ agents, now, folded = false }: { agents: readonly Th
   const narrowed = role !== null || query.trim() !== "";
   const visible = narrowed && most < FIRST ? FIRST : most;
   const rest = done.length - visible;
-  const props = (thread: Thread) => ({ thread, crew, now, open: open === thread.id, toggle: () => setOpen(open === thread.id ? null : thread.id) });
+  const props = (thread: Thread) => ({ thread, crew, now, from: from?.(thread), open: open === thread.id, toggle: () => setOpen(open === thread.id ? null : thread.id) });
   return (
     <div className="@container space-y-4">
       <div>

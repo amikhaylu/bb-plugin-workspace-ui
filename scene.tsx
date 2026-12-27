@@ -2,10 +2,9 @@
  * own colour and strength. Kept per device, like bb's own theme. */
 import { tr } from "./lang";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { NATIVE } from "./lang";
-import { setPick, usePick, type Pick } from "./follow";
 import { Swatches } from "./look";
 import { MATERIALS, type Material } from "./material";
+import { LanguagePick } from "./tongue";
 import { cx, focus } from "./ui";
 
 export interface Side {
@@ -179,16 +178,5 @@ export function SceneEditor(props: {
       <button type="button" onClick={props.more} className={cx("ws-press mt-3 h-8 w-full cursor-pointer rounded-lg border border-foreground/15 text-xs text-foreground hover:bg-foreground/5", focus)}>{tr("Все настройки")}</button>
       <button type="button" onClick={props.close} className={cx("ws-press mt-2 h-8 w-full cursor-pointer rounded-lg bg-foreground text-xs font-medium text-background hover:opacity-85", focus)}>{tr("Готово")}</button>
     </section>
-  );
-}
-
-export function LanguagePick() {
-  const pick = usePick();
-  return (
-    <select aria-label={tr("Язык")} value={pick} onChange={(e) => setPick(e.target.value as Pick)} className={cx("h-8 cursor-pointer rounded-lg border border-foreground/15 bg-background px-2 text-xs text-foreground", focus)}>
-      <option value="auto">{tr("Как в bb")}</option>
-      <option value="ru">{NATIVE.ru}</option>
-      <option value="en">English</option>
-    </select>
   );
 }

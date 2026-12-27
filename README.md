@@ -20,7 +20,7 @@ A plugin for [bb](https://getbb.app). The sidebar lists your projects instead of
 bb plugin install git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git
 ```
 
-Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the language of bb.
+Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 
 ## What you get
 
@@ -30,11 +30,12 @@ Needs bb 0.52 or newer. The plugin speaks English and Russian and follows the la
 | 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
-| 🏠 **Start page** | What waits for you, running work, new answers and what is left of your model limits. |
+| 🏠 **Start page** | What waits for you, running work, new answers, the latest results and what is left of your model limits. |
 | 👥 **Team of the chat** | Above the message field: which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A chat you are not in only counts its agents in the sidebar: 3 at work. |
 | 🧭 **The whole team beside it** | Next to the chat: how many of whom, who is busy, the steps and the last answer of each. Search and filter by role, made for a hundred agents too. |
-| 🤖 **Agents page** | The teams of all chats on one page. Correct an agent's role or model, stop it, or archive finished ones. |
-| 🖼 **Results** | Pictures, videos, pages and documents your chats and agents made, in one gallery. Read or play them in place, find the chat they came from, or show them in the folder. |
+| 🤖 **Agents page** | The teams of all chats on one page, chat by chat or all together. Correct an agent's role or model, stop it, or archive finished ones. |
+| 🌍 **bb in your language** | English, Русский, Español, Deutsch, Français, Português, Italiano, Українська, Polski, Türkçe, 中文, 日本語 and 한국어 are ready: menus, settings, hints and the steps of agents. Any other language is made once by your own model. Messages, code and names stay as they are. |
+| 🖼 **Results** | Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need, play or read them in place, start a new chat with a file, or find the chat it came from. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 
@@ -65,7 +66,7 @@ The projects and chats in the pictures are made up.
 
 ## Good to know
 
-- Settings stay on your computer. The plugin itself sends nothing to the internet.
+- Settings stay on your computer. The plugin itself sends nothing to the internet. When you ask for a language that is not ready, your model gets words of the interface to translate, never your messages.
 - The Assistant, one chat over all projects, is created only when you open it. It needs Claude Code and uses its limit.
 - Show in folder works on macOS only.
 - The plugin restyles bb with CSS. After a bb update some parts may look standard for a while.

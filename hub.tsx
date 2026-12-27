@@ -13,8 +13,10 @@ import { useMaterial } from "./material";
 import { Choice, LOOKS, MaterialChoice, MiniChat, MiniFont, MiniRows, MiniWindow } from "./mini";
 import { PlaceEditor } from "./place";
 import { RouterCard } from "./routercard";
-import { LanguagePick, SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
+import { SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
 import { useStored } from "./store";
+import { About } from "./star";
+import { LanguageCard } from "./tongue";
 import { HelperMark, Tile, cx, focus, useHelper } from "./ui";
 
 const card = "ws-glass rounded-2xl p-4";
@@ -65,6 +67,8 @@ export function Settings() {
   };
   return (
     <div className="@container space-y-4" translate={lang === "en" ? "no" : undefined}>
+      <LanguageCard />
+
       <Block title={tr("Вид окна")} about={tr("Из чего сделано окно. Меняется сразу, проекты и чаты остаются на месте.")}>
         <MaterialChoice value={material} set={setMaterial} scene={scene} />
       </Block>
@@ -110,12 +114,11 @@ export function Settings() {
       <Names />
       <RouterCard />
 
-      <Block title={tr("Язык")} about={tr("«Как в bb» смотрит, на каком языке подписаны кнопки bb. Кроме русского и английского языков пока нет.")} side={<LanguagePick />}>
-        <div className="flex items-center justify-between gap-3 border-t border-foreground/10 pt-3 text-xs text-foreground">
-          {tr("Вид окна, цвета, список, переписка и шрифт станут такими, как после установки")}
-          <button type="button" onClick={reset} className={cx(quiet, focus)}>{tr("Сбросить вид")}</button>
-        </div>
-      </Block>
+      <section aria-label={tr("Сбросить вид")} className={cx(card, "flex items-center justify-between gap-3 text-xs text-foreground")}>
+        {tr("Вид окна, цвета, список, переписка и шрифт станут такими, как после установки")}
+        <button type="button" onClick={reset} className={cx(quiet, focus)}>{tr("Сбросить вид")}</button>
+      </section>
+      <About />
     </div>
   );
 }

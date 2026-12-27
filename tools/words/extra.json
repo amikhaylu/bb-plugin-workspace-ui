@@ -1,0 +1,70 @@
+[
+[
+"{0} reasoning",
+"how hard a model thinks: Medium reasoning"
+],
+[
+"Low reasoning",
+null
+],
+[
+"Medium reasoning",
+null
+],
+[
+"High reasoning",
+null
+],
+[
+"Nothing is ready, so bb falls back.",
+null
+],
+[
+"Using {0}.",
+null
+],
+[
+"To pick up a draggable item, press the space bar. While dragging, use the arrow keys to move the item. Press space again to drop the item in its new position, or press escape to cancel.",
+null
+],
+[
+"bb puts this in front of every branch it creates for a worktree, such as {0}. Leave it empty for no prefix.",
+null
+],
+[
+"{0} project",
+null
+],
+[
+"{0} projects",
+null
+],
+[
+"Run {0} on the machine to sign in.",
+null
+],
+[
+"Run",
+"<Run> `codex` on the machine to sign in."
+],
+[
+"on the machine to sign in.",
+"Run `codex` <on the machine to sign in.>"
+],
+[
+"[Experimental]",
+null
+],
+[
+"[Early access]",
+null
+],
+[
+"Play media",
+null
+],
+[
+"Animation",
+null
+]
+]

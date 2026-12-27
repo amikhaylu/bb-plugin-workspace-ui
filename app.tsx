@@ -29,10 +29,12 @@ import { COLORS } from "./colors";
 import { useStored } from "./store";
 import { PlaceEditor } from "./place";
 import { Hub, Settings } from "./hub";
-import { followLanguage, useLang, whileRussian } from "./follow";
+import { followLanguage, given, speakLanguage, useLang } from "./follow";
 import { HELPER_TITLE } from "./helper";
 import { colorOf, LookEditor } from "./look";
 import { readScene, SCENE, SceneEditor, useSceneVars, type Scene } from "./scene";
+import { StarCard } from "./star";
+import { LanguageHint } from "./tongue";
 import { useOnest } from "./fonts";
 import { useChatLook } from "./chatlook";
 import { useGlass } from "./glass";
@@ -46,7 +48,6 @@ import { showFolders } from "./folders";
 import { modelName, useModel } from "./models";
 import { AGENT_WORD, Crown, DOT, HelperMark, Menu, Sign, StateMark, TONE, Tile, chatStatus, cx, dress, focus, groupStyle, iconButton, nameBeside, useBoard, useHelper, useLooks, type Deed, type Dressed } from "./ui";
 import { keepProjectNames } from "./labels";
-import { translateSteps } from "./steps";
 import { Home } from "./home";
 import { Team, TeamTab, useHasTeam } from "./team";
 import { useCrew, type Crew } from "./crewdata";
@@ -453,12 +454,13 @@ const HELP: [string, string][] = [
   ["Отдельная копия", "Ещё одна папка с тем же проектом (worktree). Нужна, только если два чата сразу меняют одни и те же файлы."],
 ];
 
-const FIRST = ["С чего начать", "Проекты", SIGNS];
+const FIRST = ["С чего начать", SIGNS];
 
 function Help({ onClose }: { onClose: () => void }) {
   const [all, setAll] = useState(false);
   return (
     <section className="ws-glass ws-solid ws-pop mb-3 rounded-xl p-3.5">
+      <LanguageHint />
       <h2 className="text-sm font-semibold text-foreground">{tr("Как здесь всё устроено")}</h2>
       <dl className="mt-2.5 space-y-2.5 text-xs leading-[1.45]">
         {HELP.filter(([term]) => all || FIRST.includes(term)).map(([term, text]) => (
@@ -1333,6 +1335,7 @@ function Workspaces(props: PluginThreadListProps) {
           }}
         </ProjectBoard>
       )}
+      {help || tuning || found ? null : <StarCard />}
     </div>
   );
 }
@@ -1589,10 +1592,10 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
 
 export default definePluginApp((app) => {
   app.contentScripts.register({ id: "language", mount: () => followLanguage(document) });
+  app.contentScripts.register({ id: "speech", mount: () => speakLanguage(document) });
   app.contentScripts.register({ id: "project-names", mount: () => keepProjectNames(document) });
-  app.contentScripts.register({ id: "step-words", mount: () => whileRussian(() => translateSteps(document)) });
-  app.slots.homepageSection({ id: "now", title: tr("Что сейчас"), component: Home });
-  for (const [id, title, by] of [["next-tab", tr("Следующая вкладка"), 1], ["previous-tab", tr("Предыдущая вкладка"), -1]] as const)
+  app.slots.homepageSection({ id: "now", title: given("Что сейчас"), component: Home });
+  for (const [id, title, by] of [["next-tab", given("Следующая вкладка"), 1], ["previous-tab", given("Предыдущая вкладка"), -1]] as const)
     app.commands.register({
       id,
       title,
@@ -1604,7 +1607,7 @@ export default definePluginApp((app) => {
     });
   app.slots.experimental_tab({
     id: "team",
-    title: tr("Команда"),
+    title: given("Команда"),
     icon: "Bot",
     context: { kind: "thread" },
     availability: "fixed",
@@ -1614,7 +1617,7 @@ export default definePluginApp((app) => {
   });
   app.slots.experimental_tab({
     id: "results",
-    title: tr("Результаты"),
+    title: given("Результаты"),
     icon: "Folder02",
     context: { kind: "thread" },
     availability: "fixed",
@@ -1626,22 +1629,22 @@ export default definePluginApp((app) => {
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it
   // opens from the start page and takes no place in bb's bar.
-  app.slots.navPanel({ id: "workspace", path: "workspace", title: tr("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
-  app.slots.navPanel({ id: "agents", path: "agents", title: tr("Агенты"), icon: "Bot", component: AgentsPage });
-  app.slots.navPanel({ id: "results", path: "results", title: tr("Результаты"), icon: "Folder02", component: ResultsPage });
+  app.slots.navPanel({ id: "workspace", path: "workspace", title: given("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
+  app.slots.navPanel({ id: "agents", path: "agents", title: given("Агенты"), icon: "Bot", component: AgentsPage });
+  app.slots.navPanel({ id: "results", path: "results", title: given("Результаты"), icon: "Folder02", component: ResultsPage });
   app.slots.experimental_threadHeaderTitle({ id: "chat", component: HeaderTabs });
   // One column instead of a strip of icons and a list beside it.
   app.slots.experimental_sidebarNavigation({
     id: "column",
     title: "Workspace UI",
-    description: tr("Поиск, новый чат и проекты в одной колонке"),
+    description: given("Поиск, новый чат и проекты в одной колонке"),
     placement: "list",
     component: ColumnTop,
   });
   app.slots.experimental_threadList({
     id: "projects",
     title: "Workspace UI",
-    description: tr("Проекты слева, чаты, агенты и worktree справа"),
+    description: given("Проекты слева, чаты, агенты и worktree справа"),
     component: Workspaces,
   });
 });

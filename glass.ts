@@ -230,6 +230,9 @@ const MENU = `
 /* A press is felt; what opens on request slides in, everything else is instant. */
 .ws-press { transition: transform 100ms ease-out, opacity 100ms ease-out; }
 .ws-press:active:not(:disabled) { transform: scale(.96); }
+.ws-progress { appearance: none; border: 0; overflow: hidden; border-radius: 99px; background: color-mix(in oklab, var(--foreground) 14%, transparent); }
+.ws-progress::-webkit-progress-bar { background: transparent; }
+.ws-progress::-webkit-progress-value { background: var(--foreground); border-radius: 99px; transition: width 400ms ease-out; }
 .ws-menu, .ws-pop { transform-origin: top; transition: opacity 150ms cubic-bezier(.23, 1, .32, 1), transform 150ms cubic-bezier(.23, 1, .32, 1); }
 @starting-style { .ws-menu, .ws-pop { opacity: 0; transform: translateY(-4px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) { .ws-press, .ws-menu, .ws-pop { transition: none; transform: none !important; } }

@@ -7,6 +7,7 @@ import { LANES, laneName, useItems, type Item, type Lane } from "./items";
 import { locale, plural, tr } from "./lang";
 import { ago, stateOf, touched } from "./model";
 import { modelName } from "./modelname";
+import { FreshResults } from "./results";
 import type { CatalogProvider } from "./router";
 import type { rpcContract } from "./server";
 import { Sign, StateMark, Tile, cx, focus, iconButton, nameBeside, type Dressed } from "./ui";
@@ -27,6 +28,7 @@ export function Home({ projectId }: PluginHomepageSectionProps) {
         <Chats items={items} now={now} projectId={projectId} />
         <Projects items={items} list={list} />
       </div>
+      <FreshResults />
       <Limits />
     </div>
   );

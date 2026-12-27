@@ -1,17 +1,18 @@
-The sidebar lists your projects instead of one long run of chats. Each project holds its chats, and each chat holds the agents it started. The plugin speaks English and Russian and follows the language of bb.
+The sidebar lists your projects instead of one long run of chats. Each project holds its chats, and each chat holds the agents it started. All of bb can speak your language.
 
 ## What you get
 
 - **One calm column.** Search, new chat, agents, results, and below them your projects with their chats. The rest of bb is one click away under More.
 - **Projects and groups.** Put projects into groups such as Work and Home and drag them into your order. Each has its own name, color and icon, and a group's color fills its whole plate.
 - **Signs instead of words.** A blinking dot means work in progress, a blue dot a new answer, a question mark that a chat waits for you, an exclamation mark an error.
-- **Start page.** Under the composer: what waits for you, running work, new answers, your projects and what is left of your model limits.
+- **Start page.** Under the composer: what waits for you, running work, new answers, the latest results, your projects and what is left of your model limits.
 - **Board.** Opens from the start page. A column for each project, a card for each chat. Open one project to see its chats by stage. A chat opens beside the board, and there is a list view too.
 - **Tabs.** Up to eight open chats in the header. Ctrl+Tab switches between them.
 - **Team of the chat.** Above the message field you see which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A chat you are not in only counts its agents in the sidebar.
 - **The whole team beside it.** A tab next to the chat counts the agents by role and shows the steps and the last answer of each. Search and filters keep it readable with a hundred agents.
-- **Agents page.** The teams of all chats on one page. Correct an agent's role or model, stop it, or archive those that finished long ago.
-- **Results.** Pictures, videos, pages and documents your chats and agents made, in one gallery by day and kind. Open them large, read a document in place, or go to the chat they came from. The same gallery opens beside one chat.
+- **Agents page.** The teams of all chats on one page, chat by chat or all together, for all projects or one. Correct an agent's role or model, stop it, or archive those that finished long ago.
+- **bb in your language.** English, Русский, Español, Deutsch, Français, Português, Italiano, Українська, Polski, Türkçe, 中文, 日本語 and 한국어 are ready: menus, settings, hints and the steps of agents. Any other language is made once by your own model. Messages, code and names stay as they are.
+- **Results.** Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need, open them large, start a new chat with a file, or go to the chat it came from. The same gallery opens beside one chat.
 - **Looks.** Quiet, glass, or the same as bb. Eight ready colors, or your own for the background and the sidebar. Each part can be turned off.
 - **New chat in the open project.** The New chat button starts in the project you are in.
 - **Search** through chat titles and message text.
@@ -31,4 +32,4 @@ The sidebar lists your projects instead of one long run of chats. Each project h
 
 - Show in folder and small pictures of videos and office files work on macOS only.
 - The plugin restyles bb with CSS. After a bb update some parts may look standard for a while.
-- Settings stay on your computer. The plugin itself sends nothing to the internet.
+- Settings stay on your computer. The plugin itself sends nothing to the internet. When you ask for a language that is not ready, your model gets words of the interface to translate, never your messages.

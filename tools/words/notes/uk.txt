@@ -1,0 +1,1 @@
+In bb a "thread" is a chat with an AI agent: use the everyday word for chat. A "child thread" is an agent working for a main chat. A "machine" is a computer. A "prompt" is the message or request a person writes. Address people as «ви». Buttons are infinitives (Зберегти, Відкрити). No Russianisms.

@@ -1,0 +1,10 @@
+import { writeFileSync } from "node:fs";
+const root = process.argv[2]!;
+const { EN, EN_FORMS } = await import(`${root}/en.ts`);
+const { ROLE_IDS, ROLES } = await import(`${root}/roles.ts`).then((m) => m as any);
+const out = new Map<string, string | null>();
+for (const v of Object.values(EN) as string[]) if (/[A-Za-z]{2}/.test(v)) out.set(v, null);
+for (const [, many] of Object.values(EN_FORMS) as [string, string][]) out.set(`{0} ${many}`, null);
+for (const id of ROLE_IDS) for (const v of [ROLES?.[id]?.en, ROLES?.[id]?.many?.[1]]) if (v) out.set(v, "a role in a team of AI agents");
+writeFileSync(process.argv[3]!, JSON.stringify([...out].map(([s, ctx]) => ({ s, ctx, src: ["own"], how: [] }))));
+console.log(out.size);

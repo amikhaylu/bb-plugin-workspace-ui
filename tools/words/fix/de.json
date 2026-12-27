@@ -1,0 +1,19 @@
+{
+ "{0}/{1} steps done": "{0}/{1} Schritte erledigt",
+ "Running subagent": "Subagent läuft",
+ "Subagent finished": "Subagent fertig",
+ "Running tool": "Tool wird ausgeführt",
+ "Searched MCP tools": "MCP-Tools durchsucht:",
+ "Searched bb tools": "bb-Tools durchsucht:",
+ "Searched tools": "Tools durchsucht:",
+ "Searching MCP tools": "MCP-Tools werden durchsucht:",
+ "Searching bb tools": "bb-Tools werden durchsucht:",
+ "Searching tools": "Tools werden durchsucht:",
+ "Searched the web": "Im Web gesucht:",
+ "Searching the web": "Suche im Web:",
+ "parent": "übergeordneter Chat",
+ "Explored {0} searches": {
+  "one": "{0} Suche durchgeführt",
+  "other": "{0} Suchen durchgeführt"
+ }
+}

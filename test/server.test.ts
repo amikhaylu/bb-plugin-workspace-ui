@@ -1,5 +1,5 @@
 import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-bb/plugin-sdk/testing";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { RULES } from "../router";
 import plugin from "../server";
 
@@ -9,6 +9,7 @@ async function start() {
   const { bb, harness } = createFakePluginHost({
     pluginId: "workspace-ui",
     sdk: {
+      plugins: { list: async () => ({ plugins: [] }) },
       providers: {
         list: async () => [{ id: "codex", displayName: "Codex" }, { id: "claude-code", displayName: "Claude Code" }, { id: "down", displayName: "Down" }],
         models: async ({ providerId }: any) => {
@@ -31,6 +32,8 @@ async function start() {
           return { id } as any;
         },
         list: async ({ threadIds }: any) => threadIds.filter((id: string) => alive.has(id)).map((id: string) => ({ id })),
+        stop: async () => ({}) as any,
+        delete: async ({ threadId }: any) => void alive.delete(threadId),
       },
     } as any,
   });
@@ -146,7 +149,7 @@ test("prompts follow the language of the window, and it is remembered", async ()
   await other.harness.behavior.callRpc("lang_set", "en");
   await other.open();
   expect(other.spawned[0]).toMatchObject({ title: "Assistant", prompt: expect.stringContaining("Look at my projects") });
-  await expect(other.harness.behavior.callRpc("lang_set", "xx")).rejects.toThrow();
+  await expect(other.harness.behavior.callRpc("lang_set", "not a language")).rejects.toThrow();
   await other.harness.lifecycle.dispose();
 });
 
@@ -196,5 +199,52 @@ test("the user's word on who an agent is stays, and can be taken back", async ()
   expect(await call("roles_get", null)).toEqual({ a: "tester", b: "writer" });
   expect(await call("roles_set", { threadId: "a", role: null })).toEqual({ b: "writer" });
   await expect(call("roles_set", { threadId: "a", role: "king" })).rejects.toThrow();
+  await harness.lifecycle.dispose();
+});
+
+test("a star is asked for after three days, a week after each delay, and never a fourth time", async () => {
+  vi.useFakeTimers({ now: 1_000_000, toFake: ["Date"] });
+  try {
+    const { harness } = await start();
+    const due = async () => ((await harness.behavior.callRpc("star_get", null)) as { due: boolean }).due;
+    const wait = (days: number) => vi.setSystemTime(Date.now() + days * 86_400_000 + 1);
+    expect(await due()).toBe(false);
+    wait(3);
+    expect(await due()).toBe(true);
+    for (const again of [true, true, false]) {
+      await harness.behavior.callRpc("star_set", "later");
+      expect(await due()).toBe(false);
+      wait(7);
+      expect(await due()).toBe(again);
+    }
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a language that is not shipped is made by the smallest model, in hidden chats that go away", async () => {
+  const { harness, alive, spawned } = await start();
+  const state = () => harness.behavior.callRpc("words_state", { lang: "nl" }) as Promise<any>;
+  const before = await state();
+  expect(before).toMatchObject({ made: [], making: null, worker: "GPT-5.6 Luna" });
+  expect(before.left).toBeGreaterThan(5000);
+  await harness.behavior.callRpc("words_make", { lang: "nl" });
+  let answered = 0;
+  for (let i = 0; i < 400 && (await state()).making; i++) {
+    for (; answered < spawned.length; answered++) {
+      const rows = (spawned[answered].prompt as string).split("\n").filter((row) => /^\d+\t/.test(row));
+      // The first helper fails, and its portion is asked for again.
+      const text = answered === 0 ? "Not logged in" : rows.map((row) => row.replace("\t", "\tnl ")).join("\n");
+      const { errors } = await harness.behavior.emitThreadEvent("thread.idle", { thread: { id: `thr_${answered + 1}` }, lastAssistantText: text } as any);
+      expect(errors).toEqual([]);
+    }
+    await new Promise((done) => setTimeout(done, 1));
+  }
+  expect(spawned[0]).toMatchObject({ visibility: "hidden", providerId: "codex", model: "gpt-5.6-luna", pluginMetadata: { role: "translator" } });
+  expect(await state()).toMatchObject({ made: ["nl"], left: 0, making: null });
+  expect(alive.size).toBe(0);
+  const book = (await (await harness.behavior.fetchHttp("GET", "/words?lang=nl")).json()) as any;
+  expect(book.bb["Settings"]).toBe("nl Settings");
+  expect(book.own["Results"]).toBe("nl Results");
   await harness.lifecycle.dispose();
 });

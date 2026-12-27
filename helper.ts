@@ -1,9 +1,8 @@
-import type { Lang } from "./lang";
 
 /** What the "Помощник" chat knows about its job. */
 export const HELPER_TITLE = "Помощник";
 
-export const FIRST_MESSAGE: Record<Lang, string> = {
+export const FIRST_MESSAGE: Record<"ru" | "en", string> = {
   ru: "Посмотри мои проекты и чаты и коротко скажи: что сейчас происходит, что ждёт меня и с чего лучше начать. Ничего не меняй.",
   en: "Look at my projects and chats and tell me briefly: what is going on now, what is waiting for me, and where I should start. Do not change anything.",
 };
@@ -50,4 +49,4 @@ What not to do without the user's explicit consent to that very action
 - Do not change files, branches, settings or plugins, and do not publish or send anything out.
 - If an action is needed, say in one sentence what exactly you will do and wait for a reply. Then report the result.`;
 
-export const INSTRUCTIONS: Record<Lang, string> = { ru: RU, en: EN };
+export const INSTRUCTIONS: Record<"ru" | "en", string> = { ru: RU, en: EN };

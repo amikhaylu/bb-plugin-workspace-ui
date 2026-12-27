@@ -1,0 +1,1442 @@
+{
+"counted": [
+[
+"Running {0} command",
+"Running {0} commands"
+],
+[
+"Running {0} subagent",
+"Running {0} subagents"
+],
+[
+"Running {0} tool",
+"Running {0} tools"
+],
+[
+"Running {0} plugin step",
+"Running {0} plugin steps"
+],
+[
+"Ran {0} command",
+"Ran {0} commands"
+],
+[
+"Ran {0} subagent",
+"Ran {0} subagents"
+],
+[
+"Ran {0} tool",
+"Ran {0} tools"
+],
+[
+"Ran {0} plugin step",
+"Ran {0} plugin steps"
+],
+[
+"Exploring {0} file",
+"Exploring {0} files"
+],
+[
+"Exploring {0} search",
+"Exploring {0} searches"
+],
+[
+"Exploring {0} list",
+"Exploring {0} lists"
+],
+[
+"Explored {0} file",
+"Explored {0} files"
+],
+[
+"Explored {0} search",
+"Explored {0} searches"
+],
+[
+"Explored {0} list",
+"Explored {0} lists"
+],
+[
+"Creating {0} file",
+"Creating {0} files"
+],
+[
+"Created {0} file",
+"Created {0} files"
+],
+[
+"Deleting {0} file",
+"Deleting {0} files"
+],
+[
+"Deleted {0} file",
+"Deleted {0} files"
+],
+[
+"Editing {0} file",
+"Editing {0} files"
+],
+[
+"Edited {0} file",
+"Edited {0} files"
+],
+[
+"Renaming {0} file",
+"Renaming {0} files"
+],
+[
+"Renamed {0} file",
+"Renamed {0} files"
+],
+[
+"Researching {0} search query",
+"Researching {0} search queries"
+],
+[
+"Researching {0} web page",
+"Researching {0} web pages"
+],
+[
+"Researched {0} search query",
+"Researched {0} search queries"
+],
+[
+"Researched {0} web page",
+"Researched {0} web pages"
+],
+[
+"Viewing {0} image",
+"Viewing {0} images"
+],
+[
+"Viewed {0} image",
+"Viewed {0} images"
+],
+[
+"Generating {0} image",
+"Generating {0} images"
+],
+[
+"Generated {0} image",
+"Generated {0} images"
+],
+[
+"Denied {0} command",
+"Denied {0} commands"
+],
+[
+"Denied {0} file change",
+"Denied {0} file changes"
+],
+[
+"Denied {0} tool",
+"Denied {0} tools"
+],
+[
+"Waiting for approval on {0} command",
+"Waiting for approval on {0} commands"
+],
+[
+"Waiting for approval on {0} file change",
+"Waiting for approval on {0} file changes"
+],
+[
+"Waiting for approval on {0} tool",
+"Waiting for approval on {0} tools"
+],
+[
+"Updated plan {0} time",
+"Updated plan {0} times"
+],
+[
+"{0} command",
+"{0} commands"
+],
+[
+"{0} subagent",
+"{0} subagents"
+],
+[
+"{0} tool",
+"{0} tools"
+],
+[
+"{0} plugin step",
+"{0} plugin steps"
+],
+[
+"{0} file",
+"{0} files"
+],
+[
+"{0} search",
+"{0} searches"
+],
+[
+"{0} list",
+"{0} lists"
+],
+[
+"{0} search query",
+"{0} search queries"
+],
+[
+"{0} web page",
+"{0} web pages"
+],
+[
+"{0} image",
+"{0} images"
+],
+[
+"{0} file change",
+"{0} file changes"
+],
+[
+"Answered {0} question",
+"Answered {0} questions"
+],
+[
+"Asked {0} question",
+"Asked {0} questions"
+],
+[
+"Waiting for answers to {0} question",
+"Waiting for answers to {0} questions"
+],
+[
+"Delivering answers to {0} question",
+"Delivering answers to {0} questions"
+],
+[
+"Ownership changed for {0} thread",
+"Ownership changed for {0} threads"
+],
+[
+"{0} thread updated",
+"{0} threads updated"
+],
+[
+"{0} thread",
+"{0} threads"
+],
+[
+"{0} minute",
+"{0} minutes"
+],
+[
+"{0} attachment",
+"{0} attachments"
+],
+[
+"{0} error",
+"{0} errors"
+],
+[
+"{0} pull request",
+"{0} pull requests"
+],
+[
+"{0} label",
+"{0} labels"
+],
+[
+"{0} task",
+"{0} tasks"
+],
+[
+"{0} open task",
+"{0} open tasks"
+],
+[
+"{0} project",
+"{0} projects"
+],
+[
+"{0} install",
+"{0} installs"
+],
+[
+"{0} star",
+"{0} stars"
+]
+],
+"plain": [
+[
+"Agent finished",
+"a step an agent has finished: Agent finished"
+],
+[
+"Asked",
+"a step an agent has finished: Asked"
+],
+[
+"Asked a question",
+"a step an agent has finished: Asked a question"
+],
+[
+"Asked to add an MCP connection",
+"a step an agent has finished: Asked to add an MCP connection"
+],
+[
+"Asked to remove an MCP connection",
+"a step an agent has finished: Asked to remove an MCP connection"
+],
+[
+"Asked to sign in to an MCP connection",
+"a step an agent has finished: Asked to sign in to an MCP connection"
+],
+[
+"Asking a question",
+"a step an agent is doing now: Asking a question"
+],
+[
+"Asking to add an MCP connection",
+"a step an agent is doing now: Asking to add an MCP connection"
+],
+[
+"Asking to remove an MCP connection",
+"a step an agent is doing now: Asking to remove an MCP connection"
+],
+[
+"Asking to sign in to an MCP connection",
+"a step an agent is doing now: Asking to sign in to an MCP connection"
+],
+[
+"Background agent finished",
+"a step an agent has finished: Background agent finished"
+],
+[
+"Background command finished",
+"a step an agent has finished: Background command finished"
+],
+[
+"Called an MCP tool",
+"a step an agent has finished: Called an MCP tool"
+],
+[
+"Calling an MCP tool",
+"a step an agent is doing now: Calling an MCP tool"
+],
+[
+"Changed an MCP connection",
+"a step an agent has finished: Changed an MCP connection"
+],
+[
+"Changing an MCP connection",
+"a step an agent is doing now: Changing an MCP connection"
+],
+[
+"Closed agent",
+"a step an agent has finished: Closed agent <Check the texts>"
+],
+[
+"Closing agent",
+"a step an agent is doing now: Closing agent <Check the texts>"
+],
+[
+"Compacted context",
+"a step an agent has finished: Compacted context"
+],
+[
+"Compacting context",
+"a step an agent is doing now: Compacting context"
+],
+[
+"Created task",
+"a step an agent has finished: Created task <Check the texts>"
+],
+[
+"Creating task",
+"a step an agent is doing now: Creating task <Check the texts>"
+],
+[
+"Deleted file",
+"a step an agent has finished: Deleted file <notes.md>"
+],
+[
+"Deleting file",
+"a step an agent is doing now: Deleting file <notes.md>"
+],
+[
+"Edited file",
+"a step an agent has finished: Edited file <notes.md>"
+],
+[
+"Edited notebook",
+"a step an agent has finished: Edited notebook"
+],
+[
+"Editing file",
+"a step an agent is doing now: Editing file <notes.md>"
+],
+[
+"Editing notebook",
+"a step an agent is doing now: Editing notebook"
+],
+[
+"Entered plan mode",
+"a step an agent has finished: Entered plan mode"
+],
+[
+"Entered worktree",
+"a step an agent has finished: Entered worktree"
+],
+[
+"Entering plan mode",
+"a step an agent is doing now: Entering plan mode"
+],
+[
+"Entering worktree",
+"a step an agent is doing now: Entering worktree"
+],
+[
+"Fetched",
+"a step an agent has finished: Fetched <example.com>"
+],
+[
+"Fetched page",
+"a step an agent has finished: Fetched page <example.com>"
+],
+[
+"Fetching",
+"a step an agent is doing now: Fetching <example.com>"
+],
+[
+"Fetching page",
+"a step an agent is doing now: Fetching page <example.com>"
+],
+[
+"Finding files",
+"a step an agent is doing now: Finding files <*.md>"
+],
+[
+"Found files",
+"a step an agent has finished: Found files <*.md>"
+],
+[
+"Generated image",
+"a step an agent has finished: Generated image <photo.png>"
+],
+[
+"Generating image",
+"a step an agent is doing now: Generating image <photo.png>"
+],
+[
+"Launched subagent",
+"a step an agent has finished: Launched subagent <Check the texts>"
+],
+[
+"Launching subagent",
+"a step an agent is doing now: Launching subagent <Check the texts>"
+],
+[
+"Leaving worktree",
+"a step an agent is doing now: Leaving worktree"
+],
+[
+"Left worktree",
+"a step an agent has finished: Left worktree"
+],
+[
+"Listed MCP connections",
+"a step an agent has finished: Listed MCP connections"
+],
+[
+"Listed agents",
+"a step an agent has finished: Listed agents"
+],
+[
+"Listed directory",
+"a step an agent has finished: Listed directory <docs>"
+],
+[
+"Listed tasks",
+"a step an agent has finished: Listed tasks"
+],
+[
+"Listing MCP connections",
+"a step an agent is doing now: Listing MCP connections"
+],
+[
+"Listing agents",
+"a step an agent is doing now: Listing agents"
+],
+[
+"Listing directory",
+"a step an agent is doing now: Listing directory <docs>"
+],
+[
+"Listing tasks",
+"a step an agent is doing now: Listing tasks"
+],
+[
+"Loaded skill",
+"a step an agent has finished: Loaded skill <copywriting>"
+],
+[
+"Loading skill",
+"a step an agent is doing now: Loading skill <copywriting>"
+],
+[
+"Looked for MCP servers to import",
+"a step an agent has finished: Looked for MCP servers to import"
+],
+[
+"Looking for MCP servers to import",
+"a step an agent is doing now: Looking for MCP servers to import"
+],
+[
+"Messaged agent",
+"a step an agent has finished: Messaged agent <Check the texts>"
+],
+[
+"Messaging agent",
+"a step an agent is doing now: Messaging agent <Check the texts>"
+],
+[
+"Monitored",
+"a step an agent has finished: Monitored"
+],
+[
+"Monitoring",
+"a step an agent is doing now: Monitoring"
+],
+[
+"Moved file",
+"a step an agent has finished: Moved file <notes.md>"
+],
+[
+"Moved the thread directory",
+"a step an agent has finished: Moved the thread directory <docs>"
+],
+[
+"Moving file",
+"a step an agent is doing now: Moving file <notes.md>"
+],
+[
+"Moving the thread directory",
+"a step an agent is doing now: Moving the thread directory <docs>"
+],
+[
+"Presented plan",
+"a step an agent has finished: Presented plan"
+],
+[
+"Presenting plan",
+"a step an agent is doing now: Presenting plan"
+],
+[
+"Ran JavaScript",
+"a step an agent has finished: Ran JavaScript"
+],
+[
+"Ran command",
+"a step an agent has finished: Ran command <npm test>"
+],
+[
+"Ran script",
+"a step an agent has finished: Ran script"
+],
+[
+"Ran skill",
+"a step an agent has finished: Ran skill <copywriting>"
+],
+[
+"Ran tool",
+"a step an agent has finished: Ran tool"
+],
+[
+"Read file",
+"a step an agent has finished: Read file <notes.md>"
+],
+[
+"Read shell output",
+"a step an agent has finished: Read shell output"
+],
+[
+"Read task",
+"a step an agent has finished: Read task <Check the texts>"
+],
+[
+"Read task output",
+"a step an agent has finished: Read task output"
+],
+[
+"Read todos",
+"a step an agent has finished: Read todos"
+],
+[
+"Reading file",
+"a step an agent is doing now: Reading file <notes.md>"
+],
+[
+"Reading shell output",
+"a step an agent is doing now: Reading shell output"
+],
+[
+"Reading task",
+"a step an agent is doing now: Reading task <Check the texts>"
+],
+[
+"Reading task output",
+"a step an agent is doing now: Reading task output"
+],
+[
+"Reading todos",
+"a step an agent is doing now: Reading todos"
+],
+[
+"Requested macOS permissions",
+"a step an agent has finished: Requested macOS permissions"
+],
+[
+"Requesting macOS permissions",
+"a step an agent is doing now: Requesting macOS permissions"
+],
+[
+"Reset JavaScript session",
+"a step an agent has finished: Reset JavaScript session"
+],
+[
+"Resetting JavaScript session",
+"a step an agent is doing now: Resetting JavaScript session"
+],
+[
+"Responded",
+"a step an agent has finished: Responded"
+],
+[
+"Responding",
+"a step an agent is doing now: Responding"
+],
+[
+"Resumed agent",
+"a step an agent has finished: Resumed agent <Check the texts>"
+],
+[
+"Resuming agent",
+"a step an agent is doing now: Resuming agent <Check the texts>"
+],
+[
+"Returned structured output",
+"a step an agent has finished: Returned structured output"
+],
+[
+"Returned structured result",
+"a step an agent has finished: Returned structured result"
+],
+[
+"Returning structured output",
+"a step an agent is doing now: Returning structured output"
+],
+[
+"Returning structured result",
+"a step an agent is doing now: Returning structured result"
+],
+[
+"Running JavaScript",
+"a step an agent is doing now: Running JavaScript"
+],
+[
+"Running agent",
+"a step an agent is doing now: Running agent <Check the texts>"
+],
+[
+"Running background agent",
+"a step an agent is doing now: Running background agent <Check the texts>"
+],
+[
+"Running background command",
+"a step an agent is doing now: Running background command <npm test>"
+],
+[
+"Running command",
+"a step an agent is doing now: Running command <npm test>"
+],
+[
+"Running script",
+"a step an agent is doing now: Running script"
+],
+[
+"Running skill",
+"a step an agent is doing now: Running skill <copywriting>"
+],
+[
+"Running subagent",
+"a step an agent is doing now: Running subagent <Check the texts>"
+],
+[
+"Running tool",
+"a step an agent is doing now: Running tool"
+],
+[
+"Running workflow",
+"a step an agent is doing now: Running workflow"
+],
+[
+"Scheduled wake-up",
+"a step an agent has finished: Scheduled wake-up"
+],
+[
+"Scheduling wake-up",
+"a step an agent is doing now: Scheduling wake-up"
+],
+[
+"Searched",
+"a step an agent has finished: Searched"
+],
+[
+"Searched MCP tools",
+"a step an agent has finished: Searched MCP tools <calendar>"
+],
+[
+"Searched bb tools",
+"a step an agent has finished: Searched bb tools <calendar>"
+],
+[
+"Searched files",
+"a step an agent has finished: Searched files <*.md>"
+],
+[
+"Searched the web",
+"a step an agent has finished: Searched the web <best coffee>"
+],
+[
+"Searched tools",
+"a step an agent has finished: Searched tools <calendar>"
+],
+[
+"Searching",
+"a step an agent is doing now: Searching"
+],
+[
+"Searching MCP tools",
+"a step an agent is doing now: Searching MCP tools <calendar>"
+],
+[
+"Searching bb tools",
+"a step an agent is doing now: Searching bb tools <calendar>"
+],
+[
+"Searching files",
+"a step an agent is doing now: Searching files <*.md>"
+],
+[
+"Searching the web",
+"a step an agent is doing now: Searching the web <best coffee>"
+],
+[
+"Searching tools",
+"a step an agent is doing now: Searching tools <calendar>"
+],
+[
+"Spawned agent",
+"a step an agent has finished: Spawned agent <Check the texts>"
+],
+[
+"Spawning agent",
+"a step an agent is doing now: Spawning agent <Check the texts>"
+],
+[
+"Started background command",
+"a step an agent has finished: Started background command <npm test>"
+],
+[
+"Started workflow",
+"a step an agent has finished: Started workflow"
+],
+[
+"Starting background command",
+"a step an agent is doing now: Starting background command <npm test>"
+],
+[
+"Starting workflow",
+"a step an agent is doing now: Starting workflow"
+],
+[
+"Stopped shell",
+"a step an agent has finished: Stopped shell"
+],
+[
+"Stopped task",
+"a step an agent has finished: Stopped task <Check the texts>"
+],
+[
+"Stopping shell",
+"a step an agent is doing now: Stopping shell"
+],
+[
+"Stopping task",
+"a step an agent is doing now: Stopping task <Check the texts>"
+],
+[
+"Subagent finished",
+"a step an agent has finished: Subagent finished"
+],
+[
+"Switched mode",
+"a step an agent has finished: Switched mode"
+],
+[
+"Switching mode",
+"a step an agent is doing now: Switching mode"
+],
+[
+"Tested an MCP connection",
+"a step an agent has finished: Tested an MCP connection"
+],
+[
+"Testing an MCP connection",
+"a step an agent is doing now: Testing an MCP connection"
+],
+[
+"Thinking",
+"a step an agent is doing now: Thinking"
+],
+[
+"Thought",
+"a step an agent has finished: Thought"
+],
+[
+"Updated plan",
+"a step an agent has finished: Updated plan"
+],
+[
+"Updated task",
+"a step an agent has finished: Updated task <Check the texts>"
+],
+[
+"Updated todos",
+"a step an agent has finished: Updated todos"
+],
+[
+"Updating plan",
+"a step an agent is doing now: Updating plan"
+],
+[
+"Updating task",
+"a step an agent is doing now: Updating task <Check the texts>"
+],
+[
+"Updating todos",
+"a step an agent is doing now: Updating todos"
+],
+[
+"Viewed image",
+"a step an agent has finished: Viewed image <photo.png>"
+],
+[
+"Viewing image",
+"a step an agent is doing now: Viewing image <photo.png>"
+],
+[
+"Waited for agents",
+"a step an agent has finished: Waited for agents"
+],
+[
+"Waiting for agents",
+"a step an agent is doing now: Waiting for agents"
+],
+[
+"Workflow finished",
+"a step an agent has finished: Workflow finished"
+],
+[
+"Writing file",
+"a step an agent is doing now: Writing file <notes.md>"
+],
+[
+"Writing plan",
+"a step an agent is doing now: Writing plan"
+],
+[
+"Wrote file",
+"a step an agent has finished: Wrote file <notes.md>"
+],
+[
+"Wrote plan",
+"a step an agent has finished: Wrote plan"
+],
+[
+"Running",
+"a step an agent is doing now, this word and then a value: Running <npm test>"
+],
+[
+"Ran",
+"a step an agent has finished, this word and then a value: Ran <npm test>"
+],
+[
+"Reading",
+"a step an agent is doing now, this word and then a value: Reading <notes.md>"
+],
+[
+"Read",
+"a step an agent has finished, this word and then a value: Read <notes.md>"
+],
+[
+"Creating",
+"a step an agent is doing now, this word and then a value: Creating <notes.md>"
+],
+[
+"Created",
+"a step an agent has finished, this word and then a value: Created <notes.md>"
+],
+[
+"Deleting",
+"a step an agent is doing now, this word and then a value: Deleting <notes.md>"
+],
+[
+"Deleted",
+"a step an agent has finished, this word and then a value: Deleted <notes.md>"
+],
+[
+"Editing",
+"a step an agent is doing now, this word and then a value: Editing <notes.md>"
+],
+[
+"Edited",
+"a step an agent has finished, this word and then a value: Edited <notes.md>"
+],
+[
+"Renaming",
+"a step an agent is doing now, this word and then a value: Renaming <old.md -> new.md>"
+],
+[
+"Renamed",
+"a step an agent has finished, this word and then a value: Renamed <old.md -> new.md>"
+],
+[
+"Exploring",
+"a step an agent is doing now, this word and then a value: Exploring <…>"
+],
+[
+"Explored",
+"a step an agent has finished, this word and then a value: Explored <…>"
+],
+[
+"Viewing",
+"a step an agent is doing now, this word and then a value: Viewing <…>"
+],
+[
+"Viewed",
+"a step an agent has finished, this word and then a value: Viewed <…>"
+],
+[
+"Generating",
+"a step an agent is doing now, this word and then a value: Generating <…>"
+],
+[
+"Generated",
+"a step an agent has finished, this word and then a value: Generated <…>"
+],
+[
+"Researching",
+"a step an agent is doing now, this word and then a value: Researching <…>"
+],
+[
+"Researched",
+"a step an agent has finished, this word and then a value: Researched <…>"
+],
+[
+"Working",
+"the agent is working now"
+],
+[
+"Worked",
+"the agent has finished working"
+],
+[
+"Worked for",
+"Worked for <5m 12s>"
+],
+[
+"Thought for",
+"Thought for <12s>"
+],
+[
+"Thinking…",
+"the model is thinking now"
+],
+[
+"Listing",
+"a step of an agent: Listing <files in docs>"
+],
+[
+"Listed",
+"a step of an agent: Listed <files in docs>"
+],
+[
+"Searching for {0} in {1}",
+"a step of an agent, {0} is what is looked for, {1} a folder"
+],
+[
+"Searching for {0}",
+"a step of an agent, {0} is what is looked for"
+],
+[
+"Searching matching {0} in {1}",
+"a step of an agent, {0} is a pattern of file names, {1} a folder"
+],
+[
+"Searching matching {0}",
+"a step of an agent, {0} is a pattern of file names"
+],
+[
+"Searching in {0}",
+"a step of an agent, {0} is a folder"
+],
+[
+"Searched for {0} in {1}",
+"a step of an agent, {0} is what is looked for, {1} a folder"
+],
+[
+"Searched for {0}",
+"a step of an agent, {0} is what is looked for"
+],
+[
+"Searched matching {0} in {1}",
+"a step of an agent, {0} is a pattern of file names, {1} a folder"
+],
+[
+"Searched matching {0}",
+"a step of an agent, {0} is a pattern of file names"
+],
+[
+"Searched in {0}",
+"a step of an agent, {0} is a folder"
+],
+[
+"Listing files in {0}",
+"a step of an agent, {0} is a folder"
+],
+[
+"Listing files",
+"a step of an agent"
+],
+[
+"Listed files in {0}",
+"a step of an agent, {0} is a folder"
+],
+[
+"Listed files",
+"a step of an agent"
+],
+[
+"Failed to create",
+"a step that went wrong: Failed to create <notes.md>"
+],
+[
+"Failed to delete",
+"a step that went wrong: Failed to delete <notes.md>"
+],
+[
+"Failed to rename",
+"a step that went wrong: Failed to rename <notes.md>"
+],
+[
+"Failed to edit",
+"a step that went wrong: Failed to edit <notes.md>"
+],
+[
+"Interrupted while creating",
+"a step that was stopped: Interrupted while creating <notes.md>"
+],
+[
+"Interrupted while deleting",
+"a step that was stopped: Interrupted while deleting <notes.md>"
+],
+[
+"Interrupted while renaming",
+"a step that was stopped: Interrupted while renaming <notes.md>"
+],
+[
+"Interrupted while editing",
+"a step that was stopped: Interrupted while editing <notes.md>"
+],
+[
+"Running web search:",
+"a step of an agent: Running web search: <value>"
+],
+[
+"Ran web search:",
+"a step of an agent: Ran web search: <value>"
+],
+[
+"Interrupted web search:",
+"a step of an agent: Interrupted web search: <value>"
+],
+[
+"Fetching:",
+"a step of an agent: Fetching: <value>"
+],
+[
+"Fetched:",
+"a step of an agent: Fetched: <value>"
+],
+[
+"Interrupted fetch:",
+"a step of an agent: Interrupted fetch: <value>"
+],
+[
+"Image generation failed",
+"a step of an agent: Image generation failed <value>"
+],
+[
+"Interrupted image generation",
+"a step of an agent: Interrupted image generation <value>"
+],
+[
+"Running subagent:",
+"a step of an agent: Running subagent: <value>"
+],
+[
+"Ran subagent:",
+"a step of an agent: Ran subagent: <value>"
+],
+[
+"Failed subagent:",
+"a step of an agent: Failed subagent: <value>"
+],
+[
+"Interrupted subagent:",
+"a step of an agent: Interrupted subagent: <value>"
+],
+[
+"Running tool:",
+"a step of an agent: Running tool: <value>"
+],
+[
+"Ran tool:",
+"a step of an agent: Ran tool: <value>"
+],
+[
+"Failed tool:",
+"a step of an agent: Failed tool: <value>"
+],
+[
+"Interrupted tool:",
+"a step of an agent: Interrupted tool: <value>"
+],
+[
+"Running workflow:",
+"a step of an agent: Running workflow: <value>"
+],
+[
+"Ran workflow:",
+"a step of an agent: Ran workflow: <value>"
+],
+[
+"Failed workflow:",
+"a step of an agent: Failed workflow: <value>"
+],
+[
+"Interrupted workflow:",
+"a step of an agent: Interrupted workflow: <value>"
+],
+[
+"Running in background:",
+"a step of an agent: Running in background: <value>"
+],
+[
+"Running background command:",
+"a step of an agent: Running background command: <value>"
+],
+[
+"Ran background command:",
+"a step of an agent: Ran background command: <value>"
+],
+[
+"Background command failed:",
+"a step of an agent: Background command failed: <value>"
+],
+[
+"Background command interrupted:",
+"a step of an agent: Background command interrupted: <value>"
+],
+[
+"Running background agent:",
+"a step of an agent: Running background agent: <value>"
+],
+[
+"Ran background agent:",
+"a step of an agent: Ran background agent: <value>"
+],
+[
+"Background agent failed:",
+"a step of an agent: Background agent failed: <value>"
+],
+[
+"Background agent interrupted:",
+"a step of an agent: Background agent interrupted: <value>"
+],
+[
+"to run",
+"Waiting for approval <to run> npm test"
+],
+[
+"to use",
+"Waiting for approval <to use> Calendar"
+],
+[
+"to edit",
+"Waiting for approval <to edit> notes.md"
+],
+[
+"Waiting for approval",
+null
+],
+[
+"Waiting for approval to edit",
+"Waiting for approval to edit <files>"
+],
+[
+"files",
+"Waiting for approval to edit <files>"
+],
+[
+"Permission denied:",
+"Permission denied: <file changes>"
+],
+[
+"Permission denied",
+null
+],
+[
+"file changes",
+"Permission denied: <file changes>"
+],
+[
+"Waiting for permissions",
+"a permission an agent asked people for: Waiting for permissions"
+],
+[
+"Waiting for permission",
+"a permission an agent asked people for: Waiting for permission"
+],
+[
+"Delivering permissions",
+"a permission an agent asked people for: Delivering permissions"
+],
+[
+"Delivering permission",
+"a permission an agent asked people for: Delivering permission"
+],
+[
+"Permission granted",
+"a permission an agent asked people for: Permission granted"
+],
+[
+"Permission granted:",
+"a permission an agent asked people for: Permission granted:"
+],
+[
+"Permission granted for this turn",
+"a permission an agent asked people for: Permission granted for this turn"
+],
+[
+"Permission granted for this session",
+"a permission an agent asked people for: Permission granted for this session"
+],
+[
+"Permission granted for this turn:",
+"a permission an agent asked people for: Permission granted for this turn:"
+],
+[
+"Permission granted for this session:",
+"a permission an agent asked people for: Permission granted for this session:"
+],
+[
+"Permission grant interrupted",
+"a permission an agent asked people for: Permission grant interrupted"
+],
+[
+"Permission grant interrupted:",
+"a permission an agent asked people for: Permission grant interrupted:"
+],
+[
+"Waiting for answer",
+"a question an agent asked people: Waiting for answer <Which color?>"
+],
+[
+"Waiting for answers to",
+"a question an agent asked people: Waiting for answers to <Which color?>"
+],
+[
+"Delivering answer",
+"a question an agent asked people: Delivering answer <Which color?>"
+],
+[
+"Delivering answers to",
+"a question an agent asked people: Delivering answers to <Which color?>"
+],
+[
+"Answered",
+"a question an agent asked people: Answered <Which color?>"
+],
+[
+"({0}/{1} agents)",
+"agents that are done and all of them"
+],
+[
+"{0}/{1} steps done",
+"steps of a plan"
+],
+[
+"assigned to",
+"a chat <assigned to> another chat"
+],
+[
+"released from",
+"a chat <released from> another chat"
+],
+[
+"transferred to",
+"a chat <transferred to> another chat"
+],
+[
+"parent",
+"a chat assigned to <parent>"
+],
+[
+"web search",
+"Ran web search: <web search>"
+],
+[
+"Context compacted",
+"the conversation was shortened"
+],
+[
+"Message edited",
+null
+],
+[
+"Running {0}",
+"a step an agent is doing now, {0} is a file or a command and must stay the last word: Running <npm test>"
+],
+[
+"Ran {0}",
+"a step an agent has finished, {0} is a file or a command and must stay the last word: Ran <npm test>"
+],
+[
+"Reading {0}",
+"a step an agent is doing now, {0} is a file or a command and must stay the last word: Reading <notes.md>"
+],
+[
+"Read {0}",
+"a step an agent has finished, {0} is a file or a command and must stay the last word: Read <notes.md>"
+],
+[
+"Creating {0}",
+"a step an agent is doing now, {0} is a file or a command and must stay the last word: Creating <notes.md>"
+],
+[
+"Created {0}",
+"a step an agent has finished, {0} is a file or a command and must stay the last word: Created <notes.md>"
+],
+[
+"Deleting {0}",
+"a step an agent is doing now, {0} is a file or a command and must stay the last word: Deleting <notes.md>"
+],
+[
+"Deleted {0}",
+"a step an agent has finished, {0} is a file or a command and must stay the last word: Deleted <notes.md>"
+],
+[
+"Editing {0}",
+"a step an agent is doing now, {0} is a file or a command and must stay the last word: Editing <notes.md>"
+],
+[
+"Edited {0}",
+"a step an agent has finished, {0} is a file or a command and must stay the last word: Edited <notes.md>"
+],
+[
+"Renaming {0}",
+"a step an agent is doing now, {0} is a file or a command and must stay the last word: Renaming <old.md -> new.md>"
+],
+[
+"Renamed {0}",
+"a step an agent has finished, {0} is a file or a command and must stay the last word: Renamed <old.md -> new.md>"
+],
+[
+"finished",
+"news of an agent in a chat: <Check the texts> finished"
+],
+[
+"failed",
+"news of an agent in a chat: <Check the texts> failed"
+],
+[
+"was interrupted",
+"news of an agent in a chat: <Check the texts> was interrupted"
+],
+[
+"needs attention",
+"news of an agent in a chat: <Check the texts> needs attention"
+],
+[
+"assigned to you",
+"news of a chat: <Check the texts> assigned to you"
+],
+[
+"unassigned",
+"news of a chat: <Check the texts> unassigned"
+],
+[
+"Delivered",
+"Delivered <Calendar> result"
+],
+[
+"result",
+"Delivered <Calendar> result"
+],
+[
+"Continued in",
+"Continued in </Users/me/shop>"
+],
+[
+"System Message",
+null
+],
+[
+"Sent to",
+"Sent to <Check the texts>"
+],
+[
+"Message from",
+"Message from <Check the texts>"
+],
+[
+"Automation",
+null
+],
+[
+"completed:",
+"an agent and its report: <Check the texts> completed: <report>"
+],
+[
+"failed:",
+"an agent and why it went wrong: <Check the texts> failed: <reason>"
+],
+[
+"interrupted:",
+"an agent and why it stopped: <Check the texts> interrupted: <reason>"
+],
+[
+"Child thread updates:",
+"heading above news from several agents"
+],
+[
+"interrupted",
+"state of a step"
+],
+[
+"error",
+"state of a step"
+],
+[
+"Working...",
+"the agent is working now"
+]
+]
+}

@@ -1,7 +1,7 @@
 /** Who an agent is: a backend developer, a tester, a designer. bb keeps no
  * role, so it is read from the title and the first task, and the user may
  * correct it. */
-import { getLang } from "./lang";
+import { base, fromEnglish } from "./lang";
 
 interface Role {
   ru: string;
@@ -36,8 +36,8 @@ export const ROLES = {
 export type RoleId = keyof typeof ROLES;
 export const ROLE_IDS = Object.keys(ROLES) as RoleId[];
 export const isRole = (id: unknown): id is RoleId => typeof id === "string" && id in ROLES;
-export const roleName = (id: RoleId) => ROLES[id][getLang()];
-export const roleMany = (id: RoleId) => ROLES[id].many[getLang() === "ru" ? 0 : 1];
+export const roleName = (id: RoleId) => fromEnglish(ROLES[id][base()]);
+export const roleMany = (id: RoleId) => fromEnglish(ROLES[id].many[base() === "ru" ? 0 : 1]);
 
 const LETTER = "[a-zа-яё]";
 const SIGNS = ROLE_IDS.filter((id) => ROLES[id].signs).map((id) => [id, new RegExp(`(?<!${LETTER})(?:${ROLES[id].signs.replaceAll("\\b", `(?!${LETTER})`)})`, "gi")] as const);

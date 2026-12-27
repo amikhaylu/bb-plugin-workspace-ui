@@ -7,6 +7,8 @@ import { RouterCard } from "./routercard";
 import { Crown, Sign, Tile, chatStatus, cx, dress, focus, useLooks, type Dressed } from "./ui";
 import { button, ModelSetting } from "./agent";
 import { byState, CrewBoard } from "./crew";
+import { ProjectFilter } from "./projectfilter";
+import { useStored } from "./store";
 
 const DAY = 86_400_000;
 
@@ -111,7 +113,14 @@ export function AgentsPage({ subPath }: { subPath: string }) {
       .sort((a, b) => Number(busy(b.agents) > 0) - Number(busy(a.agents) > 0) || touched(b.main) - touched(a.main));
   }, [threads, projects, looks, lang]);
   const one = subPath ? teams.filter((t) => t.main.id === decodeURIComponent(subPath)) : [];
-  const shown = one.length > 0 ? one : teams;
+  const [together, setTogether] = useStored("agents-together", false);
+  const [project, setProject] = useState<string | null>(null);
+  const own = teams.flatMap((t) => t.ws).filter((ws, i, all) => all.findIndex((x) => x.project.id === ws.project.id) === i);
+  const picked = own.some((ws) => ws.project.id === project) ? project : null;
+  const shown = one.length > 0 ? one : teams.filter((t) => !picked || t.ws.project.id === picked);
+  const choice = one.length === 0 && teams.length > 1;
+  const chatOf = useMemo(() => new Map(teams.flatMap((t) => t.agents.map((a) => [a.id, t.main.displayTitle] as const))), [teams]);
+  const all = useMemo(() => shown.flatMap((t) => t.agents), [teams, picked, subPath]);
   const working = teams.reduce((n, t) => n + busy(t.agents), 0);
 
   return (
@@ -127,7 +136,21 @@ export function AgentsPage({ subPath }: { subPath: string }) {
             <button type="button" onClick={() => navigate.toPluginPanel("agents")} className={cx(button, focus)}>{tr("Показать все чаты")}</button>
           ) : null}
         </div>
-        {shown.map(({ main, agents, ws }) => (
+        {choice ? (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div role="group" aria-label={tr("Как показать агентов")} className="flex rounded-full bg-foreground/[0.06] p-0.5">
+              {([[false, tr("По чатам")], [true, tr("Все вместе")]] as const).map(([on, name]) => (
+                <button key={name} type="button" aria-pressed={together === on} onClick={() => setTogether(on)} className={cx("h-8 cursor-pointer rounded-full px-3.5 text-[13px] text-foreground aria-pressed:bg-background aria-pressed:font-medium aria-pressed:shadow-sm", focus)}>{name}</button>
+              ))}
+            </div>
+            {own.length > 1 ? <ProjectFilter projects={own} count={(id) => teams.filter((t) => !id || t.ws.project.id === id).reduce((n, t) => n + t.agents.length, 0)} picked={picked} pick={setProject} /> : null}
+          </div>
+        ) : null}
+        {choice && together ? (
+          <section aria-label={tr("Все вместе")} className="ws-glass rounded-xl p-[18px]">
+            <CrewBoard agents={all} now={now} from={(t) => chatOf.get(t.id)} />
+          </section>
+        ) : shown.map(({ main, agents, ws }) => (
           <Team key={`${main.id}:${one.length}`} main={main} agents={agents} ws={ws} now={now} alone={shown.length === 1} />
         ))}
         {teams.length === 0 && status === "ready" ? (

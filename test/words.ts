@@ -4,8 +4,8 @@ import ts from "typescript";
 
 const RUSSIAN = /[А-Яа-яЁё]/;
 /** Files whose Russian is not said through tr(): prompts and
- * roles carry both languages side by side, and steps.ts only works while the interface is Russian. */
-const OWN_WAY = new Set(["en.ts", "helper.ts", "router.ts", "steps.ts", "lang.ts", "labels.ts", "roles.ts"]);
+ * roles carry both languages side by side. */
+const OWN_WAY = new Set(["en.ts", "helper.ts", "router.ts", "lang.ts", "labels.ts", "roles.ts"]);
 
 export function words(root: string) {
   const said = new Set<string>();
@@ -19,7 +19,7 @@ export function words(root: string) {
       return false;
     };
     const walk = (node: ts.Node) => {
-      if (ts.isCallExpression(node) && /^(tr|plural)$/.test(node.expression.getText())) {
+      if (ts.isCallExpression(node) && /^(tr|plural|given)$/.test(node.expression.getText())) {
         const plural = node.expression.getText() === "plural";
         node.arguments.forEach((arg, i) => {
           if (ts.isStringLiteral(arg) && RUSSIAN.test(arg.text)) {
