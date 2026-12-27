@@ -125,7 +125,7 @@ export function setPick(next: Pick) {
 
 /** Names this plugin gives to bb once, when it starts. bb draws them itself, so
  * they are given in English and said like the rest of bb's words. */
-const GIVEN = ["Что сейчас", "Следующая вкладка", "Предыдущая вкладка", "Команда", "Результаты", "Доска", "Агенты", "Коннекторы", "Поиск, новый чат и проекты в одной колонке", "Проекты слева, чаты, агенты и worktree справа"] as const;
+const GIVEN = ["Что сейчас", "Следующая вкладка", "Предыдущая вкладка", "Команда", "Результаты", "Доска", "Агенты", "Скиллы", "Коннекторы", "Поиск, новый чат и проекты в одной колонке", "Проекты слева, чаты, агенты и worktree справа"] as const;
 export const given = (russian: (typeof GIVEN)[number]) => EN[russian]!;
 const names = (): Phrases => Object.fromEntries(GIVEN.map((russian) => [EN[russian]!, base() === "ru" ? russian : fromEnglish(EN[russian]!)]));
 

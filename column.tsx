@@ -77,7 +77,8 @@ const WORDS: Record<string, string> = {
   "__bb__/new-thread": "Новый чат",
   "__bb__/search-threads": "Поиск bb",
   "__bb__/extensions": "Плагины",
-  "__bb__/skills": "Скиллы",
+  "__bb__/skills": "Каталог скиллов",
+  "workspace-ui/skills": "Скиллы",
   "workspace-ui/agents": "Агенты",
   "workspace-ui/results": "Результаты",
   "workspace-ui/connectors": "Коннекторы",
@@ -87,7 +88,7 @@ const NEW = "__bb__/new-thread";
 const AGENTS = "workspace-ui/agents";
 const RESULTS = "workspace-ui/results";
 /** What a user works with every day, in this order; the rest is under "Ещё". */
-const FIRST = [NEW, AGENTS, RESULTS, "__bb__/skills", "workspace-ui/connectors", "__bb__/automations"];
+const FIRST = [NEW, AGENTS, RESULTS, "workspace-ui/skills", "workspace-ui/connectors", "__bb__/automations"];
 
 function Place({ item, active, held, go, icon }: { item: Item; active: boolean; held: boolean; go: (id: string, split: boolean) => void; icon?: ReactNode }) {
   const { splitProps } = useNavigationSplit(item.id);

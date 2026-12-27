@@ -592,6 +592,7 @@ test("the column holds the few places to go, and the rest is one click away", as
     place("workspace-ui/connectors", "Connectors"),
     place("__bb__/automations", "Automations"),
     place("__bb__/skills", "Skills"),
+    place("workspace-ui/skills", "Скиллы"),
     place("workspace-ui/agents", "Агенты"),
   ];
   const top = (more: object) => renderSlot(app.experimentalSidebarNavigations[0]! as any, { isCompactViewport: false, placement: "list", experimental_Original: () => null } as any, { sidebarNavigation: { items, ...more } } as any);
@@ -602,7 +603,7 @@ test("the column holds the few places to go, and the rest is one click away", as
   expect(ui.container.querySelector("[data-ws-new-chat]")!.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
   fireEvent.click(ui.getByText("Ещё"));
   // What the user hid in bb is still reachable.
-  expect(lines()).toEqual(["Новый чат", "Агенты", "Скиллы", "Коннекторы", "Автоматизации", "Ещё", "Плагины", "Their page"]);
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Скиллы", "Коннекторы", "Автоматизации", "Ещё", "Плагины", "Their page", "Каталог скиллов"]);
   fireEvent.click(ui.getByText("Плагины"));
   fireEvent.click(ui.getByText("Агенты"), { metaKey: true });
   expect(JSON.stringify(ui.inspection.sidebarNavigationCalls)).toMatch(/extensions.*current.*agents.*split/);

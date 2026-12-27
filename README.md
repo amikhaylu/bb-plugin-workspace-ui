@@ -39,6 +39,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 📁 **Files beside the chat** | A switch at the top left, Chats / Files. Files shows the folder of the open chat as a code editor does: folders, search, and only what has changed. A click opens a file on the right, and the chat stays in the middle. |
 | 📌 **Nothing slips away unread** | When an agent finishes while you are still reading, the chat's message stays on the screen, and a small button leads to what is new. |
 | 🔌 **Connectors (MCP)** | Notion, Linear, Canva, Figma and others, connected once for every agent: Claude Code, Codex, OpenCode. Add, sign in, switch off and remove on one page, and see what only one of the agents has. Keys and addresses are never shown. |
+| 🧠 **Skills and ready-made agents** | Install one for all projects, for a group or for a single project, and see at a glance what works where. Find skills in the catalog, or paste a GitHub link and pick from what is there, however large the repository. Every agent gets them (Claude Code, Codex, OpenCode), and nothing is written into your repositories. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 | ⬆️ **Updates in sight** | When a new version is out, a card in the lower right corner and a line in the sidebar say so. One click installs it, and a short list tells what is new. |
@@ -71,7 +72,7 @@ The projects and chats in the pictures are made up.
 
 ## Good to know
 
-- Settings stay on your computer. The plugin itself sends nothing to the internet. When you ask for a language that is not ready, your model gets words of the interface to translate, never your messages.
+- Settings stay on your computer. The plugin itself sends nothing to the internet. bb reaches the services you connect, and skills you add come from GitHub. When you ask for a language that is not ready, your model gets words of the interface to translate, never your messages.
 - The Assistant, one chat over all projects, is created only when you open it. It needs Claude Code and uses its limit.
 - Show in folder works on macOS only.
 - The plugin restyles bb with CSS. After a bb update some parts may look standard for a while.

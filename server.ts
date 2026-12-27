@@ -1,9 +1,9 @@
 import { createResults } from "./made";
 import { NEWS } from "./news";
-import { cliCommand, defineCli, defineRpcContract, type BbPluginApi } from "@get-bb/plugin-sdk";
+import { cliCommand, defineCli, defineRpcContract, PluginCliError, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import onest from "./onest.json";
-import { EMPTY } from "./board";
+import { EMPTY, type Board } from "./board";
 import { COLORS } from "./colors";
 import { keyOf, menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings } from "./router";
 import { places, reveal } from "./reveal";
@@ -14,6 +14,8 @@ import { modelName } from "./modelname";
 import { isRole, ROLE_IDS, type RoleId } from "./roles";
 import { CATALOG } from "./catalog";
 import { addPlug, addressSchema, checkPlug, enablePlugs, loginToPlug, plugsSchema, plugStateSchema, readPlugs, removePlug, sharePlug, switchPlug } from "./plugs";
+import { createLibrary, findSchema, itemSchema, kindSchema, pathFrom, placesSchema } from "./library";
+import { ALL, groupPlace, projectPlace } from "./where";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
 
 /** What the windows speak; prompts and command output follow it. */
@@ -118,6 +120,27 @@ export const rpcContract = defineRpcContract({
   /** The address to open for signing in; null: only in bb's settings. */
   plug_login: { input: plugId.extend({ origin: z.string().url().max(300) }), output: z.string().nullable() },
   plug_share: { input: z.object({ agent: z.string().min(1).max(80), name: z.string().min(1).max(80), cloud: z.boolean() }), output: plugAdded.nullable() },
+  /** Skills and ready-made agents, and where each works. `plugins`: how many
+   * more come with bb's plugins. */
+  library: { input: z.null(), output: z.object({ items: z.array(itemSchema), plugins: z.number() }) },
+  library_place: { input: z.object({ id: z.string().max(100), places: placesSchema }), output: z.null() },
+  library_remove: { input: z.object({ id: z.string().max(100) }), output: z.null() },
+  library_show: { input: z.object({ id: z.string().max(100) }), output: z.object({ ok: z.boolean() }) },
+  /** The catalogue of skills; no words: what is popular now. */
+  library_find: {
+    input: z.object({ query: z.string().max(200) }),
+    output: z.array(z.object({ link: z.string(), name: z.string(), about: z.string(), repo: z.string(), installs: z.number() })),
+  },
+  /** What a repository on GitHub holds. `other`: how many of the other kind. */
+  library_look: {
+    input: z.object({ link: z.string().max(500), kind: kindSchema, query: z.string().max(200) }),
+    output: z.object({ repo: z.string(), total: z.number(), finds: z.array(findSchema), other: z.number() }),
+  },
+  /** No paths: the one skill the link names, or `all` by some words. */
+  library_add: {
+    input: z.object({ link: z.string().max(500), finds: z.array(findSchema.pick({ path: true, kind: true })).max(200), places: placesSchema, all: z.object({ kind: kindSchema, query: z.string().max(200) }).optional() }),
+    output: z.array(itemSchema),
+  },
   /** The files these chats have made. */
   results: {
     input: z.object({ threadIds: threadIds.max(200) }),
@@ -222,11 +245,63 @@ export default async function plugin(bb: BbPluginApi) {
     );
     return rows.filter((p) => p.models.length > 0);
   };
+  const kept = boardSchema.safeParse(await bb.storage.kv.get("board"));
+  let board: Board = kept.success ? kept.data : EMPTY;
+  const library = createLibrary(bb, () => board);
+  await library.start();
+  /** "all", "project", "group" or "group:Name", said on the command line. */
+  const placeSaid = (said: string, projectId: string | undefined) => {
+    const [what, ...rest] = said.split(":");
+    const name = rest.join(":").trim().toLowerCase();
+    const group = what === "group" ? board.groups.find((g) => (name ? g.name.trim().toLowerCase() === name : projectId && g.projects.includes(projectId))) : undefined;
+    const place = what === "all" ? ALL : what === "project" && projectId ? projectPlace(projectId) : group ? groupPlace(group.id) : null;
+    if (!place) throw new PluginCliError(`No such place: ${said}`, { code: "place_unknown", hint: `Use all, project${board.groups.map((g) => `, "group:${g.name}"`).join("")}` });
+    return place;
+  };
+  const reading = (kind: "skill" | "agent") =>
+    cliCommand({
+      summary: kind === "skill" ? "Read a skill the user installed, by its name" : "Read the instructions of a ready-made agent, by its name",
+      positionals: [{ name: "name", description: kind === "skill" ? "Name of the skill" : "Name of the agent", required: true }],
+      run: async (input, ctx) => {
+        const text = await library.read(kind, input.positionals.name, ctx.projectId);
+        if (!text) throw new PluginCliError(`No ${kind} called ${input.positionals.name}`, { code: "not_found", hint: "bb workspace-ui library WORDS finds one by words" });
+        return { exitCode: 0, stdout: kind === "agent" ? `${text.body}\n` : `Folder of this skill: ${text.folder}\nPaths in the text below are relative to it.\n\n${text.text}\n` };
+      },
+    });
   bb.cli.register(
     defineCli({
       name: "workspace-ui",
-      summary: "Models that agents may be started on",
+      summary: "Models that agents may be started on, skills and ready-made agents of a project",
       commands: {
+        skill: reading("skill"),
+        agent: reading("agent"),
+        library: cliCommand({
+          summary: "Skills and ready-made agents of this project, all or by words",
+          positionals: [{ name: "words", description: "Words from the name or the description" }],
+          run: async (input, ctx) => {
+            const all = library.here(ctx.projectId, input.positionals.words ?? "");
+            const list = all.slice(0, 60).map((e) => `${e.kind} ${e.name}: ${e.about.slice(0, 300)}`);
+            return { exitCode: 0, stdout: `${[...list, ...(all.length > 60 ? [`And ${all.length - 60} more: add words.`] : [])].join("\n") || "Nothing found"}\n` };
+          },
+        }),
+        add: cliCommand({
+          summary: "Add a skill's folder, an agent's .md file or a GitHub link, only when the user asks for it",
+          positionals: [{ name: "source", description: "Folder with a SKILL.md, an agent's .md file, or a link to one skill or agent on GitHub", required: true }],
+          options: { for: { type: "string", description: "Where it works: project (default), all, group or group:NAME" } },
+          run: async (input, ctx) => {
+            const place = placeSaid(input.options.for ?? "project", ctx.projectId);
+            const { source } = input.positionals;
+            if (!/^https?:/.test(source)) {
+              const item = await library.addFile(pathFrom(ctx.cwd, source), [place]);
+              return { exitCode: 0, stdout: `Added the ${item.kind} ${item.name}\n` };
+            }
+            const [skills, agents] = [await library.look(source, "skill", ""), await library.look(source, "agent", "")];
+            const finds = [...skills.finds, ...agents.finds];
+            if (skills.total + agents.total !== 1) throw new PluginCliError(`There are ${skills.total} skills and ${agents.total} agents at this link`, { code: "not_one", hint: `Link to one of them:\n${finds.slice(0, 40).map((f) => `https://github.com/${skills.repo}/tree/HEAD/${f.path}`).join("\n")}` });
+            const [item] = await library.add(source, finds, [place]);
+            return { exitCode: 0, stdout: `Added the ${item!.kind} ${item!.name}\n` };
+          },
+        }),
         models: cliCommand({
           summary: "Allowed models, what each is for and how much of the limit is left",
           run: async () => ({ exitCode: 0, stdout: menu(router, await catalog()) }),
@@ -412,15 +487,29 @@ export default async function plugin(bb: BbPluginApi) {
       return next;
     },
     router_catalog: () => catalog(),
-    board_get: async () => {
-      const parsed = boardSchema.safeParse(await bb.storage.kv.get("board"));
-      return parsed.success ? parsed.data : EMPTY;
-    },
-    board_set: async (board) => {
-      await bb.storage.kv.set("board", board);
+    board_get: () => board,
+    board_set: async (next) => {
+      await bb.storage.kv.set("board", next);
+      board = next;
       bb.realtime.publish("board", null);
-      return board;
+      await library.regroup(next.groups.map((g) => g.id));
+      return next;
     },
+    library: () => library.list(),
+    library_place: ({ id, places }) => library.place(id, places),
+    library_remove: ({ id }) => library.remove(id),
+    library_show: async ({ id }) => {
+      const file = await library.file(id);
+      return { ok: file !== null && (await reveal([file])) };
+    },
+    library_find: async ({ query }) => {
+      const { skills } = await bb.sdk.skills.registry.search({ ...(query.trim() ? { query: query.trim() } : {}), perPage: 30 });
+      return skills
+        .filter((s) => /^[\w.-]+\/[\w.-]+$/.test(s.source))
+        .map((s) => ({ link: `https://www.skills.sh/${s.source}/${encodeURIComponent(s.skillId)}`, name: s.name, about: s.summary ?? "", repo: s.source, installs: s.installs }));
+    },
+    library_look: ({ link, kind, query }) => library.look(link, kind, query),
+    library_add: ({ link, finds, places, all }) => library.add(link, finds, places, all),
     lang_set: async (lang) => {
       if (lang !== getLang()) {
         await speak(lang);
@@ -456,8 +545,10 @@ export default async function plugin(bb: BbPluginApi) {
 
   // Metadata only adds these words to the chat, never a tool or a permission.
   // The model rules go to main chats only: agents do the work, not hire.
-  bb.agents.configure(({ pluginMetadata, thread, origin }) => {
-    const instructions = pluginMetadata.role === "helper" ? INSTRUCTIONS[base()] : router.on && !thread.parentThreadId && origin.kind !== "fork" ? RULES[base()] : null;
+  bb.agents.configure(({ pluginMetadata, thread, origin, project, provider }) => {
+    const helper = pluginMetadata.role === "helper";
+    const main = !thread.parentThreadId && origin.kind !== "fork";
+    const instructions = [helper ? INSTRUCTIONS[base()] : router.on && main ? RULES[base()] : null, library.tell(project.id, provider.id, main && !helper, base())].filter(Boolean).join("\n\n");
     return { tools: [], skills: [], ...(instructions ? { instructions } : {}) };
   });
 }

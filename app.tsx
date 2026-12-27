@@ -43,6 +43,8 @@ import { useMaterial } from "./material";
 import { ColumnTop, line, lists, query as queryStore, SearchField, tops } from "./column";
 import { AgentsPage } from "./agents";
 import { ConnectorsPage } from "./connectors";
+import { SkillsPage } from "./skills";
+import { groupPlace, pageOf, projectPlace } from "./where";
 import { ResultsPage, ResultsTab, useHasResults } from "./results";
 import { addGroup, arrange, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
 import { useNewChatHere, usePickNewProject } from "./newproject";
@@ -754,6 +756,7 @@ function GroupHead(props: {
   remove: () => void;
 }) {
   const { group, closed } = props;
+  const navigate = useBbNavigate();
   const look = group.look ?? {};
   const [editing, setEditing] = useState(false);
   const [sure, setSure] = useState(false);
@@ -814,6 +817,9 @@ function GroupHead(props: {
               <Icon name="ChevronDown" className="size-4" />
             </button>
           </div>
+          <button type="button" onClick={() => navigate.toPluginPanel("skills", { subPath: pageOf("skill", groupPlace(group.id)) })} className={cx("ws-press mt-2 flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-foreground/15 text-xs text-foreground hover:bg-foreground/5", focus)}>
+            <Icon name="Zap" className="size-3.5" />{tr("Скиллы и агенты")}
+          </button>
           <button type="button" onClick={() => (sure ? props.remove() : setSure(true))} onBlur={() => setSure(false)} className={cx("ws-press mt-2 h-8 w-full cursor-pointer rounded-lg border border-foreground/15 text-xs hover:bg-foreground/5", TONE.error, focus)}>
             {sure ? tr("Точно убрать? Проекты останутся") : tr("Убрать группу")}
           </button>
@@ -1199,6 +1205,14 @@ function Workspaces(props: PluginThreadListProps) {
       onNavigate();
     },
   });
+  const toSkills = (id: string): Deed => ({
+    icon: "Zap",
+    words: tr("Скиллы и агенты"),
+    run: () => {
+      navigate.toPluginPanel("skills", { subPath: pageOf("skill", projectPlace(id)) });
+      onNavigate();
+    },
+  });
 
   if (side === "files") {
     const face = openChat && byProject.get(openChat.projectId);
@@ -1278,7 +1292,7 @@ function Workspaces(props: PluginThreadListProps) {
               size="size-8"
               deeds={
                 current
-                  ? [{ icon: "Palette", words: tr("Название, цвет и значок"), run: () => setEditing(true) }, toBoard(current.project.id), ...look]
+                  ? [{ icon: "Palette", words: tr("Название, цвет и значок"), run: () => setEditing(true) }, toSkills(current.project.id), toBoard(current.project.id), ...look]
                   : [
                       {
                         icon: "FolderPlus",
@@ -1345,6 +1359,7 @@ function Workspaces(props: PluginThreadListProps) {
                       deeds={[
                         { icon: "Palette", words: tr("Название, цвет и значок"), run: () => setDressing(id) },
                         { icon: "Filter", words: tr("Показать только этот проект"), run: () => pick(id) },
+                        toSkills(id),
                         toBoard(id),
                       ]}
                     />
@@ -1656,6 +1671,7 @@ export default definePluginApp((app) => {
   app.slots.navPanel({ id: "workspace", path: "workspace", title: given("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
   app.slots.navPanel({ id: "agents", path: "agents", title: given("Агенты"), icon: "Bot", component: AgentsPage });
   app.slots.navPanel({ id: "results", path: "results", title: given("Результаты"), icon: "Folder02", component: ResultsPage });
+  app.slots.navPanel({ id: "skills", path: "skills", title: given("Скиллы"), icon: "Zap", component: SkillsPage });
   app.slots.navPanel({ id: "connectors", path: "connectors", title: given("Коннекторы"), icon: "Plug02", component: ConnectorsPage });
   app.slots.experimental_threadHeaderTitle({ id: "chat", component: HeaderTabs });
   // One column instead of a strip of icons and a list beside it.

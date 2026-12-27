@@ -15,10 +15,10 @@ import { cx, focus, Menu, Switch } from "./ui";
 
 /** bb's own page of shared connections. */
 const LIST = "/settings/plugins/bb--mcp-gateway";
-const link = cx("cursor-pointer rounded text-[13px] font-medium text-foreground underline decoration-foreground/40 underline-offset-[3px] hover:decoration-foreground", focus);
-const strong = cx("ws-press flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/85 disabled:cursor-default disabled:opacity-60", focus);
+export const link = cx("cursor-pointer rounded text-[13px] font-medium text-foreground underline decoration-foreground/40 underline-offset-[3px] hover:decoration-foreground", focus);
+export const strong = cx("ws-press flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[10px] bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/85 disabled:cursor-default disabled:opacity-60", focus);
 const chip = "flex h-10 max-w-full items-center rounded-xl bg-foreground/[0.05] text-[13px] font-medium text-foreground";
-const field = cx("ws-field h-9 min-w-0 rounded-[10px] px-3 text-[13px] text-foreground placeholder:text-foreground/75", focus);
+export const field = cx("ws-field h-9 min-w-0 rounded-[10px] px-3 text-[13px] text-foreground placeholder:text-foreground/75", focus);
 /** Shown at once; the others are a click away. */
 const FEW = 8;
 const AGAIN = 3_000;
@@ -40,7 +40,7 @@ export function Logo({ name, size = "size-6 rounded-md", glyph = "size-4" }: { n
   );
 }
 
-function Card({ icon, title, about, children, side }: { icon: ReactNode; title: string; about: string; children?: ReactNode; side?: ReactNode }) {
+export function Card({ icon, title, about, children, side }: { icon: ReactNode; title: string; about: string; children?: ReactNode; side?: ReactNode }) {
   return (
     <section aria-label={title} className="ws-glass rounded-xl px-[18px] pb-[18px] pt-3.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

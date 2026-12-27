@@ -5,7 +5,7 @@ import ts from "typescript";
 const RUSSIAN = /[А-Яа-яЁё]/;
 /** Files whose Russian is not said through tr(): prompts and
  * roles carry both languages side by side. */
-const OWN_WAY = new Set(["en.ts", "helper.ts", "router.ts", "lang.ts", "labels.ts", "roles.ts"]);
+const OWN_WAY = new Set(["en.ts", "helper.ts", "router.ts", "telling.ts", "lang.ts", "labels.ts", "roles.ts"]);
 
 export function words(root: string) {
   const said = new Set<string>();

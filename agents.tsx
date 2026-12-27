@@ -134,7 +134,7 @@ export function AgentsPage({ subPath }: { subPath: string }) {
           </div>
           {one.length > 0 && teams.length > 1 ? (
             <button type="button" onClick={() => navigate.toPluginPanel("agents")} className={cx(button, focus)}>{tr("Показать все чаты")}</button>
-          ) : null}
+          ) : <button type="button" title={tr("Роли с инструкцией, которые чат может позвать на помощь")} onClick={() => navigate.toPluginPanel("skills", { subPath: "agents" })} className={cx(button, focus)}>{tr("Готовые агенты")}</button>}
         </div>
         {choice ? (
           <div className="flex flex-wrap items-center justify-between gap-3">

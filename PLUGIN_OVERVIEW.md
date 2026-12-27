@@ -2,21 +2,21 @@ The sidebar lists your projects instead of one long run of chats. All of bb can 
 
 ## What you get
 
-- **One calm column.** Search, new chat, agents, results, skills, connectors, automations, and below them your projects with their chats. The rest of bb is one click away under More.
+- **One calm column.** Search through titles and messages, new chat, agents, results, skills, connectors, automations, and below them your projects with their chats.
 - **Projects and groups.** Groups such as Work and Home, in your order. Each has its own name, color and icon.
 - **Signs instead of words.** A blinking dot means work in progress, a blue dot a new answer, a question mark that a chat waits for you, an exclamation mark an error.
 - **Start page.** Under the composer: what waits for you, running work, new answers, the latest results, your projects and what is left of your model limits.
-- **Board.** Opens from the start page. A column for each project, a card for each chat. There is a list view too.
+- **Board.** Opens from the start page. A column for each project, a card for each chat.
 - **Tabs.** Up to eight open chats in the header. Ctrl+Tab switches between them.
 - **Team of the chat.** Above the message field you see which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A tab beside the chat shows the steps and the last answer of each, with search and filters for a hundred agents.
 - **Agents page.** The teams of all chats on one page. Correct an agent's role or model, stop it, or archive finished ones.
-- **bb in your language.** English, Русский, Español, Deutsch, Français, Português, Italiano, Українська, Polski, Türkçe, 中文, 日本語 and 한국어 are ready: menus, settings, hints and the steps of agents. Any other language is made once by your own model. Messages, code and names stay as they are.
-- **Results.** Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need, start a new chat with a file, or go to the chat it came from.
+- **bb in your language.** English, Русский, Español, Deutsch, Français, Português, Italiano, Українська, Polski, Türkçe, 中文, 日本語 and 한국어 are ready: menus, settings, hints and the steps of agents. Your own model makes any other. Messages, code and names stay as they are.
+- **Results.** Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need or start a new chat with a file.
 - **Files beside the chat.** A switch at the top left, Chats / Files. Files shows the folder of the open chat as a code editor does: folders, search, and only what has changed. A click opens a file on the right, and the chat stays in the middle.
-- **Nothing slips away unread.** When an agent finishes while you are still reading, the chat's message stays on the screen, and a small button leads to what is new. Can be turned off.
+- **Nothing slips away unread.** When an agent finishes while you are still reading, the chat's message stays on the screen, and a small button leads to what is new.
 - **Connectors (MCP).** Notion, Linear, Canva, Figma and others, connected once for every agent: Claude Code, Codex, OpenCode. Add, sign in, switch off and remove on one page, and see what only one of the agents has. Keys and addresses are never shown.
-- **Looks.** Quiet, glass, or the same as bb. Eight ready colors, or your own for the background and the sidebar. Each part can be turned off.
-- **Search** through chat titles and message text.
+- **Skills and ready-made agents.** Installed for all projects, for a group or for one project, from the catalog or any GitHub link. Every agent gets them, and nothing is written into your repositories.
+- **Looks.** Quiet, glass, or the same as bb. Eight ready colors, or your own for the background and the sidebar.
 - **Updates in sight.** When a new version is out, a card in the lower right corner and a line in the sidebar say so. One click installs it, and a short list tells what is new.
 
 ## Where to change things
@@ -24,7 +24,6 @@ The sidebar lists your projects instead of one long run of chats. All of bb can 
 - **Look of the window, colors, list, font, language:** bb Settings, then Workspace UI.
 - **Name, color and icon of a project or group:** the three dots next to its name.
 - **Models for agents:** the Agents page.
-- **Feedback:** the last card of the plugin's settings.
 
 ## Optional
 
@@ -35,4 +34,4 @@ The sidebar lists your projects instead of one long run of chats. All of bb can 
 
 - Show in folder and small pictures of videos and office files work on macOS only.
 - The plugin restyles bb with CSS. After a bb update some parts may look standard for a while.
-- Settings stay on your computer. The plugin itself sends nothing to the internet; a service you connect is reached by bb. When you ask for a language that is not ready, your model gets words of the interface to translate, never your messages.
+- Settings stay on your computer. The plugin itself sends nothing to the internet; bb reaches the services you connect, and skills you add come from GitHub. When you ask for a language that is not ready, your model gets words of the interface to translate, never your messages.
