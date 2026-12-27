@@ -13,9 +13,10 @@ import type { rpcContract } from "./server";
 import { cx, dress, focus, Menu, nameBeside, Tile, useBoard, useLooks, type Deed } from "./ui";
 import { ALL, groupPlace, pageOf, projectPlace, search, toggled, type Item, type Kind } from "./where";
 
-/** bb's own page: the catalogue and what plugins bring. */
-const CATALOGUE = "/plugins/bb--skills/library";
-const FEW = 8;
+/** So many of each list are in sight, to see all the places at once; more of
+ * what was looked for. */
+const FEW = 3;
+const SOME = 8;
 const PAUSE = 350;
 type Rpc = ReturnType<typeof useRpc<typeof rpcContract>>;
 
@@ -74,8 +75,9 @@ function Readers({ ids }: { ids: readonly string[] }) {
   );
 }
 
-/** Where one works now, and the list of places to change it. */
-function Where({ item, spots, set, hold }: { item: Item; spots: readonly Spot[]; set: (places: string[]) => void; hold: (on: boolean) => void }) {
+/** Where one works now, and the list of places to change it. With `fresh` it is
+ * the button that adds one: a place is chosen, and the list closes. */
+function Where({ item, spots, set, hold = () => undefined, fresh }: { item: Item; spots: readonly Spot[]; set: (places: string[]) => void; hold?: (on: boolean) => void; fresh?: boolean }) {
   const { providers } = useProviders();
   const [open, show] = useState(false);
   const setOpen = (on: boolean) => (show(on), hold(on));
@@ -92,7 +94,7 @@ function Where({ item, spots, set, hold }: { item: Item; spots: readonly Spot[];
   const { places, home } = item;
   const called = (place: string) => (place === ALL ? tr("Везде") : spots.find((s) => s.place === place)?.name);
   const known = places.filter((p) => p === ALL || spots.some((s) => s.place === p));
-  const now = known.length > 1 ? plural(known.length, "место", "места", "мест") : known[0] ? called(known[0])! : !home ? tr("Нигде") : item.readers.includes("*") ? called(home) ?? tr("Нигде") : tr("Дать всем");
+  const now = fresh ? tr("Добавить") : known.length > 1 ? plural(known.length, "место", "места", "мест") : known[0] ? called(known[0])! : !home ? tr("Нигде") : item.readers.includes("*") ? called(home) ?? tr("Нигде") : tr("Дать всем");
   const everywhere = places.includes(ALL);
   const readers = providers.filter((p) => item.readers.includes(p.id)).map((p) => p.displayName).join(", ");
   const keys = (e: KeyboardEvent) => {
@@ -106,7 +108,7 @@ function Where({ item, spots, set, hold }: { item: Item; spots: readonly Spot[];
   };
   return (
     <div ref={box} onKeyDown={keys} className="relative shrink-0">
-      <button ref={main} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={tr("Где работает «{0}»: {1}", item.name, now)} title={tr("Где работает")} onClick={() => setOpen(!open)} className={cx("flex h-8 max-w-40 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/[0.06] pl-3 pr-2.5 text-[13px] text-foreground hover:bg-foreground/10", focus)}>
+      <button ref={main} type="button" aria-haspopup="menu" aria-expanded={open} aria-label={fresh ? tr("Добавить «{0}»", item.name) : tr("Где работает «{0}»: {1}", item.name, now)} title={fresh ? tr("Выбрать, где он нужен") : tr("Где работает")} onClick={() => setOpen(!open)} className={cx("flex h-8 max-w-40 cursor-pointer items-center gap-1.5 rounded-full bg-foreground/[0.06] pl-3 pr-2.5 text-[13px] text-foreground hover:bg-foreground/10", focus)}>
         <span className="truncate">{now}</span>
         <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
       </button>
@@ -118,7 +120,7 @@ function Where({ item, spots, set, hold }: { item: Item; spots: readonly Spot[];
               const covered = (everywhere && spot.place !== ALL) || (home === spot.place && item.readers.includes("*"));
               const on = covered || places.includes(spot.place);
               return (
-                <button key={spot.place} type="button" role="menuitemcheckbox" aria-checked={on} disabled={covered} onClick={() => set(toggled(places, spot.place, !on))} className={cx("flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg py-1 pr-2 text-left text-[13px] text-foreground outline-none hover:bg-foreground/7 focus-visible:bg-foreground/7 disabled:cursor-default disabled:opacity-60", spot.group ? "pl-8" : "pl-2")}>
+                <button key={spot.place} type="button" role="menuitemcheckbox" aria-checked={on} disabled={covered} onClick={() => { if (fresh) setOpen(false); set(toggled(places, spot.place, !on)); }} className={cx("flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg py-1 pr-2 text-left text-[13px] text-foreground outline-none hover:bg-foreground/7 focus-visible:bg-foreground/7 disabled:cursor-default disabled:opacity-60", spot.group ? "pl-8" : "pl-2")}>
                   <span aria-hidden className={cx("grid size-4 shrink-0 place-items-center rounded-[5px]", on ? "bg-foreground text-background" : "ring-1 ring-inset ring-foreground/45")}>{on ? <Icon name="Check" className="size-3" /> : null}</span>
                   <Sign spot={spot} size="size-[22px] rounded-[7px] text-xs" />
                   <span className="min-w-0 flex-1 truncate">{spot.name}</span>
@@ -191,6 +193,72 @@ interface Offer {
   here: boolean;
   add: () => Promise<unknown>;
 }
+function Offered({ offer: { name, about, sign, url }, bad, done, children }: { offer: Pick<Offer, "name" | "about" | "sign" | "url">; bad: boolean; done: boolean; children: ReactNode }) {
+  const navigate = useBbNavigate();
+  return (
+    <li className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-foreground/[0.03]">
+      <span translate="no" className="min-w-0 flex-1">
+        {url ? <button type="button" title={tr("Посмотреть на сайте")} onClick={() => navigate.openUrl(url)} className={cx("block max-w-full cursor-pointer truncate rounded text-left text-sm font-medium leading-5 text-foreground underline-offset-[3px] hover:underline", focus)}>{name}</button> : <span className="block truncate text-sm font-medium leading-5 text-foreground">{name}</span>}
+        <span className="block truncate text-xs leading-4 text-foreground/80">{about}</span>
+        {bad ? <span role="alert" className="block text-xs text-red-800 dark:text-red-300">{tr("Не добавилось. Попробуйте ещё раз.")}</span> : null}
+      </span>
+      {sign}
+      {done ? <span className="flex h-8 shrink-0 items-center gap-1.5 px-2 text-[13px] text-emerald-800 dark:text-emerald-300"><Icon name="Check" className="size-3.5" />{tr("Добавлен")}</span> : children}
+    </li>
+  );
+}
+const Installs = ({ count }: { count: number }) => <span title={tr("Установок: {0}", count)} className="flex items-center gap-1 text-xs tabular-nums text-foreground/75"><Icon name="Download" className="size-3.5" />{new Intl.NumberFormat(getLang(), { notation: "compact" }).format(count)}</span>;
+
+/** The first few of a list, and the rest on a click. */
+function Folded({ few, children }: { few: number; children: readonly ReactNode[] }) {
+  const [long, setLong] = useState(false);
+  const cut = children.length > few + 1;
+  if (children.length === 0) return null;
+  return (
+    <>
+      <ul className="-mx-2 mt-2">{cut && !long ? children.slice(0, few) : children}</ul>
+      {cut ? <button type="button" aria-expanded={long} onClick={() => setLong(!long)} className={cx(link, "mt-1")}>{long ? tr("Свернуть") : tr("Ещё {0}", children.length - few)}</button> : null}
+    </>
+  );
+}
+
+/** Skills of the catalogue that the user has not got: the popular ones, or
+ * those with the words the page is searched for. */
+function Catalogue({ items, query, spots, rpc, reload }: { items: readonly Item[]; query: string; spots: readonly Spot[]; rpc: Rpc; reload: () => void }) {
+  type Rows = Awaited<ReturnType<typeof rpc.call<"library_find">>>;
+  const [found, setFound] = useState<{ words: string; rows: Rows | null } | null>(null);
+  const [added, setAdded] = useState<string[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [bad, setBad] = useState<string | null>(null);
+  const words = query.trim();
+  useEffect(() => {
+    let live = true;
+    const timer = setTimeout(() => rpc.call("library_find", { query: words }).then((rows) => live && setFound({ words, rows }), () => live && setFound({ words, rows: null })), words ? PAUSE : 0);
+    return () => ((live = false), clearTimeout(timer));
+  }, [words, rpc]);
+  const add = (key: string, places: string[]) => {
+    setBusy(key);
+    setBad(null);
+    void rpc.call("library_add", { link: key, finds: [], places }).then(() => (setAdded((all) => [...all, key]), reload()), () => setBad(key)).finally(() => setBusy(null));
+  };
+  const names = new Set(items.map((i) => i.name.toLowerCase()));
+  const rows = (found?.rows ?? []).filter((r) => added.includes(r.link) || !names.has(r.name.toLowerCase()));
+  const ready = found?.words === words;
+  return (
+    <Card icon={<Icon name="Search" className="size-4" />} title={tr("Каталог")} about={words ? tr("Скиллы с такими словами, которых у вас ещё нет") : tr("Популярные скиллы, которых у вас ещё нет")} side={ready ? null : <Icon name="LoaderCircle" aria-label={tr("Ищу")} className="size-4 text-foreground/75 motion-safe:animate-spin" />}>
+      <Folded key={words ? "found" : "popular"} few={words ? SOME : FEW}>
+        {rows.map((r) => (
+          <Offered key={r.link} offer={{ name: r.name, about: r.about ? `${r.repo}: ${r.about}` : r.repo, url: r.link, sign: <Installs count={r.installs} /> }} bad={bad === r.link} done={added.includes(r.link)}>
+            {busy === r.link ? <Icon name="LoaderCircle" className="mx-5 size-4 shrink-0 text-foreground/75 motion-safe:animate-spin" /> : <Where fresh item={{ id: r.link, kind: "skill", name: r.name, about: r.about, places: [], home: null, readers: [], from: null }} spots={spots} set={(places) => add(r.link, places)} />}
+          </Offered>
+        ))}
+      </Folded>
+      {ready && rows.length === 0 ? <p className="mt-2.5 text-[13px] text-foreground/80">{found.rows ? tr("Ничего не нашлось.") : tr("Каталог не отвечает. Попробуйте ещё раз или вставьте ссылку на GitHub.")}</p> : null}
+      <p className="mt-2.5 text-pretty text-xs text-foreground/80">{tr("Это инструкции, которым агент будет следовать. Берите их у тех, кому доверяете.")}</p>
+    </Card>
+  );
+}
+
 interface Shown {
   title: string;
   offers: Offer[];
@@ -224,7 +292,6 @@ function Adding({ kind, spot, items, rpc, reload, close, turn, text, setText }: 
     if (asked.includes("/") && !repo) return setFound("failed");
     if (!repo && kind === "agent") return setFound(null);
     setFound("asking");
-    const compact = new Intl.NumberFormat(getLang(), { notation: "compact" });
     const timer = setTimeout(
       () => {
         const answer: Promise<Shown> = repo
@@ -238,7 +305,7 @@ function Adding({ kind, spot, items, rpc, reload, close, turn, text, setText }: 
           : rpc.call("library_find", { query: asked }).then((rows) => ({
               title: asked ? tr("В каталоге") : tr("Популярное в каталоге"),
               total: rows.length,
-              offers: rows.map((r) => ({ key: r.link, name: r.name, about: r.about ? `${r.repo}: ${r.about}` : r.repo, url: r.link, here: items.some((i) => i.kind === kind && i.name === r.name && i.from?.startsWith(`${r.repo}/`) && (i.places.includes(spot.place) || i.places.includes(ALL))), sign: <span title={tr("Установок: {0}", r.installs)} className="flex items-center gap-1 text-xs tabular-nums text-foreground/75"><Icon name="Download" className="size-3.5" />{compact.format(r.installs)}</span>, add: () => rpc.call("library_add", { link: r.link, finds: [], places: place }) })),
+              offers: rows.map((r) => ({ key: r.link, name: r.name, about: r.about ? `${r.repo}: ${r.about}` : r.repo, url: r.link, here: items.some((i) => i.kind === kind && i.name === r.name && i.from?.startsWith(`${r.repo}/`) && (i.places.includes(spot.place) || i.places.includes(ALL))), sign: <Installs count={r.installs} />, add: () => rpc.call("library_add", { link: r.link, finds: [], places: place }) })),
             }));
         answer.then((shown) => live && setFound(shown), () => live && setFound("failed"));
       },
@@ -249,20 +316,10 @@ function Adding({ kind, spot, items, rpc, reload, close, turn, text, setText }: 
   /** What the user has already, only not for this place. */
   const mine = repo || !asked ? [] : search(items.filter((i) => i.kind === kind && !i.places.includes(spot.place) && !i.places.includes(ALL)), asked).slice(0, 5);
   const shown = found && typeof found === "object" ? found : null;
-  const row = ({ key, name, about, sign, url, here, add: deed }: Offer) => (
-    <li key={key} className="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-foreground/[0.03]">
-      <span translate="no" className="min-w-0 flex-1">
-        {url ? <button type="button" title={tr("Посмотреть на сайте")} onClick={() => navigate.openUrl(url)} className={cx("block max-w-full cursor-pointer truncate rounded text-left text-sm font-medium leading-5 text-foreground underline-offset-[3px] hover:underline", focus)}>{name}</button> : <span className="block truncate text-sm font-medium leading-5 text-foreground">{name}</span>}
-        <span className="block truncate text-xs leading-4 text-foreground/80">{about}</span>
-        {bad === key ? <span role="alert" className="block text-xs text-red-800 dark:text-red-300">{tr("Не добавилось. Попробуйте ещё раз.")}</span> : null}
-      </span>
-      {sign}
-      {here || added.includes(key) ? (
-        <span className="flex h-8 shrink-0 items-center gap-1.5 px-2 text-[13px] text-emerald-800 dark:text-emerald-300"><Icon name="Check" className="size-3.5" />{tr("Добавлен")}</span>
-      ) : (
-        <button type="button" disabled={busy !== null} aria-label={tr("Добавить «{0}»", name)} onClick={() => add(deed, key)} className={cx(button, "shrink-0", focus)}>{busy === key ? <Icon name="LoaderCircle" className="size-3.5 motion-safe:animate-spin" /> : tr("Добавить")}</button>
-      )}
-    </li>
+  const row = (offer: Offer) => (
+    <Offered key={offer.key} offer={offer} bad={bad === offer.key} done={offer.here || added.includes(offer.key)}>
+      <button type="button" disabled={busy !== null} aria-label={tr("Добавить «{0}»", offer.name)} onClick={() => add(offer.add, offer.key)} className={cx(button, "shrink-0", focus)}>{busy === offer.key ? <Icon name="LoaderCircle" className="size-3.5 motion-safe:animate-spin" /> : tr("Добавить")}</button>
+    </Offered>
   );
   const make = () =>
     navigate.toCompose({
@@ -288,13 +345,13 @@ function Adding({ kind, spot, items, rpc, reload, close, turn, text, setText }: 
         <>
           <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2">
             <h4 className="text-[13px] font-semibold text-foreground">{shown.title}{repo && shown.total > 0 ? <span className="ml-1.5 font-normal tabular-nums text-foreground/75">{shown.total}</span> : null}</h4>
-            {shown.other !== undefined && (shown.total > FEW || narrow) ? <input type="text" value={narrow} onChange={(e) => setNarrow(e.target.value)} maxLength={100} aria-label={tr("Найти в этом репозитории")} placeholder={tr("Найти в этом репозитории")} className={cx(field, "h-8 flex-[1_1_180px] sm:max-w-64")} /> : null}
+            {shown.other !== undefined && (shown.total > SOME || narrow) ? <input type="text" value={narrow} onChange={(e) => setNarrow(e.target.value)} maxLength={100} aria-label={tr("Найти в этом репозитории")} placeholder={tr("Найти в этом репозитории")} className={cx(field, "h-8 flex-[1_1_180px] sm:max-w-64")} /> : null}
             {shown.all ? <button type="button" disabled={busy !== null} onClick={() => add(shown.all!, "all")} className={cx(link, "flex items-center gap-1.5 disabled:cursor-default")}>{busy === "all" ? <Icon name="LoaderCircle" className="size-3.5 motion-safe:animate-spin" /> : null}{tr("Добавить все: {0}", shown.total)}</button> : null}
           </div>
           {bad === "all" ? <p role="alert" className="mt-1 text-xs text-red-800 dark:text-red-300">{tr("Не добавилось. Попробуйте ещё раз.")}</p> : null}
-          {shown.offers.length > 0 ? <ul className="-mx-2 mt-1">{(many ? shown.offers : shown.offers.slice(0, FEW)).map((o) => row(added.includes("all") ? { ...o, here: true } : o))}</ul> : <p className="mt-1.5 text-[13px] text-foreground/80">{narrow || !repo ? tr("Ничего не нашлось.") : kind === "skill" ? tr("Здесь нет скиллов.") : tr("Здесь нет готовых агентов.")}</p>}
+          {shown.offers.length > 0 ? <ul className="-mx-2 mt-1">{(many ? shown.offers : shown.offers.slice(0, SOME)).map((o) => row(added.includes("all") ? { ...o, here: true } : o))}</ul> : <p className="mt-1.5 text-[13px] text-foreground/80">{narrow || !repo ? tr("Ничего не нашлось.") : kind === "skill" ? tr("Здесь нет скиллов.") : tr("Здесь нет готовых агентов.")}</p>}
           <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1">
-            {!many && shown.offers.length > FEW ? <button type="button" onClick={() => setMany(true)} className={link}>{tr("Ещё {0}", shown.offers.length - FEW)}</button> : null}
+            {!many && shown.offers.length > SOME ? <button type="button" onClick={() => setMany(true)} className={link}>{tr("Ещё {0}", shown.offers.length - SOME)}</button> : null}
             {many && shown.total > shown.offers.length ? <span className="text-xs text-foreground/80">{tr("Остальные найдутся по словам.")}</span> : null}
             {shown.other ? <button type="button" onClick={turn} className={link}>{kind === "skill" ? tr("Здесь есть и готовые агенты: {0}", shown.other) : tr("Здесь есть и скиллы: {0}", shown.other)}</button> : null}
           </div>
@@ -316,12 +373,11 @@ export function SkillsPage({ subPath }: { subPath: string }) {
   const kind: Kind = side === "agents" ? "agent" : "skill";
   /** Narrowed to one place: what is its own, then what reaches it from above. */
   const one = spots.find((s) => s.place === decodeURIComponent(asked));
-  const [all, setAll] = useState<{ items: Item[]; plugins: number } | null>(null);
+  const [all, setAll] = useState<{ items: Item[]; plugins: { name: string; about: string }[] } | null>(null);
   const [failed, setFailed] = useState(false);
   const [adding, setAdding] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [query, setQuery] = useState("");
-  const [long, setLong] = useState<string[]>([]);
   const load = useCallback(() => void rpc.call("library", null).then((found) => (setAll(found), setFailed(false)), () => setFailed(true)), [rpc]);
   useEffect(() => {
     load();
@@ -336,6 +392,8 @@ export function SkillsPage({ subPath }: { subPath: string }) {
   };
   const turn = (to: Kind) => go(to, one?.place);
   const own = (all?.items ?? []).filter((i) => i.kind === kind);
+  /** The words of the search go to the catalogue too. */
+  const wide = kind === "skill" && !one;
   const seen = query.trim() ? search(own, query) : [...own].sort((a, b) => a.name.localeCompare(b.name));
   /** While its list of places is open, a row keeps to where it was. */
   const [held, setHeld] = useState<Pick<Item, "id" | "places"> | null>(null);
@@ -344,15 +402,16 @@ export function SkillsPage({ subPath }: { subPath: string }) {
   const hold = ({ id, places }: Item, on: boolean) => (on ? setHeld({ id, places }) : void setTimeout(() => setHeld((now) => (now?.id === id ? null : now)), 200));
   const placesOf = (i: Item) => (held?.id === i.id ? held.places : i.places);
   const at = (place: string) => seen.filter((i) => placesOf(i).includes(place) || i.home === place);
-  const full = one ? [one.place, one.group, ALL].flatMap((p) => spots.find((s) => s.place === p) ?? []).filter((s, i, list) => list.indexOf(s) === i) : spots.filter((s) => s.place === ALL || s.place === adding || at(s.place).length > 0);
+  const full = one ? [one.place, one.group, ALL].flatMap((p) => spots.find((s) => s.place === p) ?? []).filter((s, i, list) => list.indexOf(s) === i) : spots.filter((s) => (s.place === ALL && !(wide && query.trim())) || s.place === adding || at(s.place).length > 0);
   const empty = query.trim() || one ? [] : spots.filter((s) => !full.includes(s));
   const idle = seen.filter((i) => i.home === null && !placesOf(i).some((p) => spots.some((s) => s.place === p)));
-  const list = (key: string, rows: readonly Item[], spot?: Spot) => (
-    <>
-      {rows.length > 0 ? <ul className="-mx-2 mt-2">{(long.includes(key) ? rows : rows.slice(0, FEW)).map((item) => <Row key={item.id} item={item} spot={spot} spots={spots} rpc={rpc} reload={load} hold={(on) => hold(item, on)} />)}</ul> : null}
-      {rows.length > FEW ? <button type="button" onClick={() => setLong(long.includes(key) ? long.filter((k) => k !== key) : [...long, key])} className={cx(link, "mt-1")}>{long.includes(key) ? tr("Свернуть") : tr("Ещё {0}", rows.length - FEW)}</button> : null}
-    </>
+  const few = query.trim() || one ? SOME : FEW;
+  const list = (rows: readonly Item[], spot?: Spot) => (
+    <Folded key={kind} few={few}>
+      {rows.map((item) => <Row key={item.id} item={item} spot={spot} spots={spots} rpc={rpc} reload={load} hold={(on) => hold(item, on)} />)}
+    </Folded>
   );
+  const plugins = wide ? search(all?.plugins ?? [], query) : [];
   return (
     <div className="h-full overflow-y-auto p-4 md:p-6" translate={lang === "en" ? "no" : undefined}>
       <div className="mx-auto w-full max-w-[880px] space-y-4">
@@ -364,7 +423,7 @@ export function SkillsPage({ subPath }: { subPath: string }) {
           <div role="group" aria-label={tr("Что показать")} className="flex rounded-full bg-foreground/[0.06] p-0.5">
             {(["skill", "agent"] as const).map((k) => <button key={k} type="button" aria-pressed={k === kind} onClick={() => turn(k)} className={cx(chosen, focus)}>{k === "skill" ? tr("Скиллы") : tr("Готовые агенты")}</button>)}
           </div>
-          {own.length > FEW ? <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={100} aria-label={tr("Найти среди своих")} placeholder={tr("Найти среди своих")} className={cx(field, "w-full sm:w-56")} /> : null}
+          {wide || own.length > FEW ? <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} maxLength={100} aria-label={wide ? tr("Найти скилл") : tr("Найти среди своих")} placeholder={wide ? tr("Найти скилл") : tr("Найти среди своих")} className={cx(field, "w-full sm:w-56")} /> : null}
         </div>
         {failed && !all ? (
           <div role="alert" className="ws-glass flex flex-wrap items-center justify-between gap-3 rounded-xl px-[18px] py-3 text-sm text-foreground">
@@ -377,11 +436,11 @@ export function SkillsPage({ subPath }: { subPath: string }) {
             {full.map((spot) => (
               <Card key={spot.place} icon={<Sign spot={spot} size="size-8 rounded-lg text-sm" />} title={spot.name} about={spot.about} side={<button type="button" aria-expanded={adding === spot.place} onClick={() => open(adding === spot.place ? null : spot.place)} className={cx(button, "flex items-center gap-1.5", focus)}>{adding === spot.place ? tr("Закрыть") : <><Icon name="Plus" className="size-3.5" />{tr("Добавить")}</>}</button>}>
                 {adding === spot.place ? <Adding key={kind} kind={kind} spot={spot} items={own} rpc={rpc} reload={load} close={() => open(null)} turn={() => turn(kind === "skill" ? "agent" : "skill")} text={text} setText={setText} /> : null}
-                <div className={adding === spot.place && at(spot.place).length > 0 ? "mt-3.5 border-t border-foreground/10" : undefined}>{list(spot.place, at(spot.place), spot)}</div>
+                <div className={adding === spot.place && at(spot.place).length > 0 ? "mt-3.5 border-t border-foreground/10" : undefined}>{list(at(spot.place), spot)}</div>
                 {at(spot.place).length === 0 && adding !== spot.place ? <p className="mt-2.5 text-[13px] text-foreground/80">{query.trim() ? tr("Ничего не нашлось.") : tr("Пока пусто.")}</p> : null}
               </Card>
             ))}
-            {idle.length > 0 && !one ? <Card icon={<Icon name="EyeOff" fallback="X" className="size-4" />} title={tr("Нигде не включены")} about={tr("Отметьте, где они нужны, или уберите совсем")}>{list("idle", idle)}</Card> : null}
+            {idle.length > 0 && !one ? <Card icon={<Icon name="EyeOff" fallback="X" className="size-4" />} title={tr("Нигде не включены")} about={tr("Отметьте, где они нужны, или уберите совсем")}>{list(idle)}</Card> : null}
             {empty.length > 0 ? (
               <section aria-label={tr("Добавить в группу или проект")} className="px-1">
                 <h3 className="text-[13px] font-semibold text-foreground">{tr("Добавить в группу или проект")}</h3>
@@ -398,7 +457,19 @@ export function SkillsPage({ subPath }: { subPath: string }) {
                 </ul>
               </section>
             ) : null}
-            {kind === "skill" && all.plugins > 0 ? <p className="px-1 text-xs text-foreground/80">{tr("Ещё {0} дают плагины bb, они работают везде:", plural(all.plugins, "скилл", "скилла", "скиллов"))} <a href={CATALOGUE} className={cx(link, "text-xs")}>{tr("каталог bb")}</a></p> : null}
+            {wide && adding === null ? <Catalogue items={own} query={query} spots={spots} rpc={rpc} reload={load} /> : null}
+            {plugins.length > 0 ? (
+              <Card icon={<Icon name="Puzzle" fallback="Plug02" className="size-4" />} title={tr("От bb и его плагинов")} about={tr("Работают везде, пока включён сам плагин")}>
+                <Folded few={few}>
+                  {plugins.map((p) => (
+                    <li key={p.name} translate="no" className="rounded-xl px-2 py-1.5">
+                      <span className="block truncate text-sm font-medium leading-5 text-foreground">{p.name}</span>
+                      <span title={p.about} className="block truncate text-xs leading-4 text-foreground/80">{p.about}</span>
+                    </li>
+                  ))}
+                </Folded>
+              </Card>
+            ) : null}
           </>
         ) : null}
       </div>

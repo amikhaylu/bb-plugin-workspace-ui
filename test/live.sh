@@ -84,6 +84,8 @@ corner() { S="ws-corner"; R="**/api/v1/plugins/workspace-ui/rpc"
   agent-browser --session "$S" network unroute "$R/update_get" >/dev/null
   agent-browser --session "$S" network route "$R/update_get" --body '{"ok":true,"result":{"version":"1.0.0","to":"9.9.9","news":false}}' >/dev/null
   agent-browser --session "$S" open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '.ws-corner'; sleep 1
+  # A long chat changes its height while it scrolls; the card has to stay where it is.
+  agent-browser --session "$S" mouse move 800 200 >/dev/null; for D in -5000 3000 9000; do agent-browser --session "$S" mouse wheel $D >/dev/null; sleep 1; done
   agent-browser --session "$S" eval '(async()=>{const c=document.querySelector(".ws-corner"),f=document.querySelector("main [data-scroll-footer]");if(!c||!f)return "FAIL no card over the chat";let gap=0,top=0;for(let i=0;i<100;i++){const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();gap=b.top-a.bottom;top=a.top;if(Math.abs(gap-12)<2)break;await new Promise(r=>setTimeout(r,100))}c.querySelector("button").click();return (Math.abs(gap-12)<2&&top>0?"ok ":"FAIL ")+"over a chat, "+Math.round(gap)+" above the composer"})()'
   ready '.ws-call'
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done

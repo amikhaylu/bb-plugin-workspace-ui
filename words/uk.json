@@ -6812,7 +6812,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "Наприклад, «Особисте» та «Робота». Створіть групу через три крапки біля «Проєкти», а тоді перетягніть у неї проєкти. Перетягуванням можна змінювати й порядок.",
 "Appearance": "Вигляд",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "Три крапки проєкту чи групи: назва, колір і значок. Чат і його вкладки набувають кольору відкритого проєкту.",
-"bb search": "Пошук bb",
 "Plugins": "Плагіни",
 "Skills": "Навички",
 "Places": "Місця",
@@ -7323,7 +7322,6 @@
 "few": "{0} інструменти",
 "many": "{0} інструментів"
 },
-"Skills catalog": "Каталог навичок",
 "Only in this project": "Лише в цьому проєкті",
 "In all projects": "В усіх проєктах",
 "Works in any chat": "Працює в будь-якому чаті",
@@ -7381,8 +7379,6 @@
 "Not used anywhere": "Ніде не ввімкнені",
 "Tick where they are needed, or remove them": "Позначте, де вони потрібні, або приберіть зовсім",
 "Add to a group or a project": "Додати до групи або проєкту",
-"Another {0} come with bb’s plugins and work everywhere:": "Ще {0} дають плагіни bb, вони працюють усюди:",
-"bb’s catalog": "каталог bb",
 "Roles with instructions that a chat can call in to help": "Ролі з інструкцією, які чат може покликати на допомогу",
 "Give to all": "Дати всім",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Навички й готові агенти працюють усюди, у групі або в одному проєкті: «Навички» в меню ліворуч",
@@ -7406,6 +7402,13 @@
 "This is the latest version, checked at {0}": "Це остання версія, перевірено о {0}",
 "A new version will show up here by itself": "Нова версія з’явиться тут сама",
 "Plugin version": "Версія плагіна",
-"Check for updates": "Перевірити оновлення"
+"Check for updates": "Перевірити оновлення",
+"Choose where it is needed": "Вибрати, де вона потрібна",
+"Catalog": "Каталог",
+"Skills with these words that you do not have yet": "Навички з такими словами, яких у вас ще немає",
+"Popular skills that you do not have yet": "Популярні навички, яких у вас ще немає",
+"Find a skill": "Знайти навичку",
+"From bb and its plugins": "Від bb і його плагінів",
+"Work everywhere while the plugin itself is on": "Працюють усюди, поки ввімкнено сам плагін"
 }
 }

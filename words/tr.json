@@ -6592,7 +6592,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "Örneğin “Kişisel” ve “İş”. “Projeler”in yanındaki üç noktadan bir grup oluşturun, sonra projeleri içine sürükleyin. Sürükleyerek sırayı da değiştirebilirsiniz.",
 "Appearance": "Görünüm",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "Bir projenin veya grubun üç noktası: ad, renk ve simge. Sohbet ve sekmeleri açık projenin rengini alır.",
-"bb search": "bb araması",
 "Plugins": "Eklentiler",
 "Skills": "Beceriler",
 "Places": "Yerler",
@@ -7066,7 +7065,6 @@
 "one": "{0} araç",
 "other": "{0} araç"
 },
-"Skills catalog": "Beceri kataloğu",
 "Only in this project": "Yalnızca bu projede",
 "In all projects": "Tüm projelerde",
 "Works in any chat": "Her sohbette çalışır",
@@ -7124,8 +7122,6 @@
 "Not used anywhere": "Hiçbir yerde kullanılmıyor",
 "Tick where they are needed, or remove them": "Gereken yerleri işaretleyin veya kaldırın",
 "Add to a group or a project": "Bir gruba veya projeye ekle",
-"Another {0} come with bb’s plugins and work everywhere:": "{0} daha bb eklentileriyle gelir ve her yerde çalışır:",
-"bb’s catalog": "bb kataloğu",
 "Roles with instructions that a chat can call in to help": "Bir sohbetin yardıma çağırabileceği, talimatı olan roller",
 "Give to all": "Herkese ver",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Beceriler ve hazır ajanlar her yerde, bir grupta veya tek bir projede çalışır: soldaki menüde “Beceriler”",
@@ -7147,6 +7143,13 @@
 "This is the latest version, checked at {0}": "Bu en son sürüm, denetlenme saati {0}",
 "A new version will show up here by itself": "Yeni sürüm burada kendiliğinden görünecek",
 "Plugin version": "Eklenti sürümü",
-"Check for updates": "Güncellemeleri denetle"
+"Check for updates": "Güncellemeleri denetle",
+"Choose where it is needed": "Nerede gerektiğini seç",
+"Catalog": "Katalog",
+"Skills with these words that you do not have yet": "Bu sözcükleri içeren ve henüz sizde olmayan beceriler",
+"Popular skills that you do not have yet": "Henüz sizde olmayan popüler beceriler",
+"Find a skill": "Beceri bul",
+"From bb and its plugins": "bb ve eklentilerinden",
+"Work everywhere while the plugin itself is on": "Eklenti açık olduğu sürece her yerde çalışır"
 }
 }

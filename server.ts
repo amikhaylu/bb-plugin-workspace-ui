@@ -15,6 +15,7 @@ import { isRole, ROLE_IDS, type RoleId } from "./roles";
 import { CATALOG } from "./catalog";
 import { addPlug, addressSchema, checkPlug, enablePlugs, loginToPlug, plugsSchema, plugStateSchema, readPlugs, removePlug, sharePlug, switchPlug } from "./plugs";
 import { createLibrary, findSchema, itemSchema, kindSchema, pathFrom, placesSchema } from "./library";
+import { oneLine } from "./shelf";
 import { ALL, groupPlace, projectPlace } from "./where";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
 
@@ -134,9 +135,9 @@ export const rpcContract = defineRpcContract({
   /** The address to open for signing in; null: only in bb's settings. */
   plug_login: { input: plugId.extend({ origin: z.string().url().max(300) }), output: z.string().nullable() },
   plug_share: { input: z.object({ agent: z.string().min(1).max(80), name: z.string().min(1).max(80), cloud: z.boolean() }), output: plugAdded.nullable() },
-  /** Skills and ready-made agents, and where each works. `plugins`: how many
-   * more come with bb's plugins. */
-  library: { input: z.null(), output: z.object({ items: z.array(itemSchema), plugins: z.number() }) },
+  /** Skills and ready-made agents, and where each works. `plugins`: what
+   * bb and its plugins bring themselves. */
+  library: { input: z.null(), output: z.object({ items: z.array(itemSchema), plugins: z.array(z.object({ name: z.string(), about: z.string() })) }) },
   library_place: { input: z.object({ id: z.string().max(100), places: placesSchema }), output: z.null() },
   library_remove: { input: z.object({ id: z.string().max(100) }), output: z.null() },
   library_show: { input: z.object({ id: z.string().max(100) }), output: z.object({ ok: z.boolean() }) },
@@ -536,9 +537,10 @@ export default async function plugin(bb: BbPluginApi) {
     },
     library_find: async ({ query }) => {
       const { skills } = await bb.sdk.skills.registry.search({ ...(query.trim() ? { query: query.trim() } : {}), perPage: 30 });
-      return skills
-        .filter((s) => /^[\w.-]+\/[\w.-]+$/.test(s.source))
-        .map((s) => ({ link: `https://www.skills.sh/${s.source}/${encodeURIComponent(s.skillId)}`, name: s.name, about: s.summary ?? "", repo: s.source, installs: s.installs }));
+      const known = skills.filter((s) => /^[\w.-]+\/[\w.-]+$/.test(s.source));
+      // The list itself comes without the words that say what a skill is for.
+      const told = known.length > 0 ? await bb.sdk.skills.registry.entries({ registrySkillIds: known.map((s) => s.id) }).then((r) => new Map(r.entries.map((e) => [e.id, e.summary])), () => null) : null;
+      return known.map((s) => ({ link: `https://www.skills.sh/${s.source}/${encodeURIComponent(s.skillId)}`, name: s.name, about: oneLine(told?.get(s.id) ?? s.summary ?? "", 300), repo: s.source, installs: s.installs }));
     },
     library_look: ({ link, kind, query }) => library.look(link, kind, query),
     library_add: ({ link, finds, places, all }) => library.add(link, finds, places, all),

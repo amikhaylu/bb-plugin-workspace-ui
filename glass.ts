@@ -228,8 +228,8 @@ const SOLID = `
 const MENU = `
 /* A new version of the plugin, in bb's menu of settings: the line stays in
  * sight however long the list of plugins is. */
-[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"] { position: sticky; bottom: 4px; z-index: 1; background: #141c33; color: #fff; font-weight: 600; box-shadow: 0 0 0 1px rgb(255 210 87 / .35); }
-[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"]:hover { background: #1d2848; color: #fff; }
+[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"] { position: sticky; bottom: 4px; z-index: 1; background: #141c33 !important; color: #fff !important; font-weight: 600; box-shadow: 0 0 0 1px rgb(255 210 87 / .35); }
+[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"]:hover { background: #1d2848 !important; }
 [data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"]::after { content: var(--ws-update); margin: 0 6px 0 auto; padding: 1px 6px; border-radius: 6px; background: #ffd257; color: #2c2000; font-size: 12px; font-variant-numeric: tabular-nums; }
 .ws-menu { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent), 0 16px 40px -12px rgb(0 0 0 / .35); }
 /* A press is felt; what opens on request slides in, everything else is instant. */
@@ -275,7 +275,8 @@ main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid
 /* Over a chat the card stands above the composer and all that lies on it;
  * bb's own short messages come up in the same corner, and it makes room. */
 main [data-scroll-footer] { anchor-name: --ws-foot; }
-.ws-spot { position-anchor: --ws-foot; bottom: min(max(calc(anchor(top, 4px) + 12px), var(--ws-least, 0px)), calc(100% - var(--ws-room, 19rem))); transition: bottom 260ms cubic-bezier(.16, 1, .3, 1); }
+main [data-page-scroll-viewport] { anchor-name: --ws-page; }
+.ws-spot { bottom: min(max(calc(anchor(--ws-page bottom, 0px) + anchor-size(--ws-foot height, 4px) + 12px), var(--ws-least, 0px)), calc(100% - var(--ws-room, 19rem))); transition: bottom 260ms cubic-bezier(.16, 1, .3, 1); }
 body:has([data-sonner-toast]:not([data-removed="true"])) .ws-spot { --ws-least: 128px; }
 @media (max-height: 640px) { .ws-spot { --ws-room: 16rem; } .ws-corner .ws-sky { height: 4rem; } }
 @starting-style { .ws-corner { opacity: 0; transform: translateY(14px); } }

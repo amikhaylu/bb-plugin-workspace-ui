@@ -2,7 +2,7 @@ The sidebar lists your projects instead of one long run of chats. All of bb can 
 
 ## What you get
 
-- **One calm column.** Search through titles and messages, new chat, agents, results, skills, connectors, automations, and below them your projects with their chats.
+- **One calm column.** Search through titles and messages, new chat, agents, results, skills, and below them your projects with their chats.
 - **Projects and groups.** Groups such as Work and Home, in your order. Each has its own name, color and icon.
 - **Signs instead of words.** A blinking dot means work in progress, a blue dot a new answer, a question mark that a chat waits for you, an exclamation mark an error.
 - **Start page.** Under the composer: what waits for you, running work, new answers, the latest results, your projects and what is left of your model limits.

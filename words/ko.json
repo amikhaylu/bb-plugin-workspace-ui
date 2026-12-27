@@ -6527,7 +6527,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "예를 들어 “개인”과 “업무”로 나눌 수 있습니다. “프로젝트” 옆의 점 세 개 버튼에서 그룹을 만든 다음 프로젝트를 끌어다 놓으세요. 끌어서 순서도 바꿀 수 있습니다.",
 "Appearance": "모양",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "프로젝트나 그룹의 점 세 개 메뉴에서 이름, 색상, 아이콘을 정할 수 있습니다. 채팅과 탭에는 열려 있는 프로젝트의 색상이 적용됩니다.",
-"bb search": "bb 검색",
 "Plugins": "플러그인",
 "Skills": "스킬",
 "Places": "바로가기",
@@ -6844,7 +6843,6 @@
 "{0} tools": {
 "other": "도구 {0}개"
 },
-"Skills catalog": "스킬 카탈로그",
 "Only in this project": "이 프로젝트에서만",
 "In all projects": "모든 프로젝트",
 "Works in any chat": "모든 채팅에서 작동합니다",
@@ -6902,8 +6900,6 @@
 "Not used anywhere": "어디에서도 쓰이지 않음",
 "Tick where they are needed, or remove them": "필요한 곳을 선택하거나 제거하세요",
 "Add to a group or a project": "그룹이나 프로젝트에 추가",
-"Another {0} come with bb’s plugins and work everywhere:": "bb 플러그인이 제공하는 {0}가 더 있으며 모든 곳에서 작동합니다:",
-"bb’s catalog": "bb 카탈로그",
 "Roles with instructions that a chat can call in to help": "채팅이 도움을 청할 수 있는, 지침이 있는 역할",
 "Give to all": "모두에게 주기",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "스킬과 준비된 에이전트를 모든 곳, 그룹 또는 한 프로젝트에서 쓸 수 있습니다. 왼쪽 메뉴의 ‘스킬’을 여세요",
@@ -6923,6 +6919,13 @@
 "This is the latest version, checked at {0}": "최신 버전입니다. {0}에 확인함",
 "A new version will show up here by itself": "새 버전은 여기에 저절로 표시됩니다",
 "Plugin version": "플러그인 버전",
-"Check for updates": "업데이트 확인"
+"Check for updates": "업데이트 확인",
+"Choose where it is needed": "필요한 곳 선택",
+"Catalog": "카탈로그",
+"Skills with these words that you do not have yet": "이 단어가 들어 있고 아직 없는 스킬",
+"Popular skills that you do not have yet": "아직 없는 인기 스킬",
+"Find a skill": "스킬 찾기",
+"From bb and its plugins": "bb와 플러그인에서 제공",
+"Work everywhere while the plugin itself is on": "플러그인이 켜져 있는 동안 어디서나 작동합니다"
 }
 }

@@ -117,7 +117,7 @@ const start = async () => {
             ...(projectId === "shop" ? [{ name: "stock", description: "Counts goods", scope: "bb-project", filePath: join(home, "shop/.bb/skills/stock/SKILL.md"), providers: [] }] : []),
           ],
         }),
-        registry: { search: async ({ query }: any) => ({ skills: [{ source: "me/kit", skillId: "city-maps", name: query ?? "popular", summary: null, installs: 7 }, { source: "somewhere", skillId: "x", name: "x", summary: "", installs: 1 }] }) },
+        registry: { search: async ({ query }: any) => ({ skills: [{ id: "me/kit/city-maps", source: "me/kit", skillId: "city-maps", name: query ?? "popular", summary: null, installs: 7 }, { id: "x", source: "somewhere", skillId: "x", name: "x", summary: "", installs: 1 }] }), entries: async ({ registrySkillIds: [id] }: any) => ({ entries: [{ id, summary: "Draws maps\nof a city" }] }) },
       },
     } as any,
   });
@@ -138,7 +138,7 @@ test("what is added for a group reaches its projects' chats and no others", asyn
   // Nothing installed here: not a word is added to any chat.
   expect(await told("shop")).toBe("");
   const found = await rpc("library");
-  expect(found.plugins).toBe(1);
+  expect(found.plugins).toEqual([{ name: "guide", about: "x" }]);
   expect(found.items.map((i: Item) => [i.kind, i.name, i.home, i.readers]).sort()).toEqual([
     ["agent", "cashier", "project:shop", ["claude-code"]],
     ["agent", "reviewer", "all", ["claude-code"]],
@@ -147,7 +147,7 @@ test("what is added for a group reaches its projects' chats and no others", asyn
   ]);
   expect(JSON.stringify(found)).not.toContain(home);
 
-  expect(await rpc("library_find", { query: " maps " })).toEqual([{ link: "https://www.skills.sh/me/kit/city-maps", name: "maps", about: "", repo: "me/kit", installs: 7 }]);
+  expect(await rpc("library_find", { query: " maps " })).toEqual([{ link: "https://www.skills.sh/me/kit/city-maps", name: "maps", about: "Draws maps of a city", repo: "me/kit", installs: 7 }]);
   const seen = await rpc("library_look", { link: "https://github.com/me/kit", kind: "skill", query: "" });
   // One of two copies, and nothing that does not say what it is.
   expect(seen).toEqual({ repo: "me/kit", total: 1, other: 1, finds: [{ path: "skills/maps", kind: "skill", name: "city-maps", about: "Draws maps of a city" }] });

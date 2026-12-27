@@ -6642,7 +6642,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "Por ejemplo, «Personal» y «Trabajo». Crea un grupo desde los tres puntos junto a «Proyectos» y arrastra proyectos a él. Al arrastrar también cambia el orden.",
 "Appearance": "Apariencia",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "Los tres puntos de un proyecto o grupo: nombre, color e icono. El chat y sus pestañas toman el color del proyecto abierto.",
-"bb search": "Búsqueda de bb",
 "Skills": "Habilidades",
 "Places": "Lugares",
 "More": "Más",
@@ -7137,7 +7136,6 @@
 "one": "{0} herramienta",
 "other": "{0} herramientas"
 },
-"Skills catalog": "Catálogo de habilidades",
 "Only in this project": "Solo en este proyecto",
 "In all projects": "En todos los proyectos",
 "Works in any chat": "Funciona en cualquier chat",
@@ -7195,8 +7193,6 @@
 "Not used anywhere": "Sin usar en ninguna parte",
 "Tick where they are needed, or remove them": "Marca dónde hacen falta o quítalos",
 "Add to a group or a project": "Añadir a un grupo o a un proyecto",
-"Another {0} come with bb’s plugins and work everywhere:": "Otras {0} vienen con los plugins de bb y funcionan en todas partes:",
-"bb’s catalog": "catálogo de bb",
 "Roles with instructions that a chat can call in to help": "Papeles con instrucciones a los que un chat puede pedir ayuda",
 "Give to all": "Dar a todos",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Las habilidades y los agentes listos funcionan en todas partes, en un grupo o en un solo proyecto: «Habilidades» en el menú de la izquierda",
@@ -7218,6 +7214,13 @@
 "This is the latest version, checked at {0}": "Esta es la última versión, comprobado a las {0}",
 "A new version will show up here by itself": "Una versión nueva aparecerá aquí sola",
 "Plugin version": "Versión del plugin",
-"Check for updates": "Buscar actualizaciones"
+"Check for updates": "Buscar actualizaciones",
+"Choose where it is needed": "Elegir dónde hace falta",
+"Catalog": "Catálogo",
+"Skills with these words that you do not have yet": "Habilidades con esas palabras que aún no tienes",
+"Popular skills that you do not have yet": "Habilidades populares que aún no tienes",
+"Find a skill": "Buscar una habilidad",
+"From bb and its plugins": "De bb y sus plugins",
+"Work everywhere while the plugin itself is on": "Funcionan en todas partes mientras el plugin esté activado"
 }
 }

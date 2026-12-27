@@ -75,9 +75,7 @@ export const line = "flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5
 /** bb's own places in the plugin's words; a plugin's page keeps its own name. */
 const WORDS: Record<string, string> = {
   "__bb__/new-thread": "Новый чат",
-  "__bb__/search-threads": "Поиск bb",
   "__bb__/extensions": "Плагины",
-  "__bb__/skills": "Каталог скиллов",
   "workspace-ui/skills": "Скиллы",
   "workspace-ui/agents": "Агенты",
   "workspace-ui/results": "Результаты",
@@ -87,8 +85,15 @@ const WORDS: Record<string, string> = {
 const NEW = "__bb__/new-thread";
 const AGENTS = "workspace-ui/agents";
 const RESULTS = "workspace-ui/results";
-/** What a user works with every day, in this order; the rest is under "Ещё". */
-const FIRST = [NEW, AGENTS, RESULTS, "workspace-ui/skills", "workspace-ui/connectors", "__bb__/automations"];
+/** Three places in sight under the new chat, the rest is under "Ещё", first
+ * what a user sets up now and then. */
+const FIRST = [NEW, AGENTS, RESULTS, "workspace-ui/skills"];
+const NEXT = ["workspace-ui/connectors", "__bb__/extensions", "__bb__/automations"];
+/** The field above searches the chats, and the page of skills has the
+ * catalogue: bb's own doors to the same are not repeated. */
+const TWICE = ["__bb__/search-threads", "__bb__/skills"];
+/** bb draws plugins and connectors with one and the same plug. */
+const SIGNS: Record<string, ReactNode> = { [NEW]: <Icon name="Plus" className="size-4" />, [RESULTS]: <ResultsIcon />, "__bb__/extensions": <Icon name="Puzzle" className="size-4" /> };
 
 function Place({ item, active, held, go, icon }: { item: Item; active: boolean; held: boolean; go: (id: string, split: boolean) => void; icon?: ReactNode }) {
   const { splitProps } = useNavigationSplit(item.id);
@@ -121,9 +126,11 @@ export function ColumnTop() {
     return () => tops.set(tops.get() - 1);
   }, []);
   const go = (id: string, split: boolean) => actions.activate(id, { target: split ? "split" : "current" });
-  const place = (item: Item, icon?: ReactNode) => <Place key={item.id} item={item} active={item.id === activeItemId} held={isShortcutModifierHeld} go={go} icon={icon} />;
-  const first = FIRST.map((id) => items.find((i) => i.id === id)).filter((i) => i !== undefined);
-  const rest = items.filter((i) => !first.includes(i));
+  const place = (item: Item) => <Place key={item.id} item={item} active={item.id === activeItemId} held={isShortcutModifierHeld} go={go} icon={SIGNS[item.id]} />;
+  const those = (ids: readonly string[]) => ids.map((id) => items.find((i) => i.id === id)).filter((i) => i !== undefined);
+  const first = those(FIRST);
+  const next = those(NEXT);
+  const rest = [...next, ...items.filter((i) => !first.includes(i) && !next.includes(i) && !TWICE.includes(i.id))];
   // The page that is open keeps its line in sight.
   const here = rest.find((i) => i.id === activeItemId);
   // Among the files the column is an editor's: only the way back stays.
@@ -140,7 +147,7 @@ export function ColumnTop() {
       {listed ? <div className="pb-2"><SideSwitch /></div> : null}
       <SearchField ready={() => !isHomeActive && lists.get() === 0 && actions.goHome()} />
       <nav aria-label={tr("Разделы")} className="ws-glass mt-2 rounded-xl p-1">
-        {first.map((item) => place(item, item.id === NEW ? <Icon name="Plus" className="size-4" /> : item.id === RESULTS ? <ResultsIcon /> : undefined))}
+        {first.map(place)}
         {rest.length > 0 ? (
           <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className={cx(line, focus, "hover:bg-foreground/5")}>
             <span className="grid size-[22px] shrink-0 place-items-center"><Icon name="MoreHorizontal" className="size-4" /></span>
@@ -148,7 +155,7 @@ export function ColumnTop() {
             <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", more && "rotate-180")} />
           </button>
         ) : null}
-        {more ? <div className="max-h-[38vh] overflow-y-auto pl-3">{rest.map((item) => place(item))}</div> : here ? <div className="pl-3">{place(here)}</div> : null}
+        {more ? <div className="max-h-[38vh] overflow-y-auto pl-3">{rest.map(place)}</div> : here ? <div className="pl-3">{place(here)}</div> : null}
       </nav>
     </div>
   );

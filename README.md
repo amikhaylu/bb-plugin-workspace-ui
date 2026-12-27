@@ -26,7 +26,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 
 | Part | What it does |
 |---|---|
-| 🗂 **One calm column** | Search, new chat, agents, results, skills, connectors, automations, and below them your projects. The rest of bb is one click away under More. |
+| 🗂 **One calm column** | Search, new chat, agents, results and skills, and below them your projects. Connectors, plugins, automations and the rest of bb are one click away under More. |
 | 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
@@ -39,7 +39,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 📁 **Files beside the chat** | A switch at the top left, Chats / Files. Files shows the folder of the open chat as a code editor does: folders, search, and only what has changed. A click opens a file on the right, and the chat stays in the middle. |
 | 📌 **Nothing slips away unread** | When an agent finishes while you are still reading, the chat's message stays on the screen, and a small button leads to what is new. |
 | 🔌 **Connectors (MCP)** | Notion, Linear, Canva, Figma and others, connected once for every agent: Claude Code, Codex, OpenCode. Add, sign in, switch off and remove on one page, and see what only one of the agents has. Keys and addresses are never shown. |
-| 🧠 **Skills and ready-made agents** | Install one for all projects, for a group or for a single project, and see at a glance what works where. Find skills in the catalog, or paste a GitHub link and pick from what is there, however large the repository. Every agent gets them (Claude Code, Codex, OpenCode), and nothing is written into your repositories. |
+| 🧠 **Skills and ready-made agents** | Install one for all projects, for a group or for a single project, and see at a glance what works where. The catalog on the same page offers what you do not have yet, or paste a GitHub link and pick from what is there, however large the repository. Every agent gets them (Claude Code, Codex, OpenCode), and nothing is written into your repositories. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 | ⬆️ **Updates in sight** | Within half an hour of a new version, a card in the lower right corner, a line in the sidebar and the settings of the plugin say so. One click installs it, and a short list tells what is new. |

@@ -6703,7 +6703,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "Na przykład „Osobiste” i „Praca”. Utwórz grupę z menu z trzema kropkami obok „Projekty”, a potem przeciągnij do niej projekty. Przeciąganiem zmienisz też kolejność.",
 "Appearance": "Wygląd",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "Trzy kropki przy projekcie lub grupie: nazwa, kolor i ikona. Czat i jego karty przybierają kolor otwartego projektu.",
-"bb search": "Wyszukiwarka bb",
 "Plugins": "Wtyczki",
 "Skills": "Umiejętności",
 "Places": "Miejsca",
@@ -7185,7 +7184,6 @@
 "few": "{0} narzędzia",
 "many": "{0} narzędzi"
 },
-"Skills catalog": "Katalog umiejętności",
 "Only in this project": "Tylko w tym projekcie",
 "In all projects": "We wszystkich projektach",
 "Works in any chat": "Działa w każdym czacie",
@@ -7243,8 +7241,6 @@
 "Not used anywhere": "Nigdzie nie włączone",
 "Tick where they are needed, or remove them": "Zaznacz, gdzie są potrzebne, albo usuń",
 "Add to a group or a project": "Dodaj do grupy lub projektu",
-"Another {0} come with bb’s plugins and work everywhere:": "Jeszcze {0} pochodzi z wtyczek bb i działa wszędzie:",
-"bb’s catalog": "katalog bb",
 "Roles with instructions that a chat can call in to help": "Role z instrukcją, które czat może wezwać na pomoc",
 "Give to all": "Daj wszystkim",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Umiejętności i gotowi agenci działają wszędzie, w grupie albo w jednym projekcie: „Umiejętności” w menu po lewej",
@@ -7268,6 +7264,13 @@
 "This is the latest version, checked at {0}": "To najnowsza wersja, sprawdzono o {0}",
 "A new version will show up here by itself": "Nowa wersja pojawi się tutaj sama",
 "Plugin version": "Wersja wtyczki",
-"Check for updates": "Sprawdź aktualizacje"
+"Check for updates": "Sprawdź aktualizacje",
+"Choose where it is needed": "Wybierz, gdzie jest potrzebna",
+"Catalog": "Katalog",
+"Skills with these words that you do not have yet": "Umiejętności z tymi słowami, których jeszcze nie masz",
+"Popular skills that you do not have yet": "Popularne umiejętności, których jeszcze nie masz",
+"Find a skill": "Znajdź umiejętność",
+"From bb and its plugins": "Od bb i jego wtyczek",
+"Work everywhere while the plugin itself is on": "Działają wszędzie, dopóki wtyczka jest włączona"
 }
 }

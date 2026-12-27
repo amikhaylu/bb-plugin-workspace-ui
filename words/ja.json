@@ -6521,7 +6521,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "たとえば「個人」と「仕事」です。「プロジェクト」の横の3点メニューからグループを作成し、プロジェクトをドラッグして入れます。ドラッグで順番も変えられます。",
 "Appearance": "外観",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "プロジェクトやグループの3点メニューで、名前、色、アイコンを設定できます。チャットとそのタブは、開いているプロジェクトの色になります。",
-"bb search": "bbの検索",
 "Plugins": "プラグイン",
 "Skills": "スキル",
 "Places": "場所",
@@ -6809,7 +6808,6 @@
 "{0} tools": {
 "other": "ツール{0}個"
 },
-"Skills catalog": "スキルカタログ",
 "Only in this project": "このプロジェクトだけ",
 "In all projects": "すべてのプロジェクト",
 "Works in any chat": "どのチャットでも使えます",
@@ -6867,8 +6865,6 @@
 "Not used anywhere": "どこでも使われていません",
 "Tick where they are needed, or remove them": "必要な場所を選ぶか、取り除いてください",
 "Add to a group or a project": "グループまたはプロジェクトに追加",
-"Another {0} come with bb’s plugins and work everywhere:": "ほかに {0}が bb のプラグインに付属し、どこでも使えます:",
-"bb’s catalog": "bb のカタログ",
 "Roles with instructions that a chat can call in to help": "チャットが助けに呼べる、指示書つきの役割",
 "Give to all": "全員に渡す",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "スキルと既製エージェントを、すべての場所、グループ、または 1 つのプロジェクトで使えます。左のメニューの「スキル」から",
@@ -6888,6 +6884,13 @@
 "This is the latest version, checked at {0}": "最新バージョンです（{0} に確認）",
 "A new version will show up here by itself": "新しいバージョンは自動的にここに表示されます",
 "Plugin version": "プラグインのバージョン",
-"Check for updates": "更新を確認"
+"Check for updates": "更新を確認",
+"Choose where it is needed": "使う場所を選ぶ",
+"Catalog": "カタログ",
+"Skills with these words that you do not have yet": "この言葉を含む、まだ持っていないスキル",
+"Popular skills that you do not have yet": "まだ持っていない人気のスキル",
+"Find a skill": "スキルを検索",
+"From bb and its plugins": "bb とそのプラグインから",
+"Work everywhere while the plugin itself is on": "プラグインがオンの間、どこでも使えます"
 }
 }

@@ -6366,7 +6366,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "例如“个人”和“工作”。通过“项目”旁的三个点创建组，然后把项目拖进去。拖移也可以调整顺序。",
 "Appearance": "外观",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "项目或组的三个点：名称、颜色和图标。聊天及其标签页会采用当前打开项目的颜色。",
-"bb search": "bb 搜索",
 "Plugins": "插件",
 "Skills": "技能",
 "Places": "位置",
@@ -6862,7 +6861,6 @@
 "{0} tools": {
 "other": "{0} 个工具"
 },
-"Skills catalog": "技能目录",
 "Only in this project": "仅在此项目中",
 "In all projects": "所有项目",
 "Works in any chat": "在任何聊天中都可用",
@@ -6920,8 +6918,6 @@
 "Not used anywhere": "未在任何地方启用",
 "Tick where they are needed, or remove them": "勾选需要它们的地方，或者移除",
 "Add to a group or a project": "添加到分组或项目",
-"Another {0} come with bb’s plugins and work everywhere:": "另有 {0}随 bb 插件提供，在所有地方可用：",
-"bb’s catalog": "bb 目录",
 "Roles with instructions that a chat can call in to help": "带有说明、可供聊天请来帮忙的角色",
 "Give to all": "给所有智能体",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "技能和现成智能体可以在所有地方、一个分组或单个项目中使用：打开左侧菜单中的“技能”",
@@ -6941,6 +6937,13 @@
 "This is the latest version, checked at {0}": "这是最新版本，检查时间 {0}",
 "A new version will show up here by itself": "新版本会自动显示在这里",
 "Plugin version": "插件版本",
-"Check for updates": "检查更新"
+"Check for updates": "检查更新",
+"Choose where it is needed": "选择在哪里使用",
+"Catalog": "目录",
+"Skills with these words that you do not have yet": "包含这些词且您尚未拥有的技能",
+"Popular skills that you do not have yet": "您尚未拥有的热门技能",
+"Find a skill": "查找技能",
+"From bb and its plugins": "来自 bb 及其插件",
+"Work everywhere while the plugin itself is on": "只要插件启用，便处处可用"
 }
 }

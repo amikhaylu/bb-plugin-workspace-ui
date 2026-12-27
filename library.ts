@@ -84,12 +84,13 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
     return lists.flat().filter((e) => e !== null);
   };
 
-  let seen: { at: number; found: Promise<{ entries: Entry[]; plugins: number }> } | null = null;
+  type Brought = Pick<Item, "name" | "about">;
+  let seen: { at: number; found: Promise<{ entries: Entry[]; plugins: Brought[] }> } | null = null;
   /** What lies on this computer outside the plugin. */
   const scan = async () => {
     const projects = await bb.sdk.projects.list().catch(() => []);
     const entries = new Map<string, Entry>();
-    let plugins = 0;
+    const plugins = new Map<string, Brought>();
     const lists = await Promise.all(
       projects.map(async (project) => ({
         project,
@@ -97,11 +98,14 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
       })),
     );
     for (const { project, skills } of lists) {
-      plugins = Math.max(plugins, skills.filter((s) => s.scope === "plugin" || s.scope === "bb-builtin").length);
       for (const s of skills) {
+        if (s.scope === "plugin" || s.scope === "bb-builtin") {
+          plugins.set(s.name, { name: oneLine(s.name, 80), about: oneLine(s.description ?? "", 300) });
+          continue;
+        }
         // A trash, a program's own copies and what its plugins bring are no
         // skills of the user's.
-        if (s.scope === "plugin" || s.scope === "bb-builtin" || /\/(synced|installed-plugins|skills\/(.+\/)?\.[^/]+)\//.test(s.filePath) || s.name.startsWith(".")) continue;
+        if (/\/(synced|installed-plugins|skills\/(.+\/)?\.[^/]+)\//.test(s.filePath) || s.name.startsWith(".")) continue;
         const place = s.scope.endsWith("-project") ? projectPlace(project.id) : ALL;
         const id = idOf(s.filePath);
         entries.set(id, { id, kind: "skill", name: oneLine(s.name, 80), about: oneLine(s.description ?? "", 1024), places: [], home: place, readers: s.scope.startsWith("bb-") ? ["*"] : s.providers.slice(0, 20), from: null, path: s.filePath });
@@ -112,10 +116,10 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
       ...projects.flatMap((p) => p.sources.filter((s) => s.isDefault && "path" in s && s.path !== home).map((s) => agentsAt((s as { path: string }).path, projectPlace(p.id), [[".claude/agents", "claude-code"], [".opencode/agent", "acp-opencode"], [".opencode/agents", "acp-opencode"]]))),
     ]);
     for (const e of agents.flat()) entries.set(e.id, e);
-    return { entries: [...entries.values()], plugins };
+    return { entries: [...entries.values()], plugins: [...plugins.values()].sort((a, b) => a.name.localeCompare(b.name)) };
   };
   const found = () => {
-    if (!seen || Date.now() - seen.at > FRESH) seen = { at: Date.now(), found: scan().catch(() => ({ entries: [], plugins: 0 })) };
+    if (!seen || Date.now() - seen.at > FRESH) seen = { at: Date.now(), found: scan().catch(() => ({ entries: [], plugins: [] })) };
     return seen.found;
   };
 
@@ -162,7 +166,7 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
       kept = parsed.success ? parsed.data : [];
       await rm(join(root(), "looking"), { recursive: true, force: true }).catch(() => undefined);
     },
-    async list(): Promise<{ items: Item[]; plugins: number }> {
+    async list(): Promise<{ items: Item[]; plugins: Brought[] }> {
       const { entries, plugins } = await found();
       const placed = new Map(kept.map((e) => [e.id, e]));
       const own = kept.filter((e) => e.path === null || !entries.some((f) => f.id === e.id));

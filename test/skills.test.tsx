@@ -16,7 +16,7 @@ const open = async (items: () => Item[], rpc: Record<string, (input: any) => unk
     sidebarThreads: { status: "ready", projects: [project("shop", "Магазин"), project("blog", "Блог"), project("me", "Me", { isPersonal: true })], threads: [], sections: [] },
     providers: { providers: [{ id: "claude-code", displayName: "Claude Code" }] },
     rpc: {
-      library: () => ({ items: items(), plugins: 21 }),
+      library: () => ({ items: items(), plugins: ["git", "guide", "memory", "vis", "worktree"].map((name) => ({ name, about: `By ${name}` })) }),
       board_get: () => ({ groups: [{ id: "w", name: "Работа", projects: ["shop"] }], loose: ["blog", "me"] }),
       looks_get: () => ({}),
       library_find: () => [],
@@ -40,7 +40,11 @@ test("each place shows what works there, and a tick gives it to one more", async
   // Places with nothing of their own wait in a row, one click away.
   const empty = ui.getByRole("region", { name: "Добавить в группу или проект" });
   expect([...empty.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["ММагазин", "ББлог", "ЛЛичное"]);
-  ui.getByText(/Ещё 21 скилл дают плагины bb/);
+  // What bb brings itself is only shown: the first few, the rest on a click.
+  const brought = ui.getByRole("region", { name: "От bb и его плагинов" });
+  expect(brought.querySelectorAll("li")).toHaveLength(3);
+  fireEvent.click(within(brought).getByText("Ещё 2"));
+  within(brought).getByText("worktree");
 
   fireEvent.click(ui.getByRole("button", { name: "Где работает «css»: Работа" }));
   const box = (name: string) => ui.getByRole("menuitemcheckbox", { name: new RegExp(name) });
@@ -133,4 +137,38 @@ test("a project's own page shows what reaches it, from the nearest to the widest
   expect(JSON.stringify(ui.inspection.navigateCalls)).toContain(pageOf("agent", "project:shop"));
   fireEvent.click(ui.getByText("Показать все места"));
   expect(pageOf("skill")).toBe("");
+});
+
+test("the catalogue offers what is not there yet, and a place is chosen on the spot", async () => {
+  let all: Item[] = [item("pdf", ["all"]), ...["a", "b", "c", "d"].map((n) => item(`own-${n}`, ["group:w"]))];
+  const row = (name: string) => ({ link: `https://www.skills.sh/me/kit/${name}`, name, about: "x", repo: "me/kit", installs: 10 });
+  const ui = await open(() => all, {
+    library_find: ({ query }) => (query ? [row("maps"), row("PDF")] : ["PDF", "one", "two", "three", "four", "five"].map(row)),
+    library_add: ({ places }) => ((all = [...all, item("one", places, { id: "new", from: "me/kit/one" })]), []),
+  });
+  const catalogue = await ui.findByRole("region", { name: "Каталог" });
+  const names = () => [...catalogue.querySelectorAll("li")].map((li) => li.querySelector("button")!.textContent);
+  await waitFor(() => expect(names()).toEqual(["one", "two", "three"]));
+  // One more than the few is shown at once: nothing is folded for its sake.
+  expect(ui.getByRole("region", { name: "Работа" }).querySelectorAll("li")).toHaveLength(4);
+  fireEvent.click(within(catalogue).getByText("Ещё 2"));
+  expect(names()).toEqual(["one", "two", "three", "four", "five"]);
+
+  fireEvent.click(within(catalogue).getByRole("button", { name: "Добавить «one»" }));
+  fireEvent.click(ui.getByRole("menuitemcheckbox", { name: /Блог/ }));
+  expect(ui.queryByRole("menu")).toBeNull();
+  await waitFor(() => expect(asked(ui, "library_add")).toEqual([{ link: "https://www.skills.sh/me/kit/one", finds: [], places: ["project:blog"] }]));
+  within(await ui.findByRole("region", { name: "Блог" })).getByText("one");
+  within(catalogue).getByText("Добавлен");
+
+  // One search for what is here and what is not.
+  fireEvent.change(ui.getByRole("searchbox", { name: "Найти скилл" }), { target: { value: "maps" } });
+  await waitFor(() => expect(names()).toEqual(["maps"]));
+  expect(ui.queryByText("own-a")).toBeNull();
+  // Places without such skills step aside.
+  expect(ui.queryByRole("region", { name: "Во всех проектах" })).toBeNull();
+  fireEvent.change(ui.getByRole("searchbox", { name: "Найти скилл" }), { target: { value: "" } });
+  // Adding to one place brings its own catalogue.
+  fireEvent.click(within(ui.getByRole("region", { name: "Во всех проектах" })).getByRole("button", { name: "Добавить" }));
+  expect(ui.queryByRole("region", { name: "Каталог" })).toBeNull();
 });

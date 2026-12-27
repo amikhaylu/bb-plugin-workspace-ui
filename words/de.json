@@ -6519,7 +6519,6 @@
 "For example, “Personal” and “Work”. Create a group from the three dots beside “Projects”, then drag projects into it. Dragging changes the order too.": "Zum Beispiel „Privat“ und „Arbeit“. Erstellen Sie über die drei Punkte neben „Projekte“ eine Gruppe und ziehen Sie dann Projekte hinein. Durch Ziehen ändern Sie auch die Reihenfolge.",
 "Appearance": "Erscheinungsbild",
 "The three dots of a project or a group: name, color and icon. The chat and its tabs wear the color of the open project.": "Die drei Punkte eines Projekts oder einer Gruppe: Name, Farbe und Symbol. Der Chat und seine Tabs tragen die Farbe des geöffneten Projekts.",
-"bb search": "bb-Suche",
 "Places": "Orte",
 "More": "Mehr",
 "One line": "Eine Zeile",
@@ -7008,7 +7007,6 @@
 "one": "{0} Werkzeug",
 "other": "{0} Werkzeuge"
 },
-"Skills catalog": "Skill-Katalog",
 "Only in this project": "Nur in diesem Projekt",
 "In all projects": "In allen Projekten",
 "Works in any chat": "Gilt in jedem Chat",
@@ -7066,8 +7064,6 @@
 "Not used anywhere": "Nirgends im Einsatz",
 "Tick where they are needed, or remove them": "Kreuze an, wo sie gebraucht werden, oder entferne sie",
 "Add to a group or a project": "Zu einer Gruppe oder einem Projekt hinzufügen",
-"Another {0} come with bb’s plugins and work everywhere:": "Weitere {0} kommen mit den Plugins von bb und gelten überall:",
-"bb’s catalog": "Katalog von bb",
 "Roles with instructions that a chat can call in to help": "Rollen mit Anleitung, die ein Chat zu Hilfe holen kann",
 "Give to all": "Allen geben",
 "Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Skills und fertige Agenten gelten überall, für eine Gruppe oder für ein einzelnes Projekt: „Skills“ im Menü links",
@@ -7082,13 +7078,20 @@
 "Skills and agents": "Skills und Agenten",
 "Show all places": "Alle Orte zeigen",
 "Checking for a new version": "Suche nach einer neuen Version",
-"Version {0} is out, but it needs a newer bb: update bb first": "Version {0} ist da, braucht aber ein neueres bb: Aktualisieren Sie zuerst bb",
+"Version {0} is out, but it needs a newer bb: update bb first": "Version {0} ist da, braucht aber ein neueres bb: Aktualisiere zuerst bb",
 "Installed from a folder on this computer, so it does not update itself": "Aus einem Ordner auf diesem Computer installiert, daher keine automatischen Updates",
 "Pinned to this version, newer ones are not offered": "Auf diese Version festgelegt, neuere werden nicht angeboten",
 "Could not check for updates. Is there an internet connection?": "Die Suche nach Updates ist fehlgeschlagen. Besteht eine Internetverbindung?",
 "This is the latest version, checked at {0}": "Das ist die neueste Version, geprüft um {0}",
 "A new version will show up here by itself": "Eine neue Version erscheint hier von selbst",
 "Plugin version": "Plugin-Version",
-"Check for updates": "Nach Updates suchen"
+"Check for updates": "Nach Updates suchen",
+"Choose where it is needed": "Wählen, wo er gebraucht wird",
+"Catalog": "Katalog",
+"Skills with these words that you do not have yet": "Skills mit diesen Wörtern, die du noch nicht hast",
+"Popular skills that you do not have yet": "Beliebte Skills, die du noch nicht hast",
+"Find a skill": "Skill suchen",
+"From bb and its plugins": "Von bb und seinen Plugins",
+"Work everywhere while the plugin itself is on": "Funktionieren überall, solange das Plugin eingeschaltet ist"
 }
 }
