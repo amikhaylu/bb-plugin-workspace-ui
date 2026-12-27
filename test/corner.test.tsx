@@ -98,11 +98,23 @@ test("a new version comes first, stays as a line in the panel, and opens over a 
   fireEvent.click(await button("Закрыть"));
   expect(await button(/^Обновить Workspace UI/)).toBeTruthy();
   cleanup();
+  // Put off once, it is quiet about this version on every page.
   show(Chat, { to: "1.3.0" });
+  await nothing();
   fireEvent.click(await button(/^Обновить Workspace UI/));
   fireEvent.click(await button("Обновить"));
   await waitFor(() => expect(screen.getByText("Обновить не получилось")).toBeTruthy());
   expect(said).toEqual(["update workspace-ui"]);
+});
+
+test("a new version comes over a chat by itself, the star and the news do not", async () => {
+  show(Chat, { due: true, news: true, to: "1.3.0" });
+  expect(await screen.findByText("Вышла версия 1.3.0")).toBeTruthy();
+  fireEvent.click(await button("Закрыть"));
+  await nothing();
+  cleanup();
+  show(Chat, { to: "1.4.0" });
+  expect(await screen.findByText("Вышла версия 1.4.0")).toBeTruthy();
 });
 
 test("the news are told before anything is asked", async () => {

@@ -38,7 +38,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 🖼 **Results** | Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need, play or read them in place, start a new chat with a file, or find the chat it came from. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
-| ⬆️ **Updates in sight** | When a new version is out, a card on the start page and a line in the sidebar say so. One click installs it, and a short list tells what is new. |
+| ⬆️ **Updates in sight** | When a new version is out, a card in the lower right corner and a line in the sidebar say so. One click installs it, and a short list tells what is new. |
 
 ## How it looks
 

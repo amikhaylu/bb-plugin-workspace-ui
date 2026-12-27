@@ -80,14 +80,21 @@ corner() { S="ws-corner"; R="**/api/v1/plugins/workspace-ui/rpc"
   agent-browser --session "$S" open "$BB/" >/dev/null 2>&1; ready '.ws-corner'; sleep 1
   agent-browser --session "$S" eval '(()=>{const c=document.querySelector(".ws-corner"),m=document.querySelector("main[data-sidebar=inset]");if(!c||!m.contains(c))return "FAIL no card in the corner";const a=c.getBoundingClientRect(),b=m.getBoundingClientRect(),out=[...c.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>a.right+1).length;return (Math.abs(b.right-a.right-16)<2&&Math.abs(b.bottom-a.bottom-16)<2&&!out?"ok ":"FAIL ")+"corner "+Math.round(a.width)+"x"+Math.round(a.height)+" sticking out "+out})()'
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
+  # A new version over a chat: above the composer, and as a line in the panel once closed.
+  agent-browser --session "$S" network unroute "$R/update_get" >/dev/null
+  agent-browser --session "$S" network route "$R/update_get" --body '{"ok":true,"result":{"version":"1.0.0","to":"9.9.9","news":false}}' >/dev/null
+  agent-browser --session "$S" open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '.ws-corner'; sleep 1
+  agent-browser --session "$S" eval '(()=>{const c=document.querySelector(".ws-corner"),f=document.querySelector("main [data-scroll-footer]");if(!c||!f)return "FAIL no card over the chat";const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();c.querySelector("button").click();return (Math.abs(b.top-a.bottom-12)<2&&a.top>0?"ok ":"FAIL ")+"over a chat, "+Math.round(b.top-a.bottom)+" above the composer"})()'
+  ready '.ws-call'
+  for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
 # LIVE_ONLY=width (or board, gallery, words, switching) runs a single check.
 if [ -n "$LIVE_ONLY" ]; then "$LIVE_ONLY" "${1:-$BB_THREAD_ID}"; exit; fi
 # Four even shares side by side, about a minute: more browsers starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
 OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
-  (width; gallery; corner; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
-  (switching; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
+  (width; gallery; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
+  (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
   (words; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 73 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 76 ]

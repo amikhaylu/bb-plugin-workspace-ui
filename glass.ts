@@ -267,10 +267,16 @@ main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid
 /* The card in the corner: always solid, with a night sky on top in both themes. */
 .ws-corner { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent), 0 24px 60px -18px rgb(0 0 0 / .45); transform-origin: bottom right; transition: opacity 260ms cubic-bezier(.16, 1, .3, 1), transform 260ms cubic-bezier(.16, 1, .3, 1); }
 .dark .ws-corner { background: color-mix(in oklab, white 9%, var(--background)); }
-/* bb's own short messages come up in the same corner: the card makes room. */
-body:has([data-sonner-toast]:not([data-removed="true"])) .ws-corner { transform: translateY(-112px); }
+/* Over a chat the card stands above the composer and all that lies on it;
+ * bb's own short messages come up in the same corner, and it makes room. */
+main [data-scroll-footer] { anchor-name: --ws-foot; }
+.ws-spot { position-anchor: --ws-foot; bottom: min(max(calc(anchor(top, 4px) + 12px), var(--ws-least, 0px)), calc(100% - var(--ws-room, 19rem))); transition: bottom 260ms cubic-bezier(.16, 1, .3, 1); }
+body:has([data-sonner-toast]:not([data-removed="true"])) .ws-spot { --ws-least: 128px; }
+@media (max-height: 640px) { .ws-spot { --ws-room: 16rem; } .ws-corner .ws-sky { height: 4rem; } }
 @starting-style { .ws-corner { opacity: 0; transform: translateY(14px); } }
 .ws-sky { background: #141c33; }
+.ws-call { box-shadow: 0 0 0 1px rgb(255 210 87 / .35), 0 8px 24px -14px rgb(0 0 0 / .6); }
+.ws-call:hover { background: #1d2848; }
 .ws-dust { fill: #aebbe0; opacity: .55; }
 .ws-line, .ws-link { fill: none; stroke: #7f8fbf; stroke-width: 1.2; }
 .ws-line { stroke-dasharray: 1; animation: ws-draw 900ms cubic-bezier(.65, 0, .35, 1) backwards; }
@@ -287,7 +293,7 @@ body:has([data-sonner-toast]:not([data-removed="true"])) .ws-corner { transform:
 @keyframes ws-rise { from { opacity: 0; } }
 @keyframes ws-light { from { transform: scale(.4); } }
 @keyframes ws-fly { from { opacity: 0; transform: translate(-90px, 42px); } }
-@media (prefers-reduced-motion: reduce) { .ws-corner { transition: none; } .ws-line, .ws-lamp, .ws-last-on, .ws-ray, .ws-comet { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ws-corner, .ws-spot { transition: none; } .ws-line, .ws-lamp, .ws-last-on, .ws-ray, .ws-comet { animation: none; } }
 .ws-range { appearance: none; height: 18px; background: transparent; border-radius: 99px; }
 .ws-range::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: linear-gradient(90deg, var(--foreground) var(--at), color-mix(in oklab, var(--foreground) 20%, transparent) var(--at)); }
 .ws-range::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 99px; background: var(--background); border: 2px solid var(--foreground); }

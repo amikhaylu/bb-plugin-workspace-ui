@@ -61,3 +61,12 @@ export function Comet({ className }: { className?: string }) {
     </Sky>
   );
 }
+
+/** The same comet, small enough for a line in the side panel. */
+export const Spark = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" aria-hidden className={className}>
+    <path d="M14.6 5.6 2 19l15.4-10Z" fill="#ffd257" opacity={0.45} />
+    <circle cx={16.5} cy={7.5} r={6} fill="#f5b301" opacity={0.28} />
+    <circle cx={16.5} cy={7.5} r={3} fill="#ffd257" />
+  </svg>
+);

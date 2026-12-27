@@ -16,7 +16,7 @@ The sidebar lists your projects instead of one long run of chats. Each project h
 - **Looks.** Quiet, glass, or the same as bb. Eight ready colors, or your own for the background and the sidebar. Each part can be turned off.
 - **New chat in the open project.** The New chat button starts in the project you are in.
 - **Search** through chat titles and message text.
-- **Updates in sight.** When a new version is out, a card on the start page and a line in the sidebar say so. One click installs it, and a short list tells what is new.
+- **Updates in sight.** When a new version is out, a card in the lower right corner and a line in the sidebar say so. One click installs it, and a short list tells what is new.
 
 ## Where to change things
 
