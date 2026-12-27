@@ -19,17 +19,25 @@ export function useUpdate() {
   const [failed, setFailed] = useState(false);
   const alive = useRef(true);
   const load = useCallback(() => {
-    rpc.call("update_get", null).then(setState, () => undefined);
+    rpc.call("update_get", null).then(
+      (next) => setState((now) => (now.version === next.version && now.to === next.to && now.news === next.news ? now : next)),
+      () => undefined,
+    );
   }, [rpc]);
   useEffect(() => {
     alive.current = true;
     load();
-    // bb is left open for days: it looks again when the window is back.
+    // bb is left open for days, looks for updates by itself and does not tell
+    // the plugin: ask it every minute and when the window is back.
     const back = () => { if (document.visibilityState === "visible") load(); };
+    const timer = setInterval(back, 60_000);
     document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back);
     return () => {
       alive.current = false;
+      clearInterval(timer);
       document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
     };
   }, [load]);
   useRealtime("update", load);

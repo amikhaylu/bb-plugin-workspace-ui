@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { renderSlot } from "@get-bb/plugin-sdk/testing/app";
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Corner, useCalmPage } from "../corner";
 import { setPick } from "../follow";
 import { NEWS } from "../news";
@@ -14,12 +14,12 @@ const Chat = () => <Corner lamps={lamps} wait={0} />;
 let said: string[];
 let opened: string[];
 function show(component: () => React.ReactNode, state: { due?: boolean; last?: boolean; to?: string | null; news?: boolean } = {}) {
-  const { due = false, last = false, to = null, news = false } = state;
+  const { due = false, last = false, news = false } = state;
   return renderSlot({ component } as any, {} as any, {
     rpc: {
       star_get: () => ({ due, last, given: false }),
       star_set: (what: string) => (said.push(what), null),
-      update_get: () => ({ version: "1.2.0", to, news }),
+      update_get: () => ({ version: "1.2.0", to: state.to ?? null, news }),
       news_seen: () => (said.push("seen"), null),
     } as any,
     openUrl: (url: string) => (opened.push(url), true),
@@ -115,6 +115,25 @@ test("a new version comes over a chat by itself, the star and the news do not", 
   cleanup();
   show(Chat, { to: "1.4.0" });
   expect(await screen.findByText("Вышла версия 1.4.0")).toBeTruthy();
+});
+
+test("a version found while bb is open is told of within a minute, or when the window is back", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  try {
+    const state: { to: string | null } = { to: null };
+    show(Chat, state);
+    await nothing();
+    state.to = "1.3.0";
+    vi.advanceTimersByTime(60_000);
+    await new Promise((done) => setTimeout(done, 60));
+    expect(screen.getByText("Вышла версия 1.3.0")).toBeTruthy();
+    state.to = "1.4.0";
+    fireEvent.focus(window);
+    await new Promise((done) => setTimeout(done, 60));
+    expect(screen.getByText("Вышла версия 1.4.0")).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test("the news are told before anything is asked", async () => {
