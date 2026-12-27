@@ -272,11 +272,13 @@ main [data-testid="root-compose-compact-home"]:has(.ws-dash) > :not([data-testid
 /* The card in the corner: always solid, with a night sky on top in both themes. */
 .ws-corner { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent), 0 24px 60px -18px rgb(0 0 0 / .45); transform-origin: bottom right; transition: opacity 260ms cubic-bezier(.16, 1, .3, 1), transform 260ms cubic-bezier(.16, 1, .3, 1); }
 .dark .ws-corner { background: color-mix(in oklab, white 9%, var(--background)); }
-/* Over a chat the card stands above the composer and all that lies on it;
- * bb's own short messages come up in the same corner, and it makes room. */
+/* Over a chat the card stands above the composer and all that lies on it, or
+ * in the very corner of a window with room for it beside the composer. bb's own
+ * short messages come up in the same corner, and it makes room. */
 main [data-scroll-footer] { anchor-name: --ws-foot; }
 main [data-page-scroll-viewport] { anchor-name: --ws-page; }
-.ws-spot { bottom: min(max(calc(anchor(--ws-page bottom, 0px) + anchor-size(--ws-foot height, 4px) + 12px), var(--ws-least, 0px)), calc(100% - var(--ws-room, 19rem))); transition: bottom 260ms cubic-bezier(.16, 1, .3, 1); }
+main [data-scroll-footer] [data-promptbox] { anchor-name: --ws-box; }
+.ws-spot { --ws-beside: (anchor-size(--ws-page width, 0px) - anchor-size(--ws-box width, 0px)) / 2; bottom: min(max(calc(anchor(--ws-page bottom, 0px) + 16px + clamp(0px, (372px - var(--ws-beside)) * 999, anchor-size(--ws-foot height, 4px) - 4px)), var(--ws-least, 0px)), calc(100% - var(--ws-room, 19rem))); transition: bottom 260ms cubic-bezier(.16, 1, .3, 1); }
 body:has([data-sonner-toast]:not([data-removed="true"])) .ws-spot { --ws-least: 128px; }
 @media (max-height: 640px) { .ws-spot { --ws-room: 16rem; } .ws-corner .ws-sky { height: 4rem; } }
 @starting-style { .ws-corner { opacity: 0; transform: translateY(14px); } }

@@ -164,6 +164,21 @@ test("the settings look for a version when they open, and say it instead of the 
   expect(said).toEqual(["look", "look", "update workspace-ui"]);
 });
 
+test("a version without a number is told of without one", async () => {
+  show(InSettings, { at: Date.now(), to: "d72c542" });
+  expect(await screen.findByText("Вышла новая версия")).toBeTruthy();
+  cleanup();
+  show(Chat, { to: "d72c542" });
+  expect(await screen.findByText("Вышла новая версия")).toBeTruthy();
+  fireEvent.click(await button("Закрыть"));
+  expect(await button("Обновить Workspace UI")).toBeTruthy();
+  expect(document.documentElement.style.getPropertyValue("--ws-update")).toBe('"↑"');
+  expect(document.body.textContent).not.toContain("d72c542");
+  cleanup();
+  show(InSettings, { at: Date.now(), needs: "d72c542" });
+  expect(await screen.findByText("Вышла новая версия, но для неё сначала обновите сам bb")).toBeTruthy();
+});
+
 test("the settings say why there is nothing to install", async () => {
   show(InSettings, { fixed: "folder" });
   expect(await screen.findByText(/^Установлен из папки/)).toBeTruthy();

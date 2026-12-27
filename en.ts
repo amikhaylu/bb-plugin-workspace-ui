@@ -629,6 +629,8 @@ export const EN: Record<string, string> = {
   "Найти скилл": "Find a skill",
   "От bb и его плагинов": "From bb and its plugins",
   "Работают везде, пока включён сам плагин": "Work everywhere while the plugin itself is on",
+  "Вышла новая версия": "A new version is out",
+  "Вышла новая версия, но для неё сначала обновите сам bb": "A new version is out, but it needs a newer bb: update bb first",
   "Коннекторы": "Connectors",
   "Сервисы, с которыми работают агенты": "Services your agents work with",
   "Начать чат с этим сервисом": "Start a chat with this service",

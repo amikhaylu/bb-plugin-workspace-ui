@@ -296,6 +296,42 @@ test("a new version is told of when bb finds it, and what it brought is told onc
   }
 });
 
+test("a plugin installed by a bare link says the number of the version, not the hash of a commit", async () => {
+  const { harness, installed } = await start();
+  const get = () => harness.behavior.callRpc("update_get", null) as Promise<Fresh>;
+  const asked: string[] = [];
+  let answer = () => Response.json({ version: "1.4.0" });
+  vi.stubGlobal("fetch", async (url: string) => (asked.push(url), answer()));
+  const offer = (commit: string, source = "git:https://github.com/some/plugin.git") => {
+    installed[0] = { id: "workspace-ui", version: "1.3.0", source, updateState: { outcome: "update-available", availableVersion: commit, availableLabel: commit.slice(0, 7), lastCheckAt: Date.now() } };
+  };
+  try {
+    offer("d72c5423f5047f77e673c38262861c11d63b21b7");
+    expect((await get()).to).toBe("1.4.0");
+    expect((await get()).to).toBe("1.4.0");
+    expect(asked).toEqual(["https://raw.githubusercontent.com/some/plugin/d72c5423f5047f77e673c38262861c11d63b21b7/package.json"]);
+    // A commit that is no new version is nobody's business.
+    answer = () => Response.json({ version: "1.3.0" });
+    offer("aaaaaaa3f5047f77e673c38262861c11d63b21b7");
+    expect((await get()).to).toBeNull();
+    // No answer, or a strange one: bb's own name stays, and the window leaves it out.
+    for (const [i, bad] of [() => new Response("", { status: 404 }), () => Response.json({ version: "<b>1</b>" }), () => { throw new Error("offline"); }].entries()) {
+      answer = bad;
+      offer(`bbbbbb${i}3f5047f77e673c38262861c11d63b21b7`);
+      expect((await get()).to).toBe(`bbbbbb${i}`);
+    }
+    // Only GitHub is asked, and once.
+    const before = asked.length;
+    await get();
+    offer("ccccccc3f5047f77e673c38262861c11d63b21b7", "git:https://plugins.test/one.git");
+    expect((await get()).to).toBe("ccccccc");
+    expect(asked).toHaveLength(before);
+  } finally {
+    vi.unstubAllGlobals();
+    await harness.lifecycle.dispose();
+  }
+});
+
 test("those who had an older version hear the news, and are asked for a star another day", async () => {
   const { bb, harness } = createFakePluginHost({ pluginId: "workspace-ui", sdk: { plugins: { list: async () => ({ plugins: [] }) } } as any });
   await bb.storage.kv.set("looks", { proj_a: { color: 1 } });

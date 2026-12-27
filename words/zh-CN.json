@@ -6944,6 +6944,8 @@
 "Popular skills that you do not have yet": "您尚未拥有的热门技能",
 "Find a skill": "查找技能",
 "From bb and its plugins": "来自 bb 及其插件",
-"Work everywhere while the plugin itself is on": "只要插件启用，便处处可用"
+"Work everywhere while the plugin itself is on": "只要插件启用，便处处可用",
+"A new version is out": "新版本已发布",
+"A new version is out, but it needs a newer bb: update bb first": "新版本已发布，但需要更新的 bb：请先更新 bb"
 }
 }

@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLang } from "./follow";
 import { tr } from "./lang";
+import { isNumber } from "./release";
 import { Spark, type Lamp } from "./sky";
 import { StarCard, useStar } from "./star";
 import { makeSign, useStored } from "./store";
@@ -43,7 +44,7 @@ export function Corner({ lamps, wait = 900 }: { lamps: readonly Lamp[]; wait?: n
     if (to === null) return;
     const page = document.documentElement;
     page.dataset.wsUpdate = "";
-    page.style.setProperty("--ws-update", JSON.stringify(to));
+    page.style.setProperty("--ws-update", JSON.stringify(isNumber(to) ? to : "↑"));
     return () => {
       delete page.dataset.wsUpdate;
       page.style.removeProperty("--ws-update");
@@ -62,7 +63,7 @@ export function Corner({ lamps, wait = 900 }: { lamps: readonly Lamp[]; wait?: n
         <button type="button" onClick={() => setAsked(true)} className={cx("ws-sky ws-call ws-press sticky bottom-1 z-10 mb-1 mt-4 flex h-11 w-full cursor-pointer items-center gap-2 rounded-xl pl-2.5 pr-2 text-left text-[13px] font-semibold text-white", focus)}>
           <Spark className="size-6 shrink-0" />
           <span className="min-w-0 flex-1 truncate">{tr("Обновить Workspace UI")}</span>
-          <span className="shrink-0 rounded-md bg-[#ffd257] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[#2c2000]">{to}</span>
+          {isNumber(to) ? <span className="shrink-0 rounded-md bg-[#ffd257] px-1.5 py-0.5 text-xs font-semibold tabular-nums text-[#2c2000]">{to}</span> : null}
         </button>
       ) : null}
       {card ? <Place>{card}</Place> : null}

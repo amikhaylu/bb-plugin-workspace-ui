@@ -17,7 +17,7 @@
 ## Установка
 
 ```sh
-bb plugin install git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git
+bb plugin install "git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git@^1.0.0"
 ```
 
 Нужен bb 0.52 или новее. Весь bb может говорить на вашем языке, об этом ниже.

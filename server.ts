@@ -15,6 +15,7 @@ import { isRole, ROLE_IDS, type RoleId } from "./roles";
 import { CATALOG } from "./catalog";
 import { addPlug, addressSchema, checkPlug, enablePlugs, loginToPlug, plugsSchema, plugStateSchema, readPlugs, removePlug, sharePlug, switchPlug } from "./plugs";
 import { createLibrary, findSchema, itemSchema, kindSchema, pathFrom, placesSchema } from "./library";
+import { createNumbers } from "./release";
 import { oneLine } from "./shelf";
 import { ALL, groupPlace, projectPlace } from "./where";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
@@ -382,21 +383,23 @@ export default async function plugin(bb: BbPluginApi) {
       bb.realtime.publish("update", null);
     }));
   };
+  const numberOf = createNumbers();
   const newer = async (now = false): Promise<Fresh> => {
     const reached = now ? await look() : true;
     const me = (await bb.sdk.plugins.list()).plugins.find((p) => p.id === bb.pluginId);
     const state = me?.updateState;
-    const to = state?.outcome === "update-available" ? (state.availableLabel ?? state.availableVersion ?? null) : null;
+    const source = me?.source ?? "";
+    const found = state?.outcome === "update-available" ? await numberOf(state.availableLabel, state.availableVersion, source) : null;
     // bb looks every six hours, too seldom for somebody who works all day: an
     // open window asks every half an hour.
     if (!now && state && state.outcome !== "pinned" && Date.now() - Math.max(looked, state.lastCheckAt ?? 0) > DAY / 48) void look();
     return {
       version: me?.version ?? NEWS.version,
-      // From Git the version is a commit, and its number is the label.
-      to,
+      // By a bare link bb offers every commit, also one that is no new version.
+      to: found === me?.version ? null : found,
       news: (await bb.storage.kv.get("news")) !== NEWS.version,
-      needs: state?.outcome === "incompatible" ? (state.blockedLabel ?? state.blockedVersion ?? null) : null,
-      fixed: state?.outcome !== "pinned" ? null : me?.source.startsWith("path:") ? "folder" : "version",
+      needs: state?.outcome === "incompatible" ? await numberOf(state.blockedLabel, state.blockedVersion, source) : null,
+      fixed: state?.outcome !== "pinned" ? null : source.startsWith("path:") ? "folder" : "version",
       lost: !reached || (state?.outcome === "unavailable" && state.lastCheckAt !== undefined),
       at: state?.lastCheckAt ?? null,
     };

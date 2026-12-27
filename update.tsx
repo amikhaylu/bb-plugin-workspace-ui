@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { experimental_Icon as Icon, useBbNavigate, useRealtime, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
 import { locale, tr } from "./lang";
 import { NEWS } from "./news";
+import { isNumber } from "./release";
 import type { Fresh, rpcContract } from "./server";
 import { Comet } from "./sky";
 import { Card, REPO, Words, dark, main, plain, useOpen } from "./star";
@@ -80,6 +81,8 @@ export function useUpdate() {
   return { ...state, ready, looking, busy, failed, run, look, seen };
 }
 type Update = ReturnType<typeof useUpdate>;
+/** Without the number if it is not known: a hash says nothing. */
+const isOut = (to: string) => (isNumber(to) ? tr("Вышла версия {0}", to) : tr("Вышла новая версия"));
 
 export function UpdateButton({ update: { busy, failed, run }, className }: { update: Update; className: string }) {
   return (
@@ -96,7 +99,7 @@ export function UpdateCard({ update, close }: { update: Update; close: () => voi
   const { to, version, failed } = update;
   return (
     <Card label={tr("Обновление Workspace UI")} sky={<Comet className="h-28 w-full" />} close={close}>
-      <Words title={failed ? tr("Обновить не получилось") : tr("Вышла версия {0}", to ?? "")}>
+      <Words title={failed ? tr("Обновить не получилось") : isOut(to ?? "")}>
         {failed ? tr("Работает прежняя версия, ничего не пропало. Подробности на странице плагина.") : tr("У вас {0}. Проекты, чаты и настройки останутся как есть.", version)}
       </Words>
       <div className="mt-3.5 flex flex-wrap gap-2">
@@ -128,7 +131,7 @@ export function Version({ update }: { update: Update }) {
       <section aria-label={tr("Обновление Workspace UI")} className="ws-glass overflow-hidden rounded-2xl @min-[620px]:flex">
         <Comet className="h-28 w-full shrink-0 @min-[620px]:h-auto @min-[620px]:min-h-36 @min-[620px]:w-72" />
         <div className="min-w-0 flex-1 self-center p-4 @min-[620px]:p-5">
-          <h3 className="text-base font-semibold leading-snug text-foreground">{failed ? tr("Обновить не получилось") : tr("Вышла версия {0}", to)}</h3>
+          <h3 className="text-base font-semibold leading-snug text-foreground">{failed ? tr("Обновить не получилось") : isOut(to)}</h3>
           <p className="mt-1 max-w-prose text-pretty text-[13px] leading-[1.45] text-foreground/80">{failed ? tr("Работает прежняя версия, ничего не пропало. Подробности на странице плагина.") : tr("У вас {0}. Проекты, чаты и настройки останутся как есть.", version)}</p>
           <div className="mt-3.5 flex flex-wrap gap-2">
             <UpdateButton update={update} className={cx(main, dark)} />
@@ -140,7 +143,7 @@ export function Version({ update }: { update: Update }) {
   const words = looking
     ? tr("Проверяю, есть ли новая версия")
     : needs
-      ? tr("Вышла версия {0}, но для неё сначала обновите сам bb", needs)
+      ? isNumber(needs) ? tr("Вышла версия {0}, но для неё сначала обновите сам bb", needs) : tr("Вышла новая версия, но для неё сначала обновите сам bb")
       : fixed
         ? fixed === "folder" ? tr("Установлен из папки на этом компьютере, поэтому сам не обновляется") : tr("Установлена именно эта версия, новые не предлагаются")
         : lost

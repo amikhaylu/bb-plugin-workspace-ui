@@ -86,7 +86,11 @@ corner() { S="ws-corner"; R="**/api/v1/plugins/workspace-ui/rpc"
   agent-browser --session "$S" open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '.ws-corner'; sleep 1
   # A long chat changes its height while it scrolls; the card has to stay where it is.
   agent-browser --session "$S" mouse move 800 200 >/dev/null; for D in -5000 3000 9000; do agent-browser --session "$S" mouse wheel $D >/dev/null; sleep 1; done
-  agent-browser --session "$S" eval '(async()=>{const c=document.querySelector(".ws-corner"),f=document.querySelector("main [data-scroll-footer]");if(!c||!f)return "FAIL no card over the chat";let gap=0,top=0;for(let i=0;i<100;i++){const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();gap=b.top-a.bottom;top=a.top;if(Math.abs(gap-12)<2)break;await new Promise(r=>setTimeout(r,100))}c.querySelector("button").click();return (Math.abs(gap-12)<2&&top>0?"ok ":"FAIL ")+"over a chat, "+Math.round(gap)+" above the composer"})()'
+  agent-browser --session "$S" eval '(async()=>{const c=document.querySelector(".ws-corner"),f=document.querySelector("main [data-scroll-footer]");if(!c||!f)return "FAIL no card over the chat";let gap=0,top=0;for(let i=0;i<100;i++){const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();gap=b.top-a.bottom;top=a.top;if(Math.abs(gap-12)<2)break;await new Promise(r=>setTimeout(r,100))}return (Math.abs(gap-12)<2&&top>0?"ok ":"FAIL ")+"over a chat, "+Math.round(gap)+" above the composer"})()'
+  # A wide window has room beside the composer: there the card stands in the very corner.
+  agent-browser --session "$S" set viewport 1920 1000 >/dev/null; sleep 1
+  agent-browser --session "$S" eval '(()=>{const c=document.querySelector(".ws-corner"),a=c.getBoundingClientRect(),m=document.querySelector("main[data-sidebar=inset]").getBoundingClientRect(),f=document.querySelector("main [data-scroll-footer] [data-promptbox]").getBoundingClientRect();c.querySelector("button").click();return (Math.abs(m.bottom-a.bottom-16)<3&&a.left-f.right>=16?"ok ":"FAIL ")+"wide, "+Math.round(m.bottom-a.bottom)+" from the edge, "+Math.round(a.left-f.right)+" beside the composer"})()'
+  agent-browser --session "$S" set viewport 1280 577 >/dev/null
   ready '.ws-call'
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
@@ -109,4 +113,4 @@ OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugin
   (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
   (words; files "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results /plugins/workspace-ui/skills) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 90 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 91 ]

@@ -6891,6 +6891,8 @@
 "Popular skills that you do not have yet": "まだ持っていない人気のスキル",
 "Find a skill": "スキルを検索",
 "From bb and its plugins": "bb とそのプラグインから",
-"Work everywhere while the plugin itself is on": "プラグインがオンの間、どこでも使えます"
+"Work everywhere while the plugin itself is on": "プラグインがオンの間、どこでも使えます",
+"A new version is out": "新しいバージョンが公開されました",
+"A new version is out, but it needs a newer bb: update bb first": "新しいバージョンが出ていますが、新しい bb が必要です。先に bb を更新してください"
 }
 }

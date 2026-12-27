@@ -17,7 +17,7 @@ A plugin for [bb](https://getbb.app). The sidebar lists your projects instead of
 ## Install
 
 ```sh
-bb plugin install git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git
+bb plugin install "git:https://github.com/amikhaylu/bb-plugin-workspace-ui.git@^1.0.0"
 ```
 
 Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.

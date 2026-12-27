@@ -7134,6 +7134,8 @@
 "Popular skills that you do not have yet": "Compétences populaires que vous n’avez pas encore",
 "Find a skill": "Chercher une compétence",
 "From bb and its plugins": "De bb et de ses plugins",
-"Work everywhere while the plugin itself is on": "Fonctionnent partout tant que le plugin est activé"
+"Work everywhere while the plugin itself is on": "Fonctionnent partout tant que le plugin est activé",
+"A new version is out": "Une nouvelle version est disponible",
+"A new version is out, but it needs a newer bb: update bb first": "Une nouvelle version est sortie, mais elle demande un bb plus récent : mettez d’abord bb à jour"
 }
 }

@@ -7409,6 +7409,8 @@
 "Popular skills that you do not have yet": "Популярні навички, яких у вас ще немає",
 "Find a skill": "Знайти навичку",
 "From bb and its plugins": "Від bb і його плагінів",
-"Work everywhere while the plugin itself is on": "Працюють усюди, поки ввімкнено сам плагін"
+"Work everywhere while the plugin itself is on": "Працюють усюди, поки ввімкнено сам плагін",
+"A new version is out": "Вийшла нова версія",
+"A new version is out, but it needs a newer bb: update bb first": "Вийшла нова версія, але для неї спершу оновіть сам bb"
 }
 }

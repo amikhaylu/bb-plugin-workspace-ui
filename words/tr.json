@@ -7150,6 +7150,8 @@
 "Popular skills that you do not have yet": "Henüz sizde olmayan popüler beceriler",
 "Find a skill": "Beceri bul",
 "From bb and its plugins": "bb ve eklentilerinden",
-"Work everywhere while the plugin itself is on": "Eklenti açık olduğu sürece her yerde çalışır"
+"Work everywhere while the plugin itself is on": "Eklenti açık olduğu sürece her yerde çalışır",
+"A new version is out": "Yeni sürüm çıktı",
+"A new version is out, but it needs a newer bb: update bb first": "Yeni sürüm çıktı, ancak daha yeni bir bb gerekiyor: önce bb’yi güncelleyin"
 }
 }
