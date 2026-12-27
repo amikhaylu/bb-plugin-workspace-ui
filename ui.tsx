@@ -272,13 +272,24 @@ export function Crown({ className }: { className?: string }) {
   );
 }
 
+const Knob = ({ on }: { on: boolean }) => (
+  <span aria-hidden className={cx("flex h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors duration-150 motion-reduce:transition-none", on ? "bg-emerald-700 dark:bg-emerald-600" : "bg-foreground/30")}>
+    <span className={cx("size-4 rounded-full bg-white shadow-sm transition-transform duration-150 motion-reduce:transition-none", on && "translate-x-4")} />
+  </span>
+);
+
+/** On or off, where the words stand elsewhere in the row. */
+export const Switch = ({ on, set, name }: { on: boolean; set: (on: boolean) => void; name: string }) => (
+  <button type="button" role="switch" aria-checked={on} aria-label={name} title={name} onClick={() => set(!on)} className={cx("grid h-7 shrink-0 cursor-pointer place-items-center rounded-full px-0.5", focus)}>
+    <Knob on={on} />
+  </button>
+);
+
 /** A choice of yes or no with its words beside it. */
 export function Toggle({ on, set, name, about, disabled }: { on: boolean; set: (on: boolean) => void; name: string; about?: string; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={on} disabled={disabled} onClick={() => set(!on)} className={cx("flex w-full cursor-pointer items-start gap-3 rounded-xl p-2 text-left hover:bg-foreground/5 disabled:cursor-default disabled:opacity-60", focus)}>
-      <span aria-hidden className={cx("mt-0.5 flex h-5 w-9 shrink-0 rounded-full p-0.5 transition-colors duration-150 motion-reduce:transition-none", on ? "bg-emerald-700 dark:bg-emerald-600" : "bg-foreground/30")}>
-        <span className={cx("size-4 rounded-full bg-white shadow-sm transition-transform duration-150 motion-reduce:transition-none", on && "translate-x-4")} />
-      </span>
+      <span className="mt-0.5"><Knob on={on} /></span>
       <span className="min-w-0">
         <span className="block text-sm font-medium leading-6 text-foreground">{name}</span>
         {about ? <span className="block max-w-prose text-pretty text-xs leading-[1.45] text-foreground/80">{about}</span> : null}

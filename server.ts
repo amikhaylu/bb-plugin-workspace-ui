@@ -12,7 +12,8 @@ import { createWords, LANG, type Worker } from "./words";
 import { FIRST_MESSAGE, HELPER_TITLE, INSTRUCTIONS } from "./helper";
 import { modelName } from "./modelname";
 import { isRole, ROLE_IDS, type RoleId } from "./roles";
-import { plugsSchema, readPlugs } from "./plugs";
+import { CATALOG } from "./catalog";
+import { addPlug, addressSchema, checkPlug, enablePlugs, loginToPlug, plugsSchema, plugStateSchema, readPlugs, removePlug, sharePlug, switchPlug } from "./plugs";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
 
 /** What the windows speak; prompts and command output follow it. */
@@ -56,6 +57,9 @@ const pulseSchema = z.object({
 });
 export type Look = z.infer<typeof lookSchema>;
 export type Looks = z.infer<typeof looksSchema>;
+
+const plugId = z.object({ id: z.string().min(1).max(200) });
+const plugAdded = plugStateSchema.extend({ id: z.string() });
 
 export const rpcContract = defineRpcContract({
   looks_get: { input: z.null(), output: looksSchema },
@@ -104,6 +108,16 @@ export const rpcContract = defineRpcContract({
   helper_open: { input: z.null(), output: z.object({ threadId: z.string() }) },
   /** Names of the services agents are connected to. */
   plugs: { input: z.null(), output: plugsSchema },
+  /** bb's shared list of them, done from the plugin's own page. */
+  plugs_on: { input: z.null(), output: z.boolean() },
+  plug_check: { input: plugId, output: plugStateSchema },
+  /** A ready service by its name, or any other by name and address. */
+  plug_add: { input: z.object({ name: z.string().trim().min(1).max(80), url: addressSchema.optional() }), output: plugAdded },
+  plug_set: { input: plugId.extend({ on: z.boolean() }), output: z.null() },
+  plug_remove: { input: plugId, output: z.null() },
+  /** The address to open for signing in; null: only in bb's settings. */
+  plug_login: { input: plugId.extend({ origin: z.string().url().max(300) }), output: z.string().nullable() },
+  plug_share: { input: z.object({ agent: z.string().min(1).max(80), name: z.string().min(1).max(80), cloud: z.boolean() }), output: plugAdded.nullable() },
   /** The files these chats have made. */
   results: {
     input: z.object({ threadIds: threadIds.max(200) }),
@@ -287,6 +301,17 @@ export default async function plugin(bb: BbPluginApi) {
   };
   bb.rpc.register(rpcContract, {
     plugs: () => readPlugs(bb),
+    plugs_on: () => enablePlugs(bb),
+    plug_check: ({ id }) => checkPlug(bb, id),
+    plug_add: ({ name, url }) => {
+      const address = url ?? CATALOG[name as keyof typeof CATALOG];
+      if (!address) throw new Error("A service that is not known needs an address");
+      return addPlug(bb, name, address);
+    },
+    plug_set: async ({ id, on }) => (await switchPlug(bb, id, on), null),
+    plug_remove: async ({ id }) => (await removePlug(bb, id), null),
+    plug_login: ({ id, origin }) => loginToPlug(bb, id, origin),
+    plug_share: ({ agent, name, cloud }) => sharePlug(bb, agent, name, cloud),
     results: ({ threadIds }) => results.find(threadIds),
     star_get: async () => {
       const { at, asked, given } = await star();
