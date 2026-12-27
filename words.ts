@@ -79,6 +79,9 @@ export function quoted(code: string, into: Set<string>) {
   }
 }
 
+/** Another translator's words are no news: "Агенты ACP". */
+export const isEnglish = (text: string) => !/(?!\p{Script=Latin})\p{L}/u.test(text);
+
 const PORTION = 220;
 const AT_ONCE = 3;
 const PATIENCE = 240_000;
@@ -145,13 +148,13 @@ export function createWords(bb: BbPluginApi, pick: () => Promise<Worker | null>,
     program = { of, words };
     return words;
   };
-  const fresh = async () => (await parse<string[]>(join(await place(), "fresh.json"))) ?? [];
+  const fresh = async () => ((await parse<string[]>(join(await place(), "fresh.json"))) ?? []).filter(isEnglish);
   let noting: Promise<unknown> = Promise.resolve();
   /** English a window has met and no dictionary has. */
   const missed = (seen: readonly string[]) => {
     const next = noting.then(async () => {
       const [known, before] = await Promise.all([list().then((all) => new Set(all)), fresh()]);
-      const asked = seen.filter((text) => !known.has(text) && !before.includes(text));
+      const asked = seen.filter((text) => isEnglish(text) && !known.has(text) && !before.includes(text));
       if (asked.length === 0 || before.length >= MOST_FRESH) return;
       const words = await code();
       const more = asked.filter((text) => words.has(text));

@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { act, render } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { makeSpeaker, speakOn, type Phrases } from "../speak";
-import { quoted, readAnswer } from "../words";
+import { isEnglish, quoted, readAnswer } from "../words";
 
 const RU: Phrases = {
   Settings: "Настройки",
@@ -129,6 +129,7 @@ test("words of a program are told from words of people", () => {
   expect(words.has("It’s here")).toBe(true);
   expect(words.has("Two lines here")).toBe(true);
   expect(words.has("react")).toBe(false);
+  expect(["Join Discord", "Café “Paris” · 3 files…", "Агенты ACP", "设置 bb"].map(isEnglish)).toEqual([true, true, false, false]);
 });
 
 test("an answer that lost a value is not taken", () => {
