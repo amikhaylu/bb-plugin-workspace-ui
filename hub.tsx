@@ -13,6 +13,7 @@ import { useMaterial } from "./material";
 import { Choice, LOOKS, MaterialChoice, MiniChat, MiniFont, MiniRows, MiniWindow } from "./mini";
 import { PlaceEditor } from "./place";
 import { RouterCard } from "./routercard";
+import { WordsInSight } from "./folding";
 import { SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
 import { useStored } from "./store";
 import { About } from "./about";
@@ -109,6 +110,10 @@ export function Settings() {
           <Choice label={tr("Переписка")} on={chat} set={setChat} names={[tr("Цветная"), tr("Как в bb")]} picture={(on) => <MiniChat bright={on} />} />
           <Choice label={tr("Шрифт")} on={onest} set={setOnest} names={["Onest", tr("Как в bb")]} picture={(on) => <MiniFont own={on} />} />
         </div>
+      </Block>
+
+      <Block title={tr("Сообщения чата")}>
+        <WordsInSight />
       </Block>
 
       <Names />

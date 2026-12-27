@@ -1,0 +1,68 @@
+import { expect, test } from "vitest";
+import { turned } from "../folding";
+import { cssText, reportOf } from "../keep";
+import { isReport, leftOut, needed, Reader, type Asked, type Said } from "../unread";
+
+const say = (id: string, messageSeq: number): Said => ({ id, messageSeq, preview: id });
+const ask = (id: string, messageSeq: number, preview = "Вопрос", senderThreadId: string | null = null): Asked => ({ id, messageSeq, preview, senderThreadId });
+const REPORT = "[bb system] @thread:thr_a1 completed: **Готово.** Ошибок `нет`.";
+const long = () => 500;
+
+/** Looks every quarter of a second, as the chat does. */
+function watch(reader: Reader, said: Said[], visible: string[], from: number, ms: number, present = true) {
+  for (let at = from; at <= from + ms; at += 250) reader.look(said, new Set(visible), at, present, long);
+}
+
+test("a report is what nobody typed", () => {
+  expect(isReport(ask("r", 1, REPORT))).toBe(true);
+  expect(isReport(ask("r", 1, "привет", "thr_b"))).toBe(true);
+  expect(isReport(ask("q", 1))).toBe(false);
+});
+
+test("words are read when they stood in sight long enough, and only while the user was there", () => {
+  const reader = new Reader();
+  const said = [say("old", 1), say("new", 5)];
+  watch(reader, said, ["old", "new"], 0, 1_000);
+  expect(reader.isRead("old")).toBe(true);
+  expect(reader.isRead("new")).toBe(false);
+  watch(reader, said, ["new"], 1_250, needed(500), false);
+  expect(reader.isRead("new")).toBe(false);
+  watch(reader, said, ["new"], 60_000, needed(500) + 1_000);
+  expect(reader.isRead("new")).toBe(true);
+  expect(needed(100_000)).toBe(25_000);
+});
+
+test("a sleeping computer does not count as reading", () => {
+  const reader = new Reader();
+  const said = [say("old", 1), say("new", 5)];
+  reader.look(said, new Set(["new"]), 0, true, long);
+  reader.look(said, new Set(["new"]), 3_600_000, true, long);
+  expect(reader.isRead("new")).toBe(false);
+});
+
+test("the note tells which way the unread words are, and only when a report moved them", () => {
+  const a = say("a", 2);
+  const b = say("b", 9);
+  const report = ask("r", 5, REPORT);
+  expect(leftOut([a], [ask("r", 5, REPORT)], [report], true)).toEqual({ above: [a], below: [] });
+  expect(leftOut([a], [say("later", 7)], [], true)).toEqual({ above: [], below: [] });
+  expect(leftOut([a, b], [a], [report], false)).toEqual({ above: [], below: [b] });
+  expect(leftOut([b], [a], [report], true)).toEqual({ above: [], below: [] });
+  const reader = new Reader();
+  reader.readAll([a, b]);
+  expect(reader.unread([a, b])).toEqual([]);
+});
+
+test("the line under an agent tells what it reports", () => {
+  expect(reportOf(REPORT)).toBe("Готово. Ошибок нет.");
+  expect(reportOf("[bb system] @thread:thr_a1 completed:")).toBe("");
+  // Nothing of a report may end the string or the style it stands in.
+  expect(cssText('а"б\\в</style>\nг')).toBe("а\\22 б\\5c в\\3c /style>\\a г");
+});
+
+test("the switch opens folded answers and gives back only what it changed", () => {
+  const before = { "claude-code": "collapse" } as const;
+  const open = turned(before, ["codex", "pi"], true);
+  expect(open).toEqual({ "claude-code": "collapse", codex: "flat", pi: "flat" });
+  expect(turned(open, ["codex", "pi"], false)).toEqual(before);
+});

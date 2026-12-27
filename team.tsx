@@ -9,6 +9,7 @@ import { agentsWords, byState, CrewBoard, Faces, RoleMark } from "./crew";
 import { deedNow, lastWords, useCrew, usePulses } from "./crewdata";
 import { modelName, useModel } from "./models";
 import type { Pulse } from "./pulse";
+import { UnreadNote } from "./keep";
 import { RESULTS_TAB, ResultsIcon, useResultsOf } from "./results";
 import { roleName, taskOf, type RoleId } from "./roles";
 import { Now } from "./steps-view";
@@ -59,7 +60,8 @@ export function Team() {
   const all = () => void (panel.openTab({ tab: TEAM_TAB }) || navigate.toPluginPanel("agents", { subPath: id }));
   const busy = live.length > 0;
   return (
-    <section aria-label={tr("Команда этого чата")} translate={lang === "en" ? "no" : undefined} className="ws-team @container rounded-2xl p-1">
+    <section aria-label={tr("Команда этого чата")} translate={lang === "en" ? "no" : undefined} className="ws-team @container relative rounded-2xl p-1">
+      <UnreadNote threadId={id} />
       <div className="flex items-center gap-1">
       <button
         type="button"

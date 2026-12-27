@@ -51,6 +51,7 @@ import { modelName, useModel } from "./models";
 import { AGENT_WORD, Crown, DOT, HelperMark, Menu, Sign, StateMark, TONE, Tile, chatStatus, cx, dress, focus, groupStyle, iconButton, nameBeside, useBoard, useHelper, useLooks, type Deed, type Dressed } from "./ui";
 import { keepProjectNames } from "./labels";
 import { Home } from "./home";
+import { KeepUnread } from "./keep";
 import { Team, TeamTab, useHasTeam } from "./team";
 import { useCrew, type Crew } from "./crewdata";
 import { RoleIcon } from "./crew";
@@ -1627,6 +1628,7 @@ export default definePluginApp((app) => {
     useVisible: useHasResults,
     component: ResultsTab,
   });
+  app.slots.experimental_threadRail({ id: "unread", component: KeepUnread });
   app.composer.customize({ id: "team", scopes: ["thread"], banners: [{ id: "team", chrome: "bare", component: Team }] });
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it

@@ -306,6 +306,8 @@ body:has([data-sonner-toast]:not([data-removed="true"])) .ws-spot { --ws-least: 
  * own card with the same agents steps aside only while ours is there. */
 .ws-team { background: var(--background); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 11%, transparent); }
 .dark .ws-team { background: color-mix(in oklab, white 5%, var(--background)); box-shadow: inset 0 0 0 1px color-mix(in oklab, white 11%, transparent); }
+.ws-unread { background: var(--foreground); color: var(--background); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 6px 16px rgb(0 0 0 / .16); }
+.ws-unread:hover { background: color-mix(in oklab, var(--foreground) 86%, var(--background)); }
 [data-app-composer]:has(.ws-team) ${CHILDREN_CARD} { display: none; }
 .ws-closer { background: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
 /* The open tab is a quiet grey; its buttons fade in over the end of the title. */
