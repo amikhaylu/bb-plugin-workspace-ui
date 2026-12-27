@@ -589,17 +589,19 @@ test("the column holds the few places to go, and the rest is one click away", as
     place("__bb__/new-thread", "New thread", { shortcut: { label: "⌘N", ariaKeyShortcuts: "Meta+N" } }),
     place("__bb__/extensions", "Plugins"),
     place("other/page", "Their page", { isVisible: false }),
+    place("workspace-ui/connectors", "Connectors"),
+    place("__bb__/skills", "Skills"),
     place("workspace-ui/agents", "Агенты"),
   ];
   const top = (more: object) => renderSlot(app.experimentalSidebarNavigations[0]! as any, { isCompactViewport: false, placement: "list", experimental_Original: () => null } as any, { sidebarNavigation: { items, ...more } } as any);
   let ui = top({ isHomeActive: true });
   const lines = () => [...ui.getByRole("navigation", { name: "Разделы" }).querySelectorAll("button")].map((b) => b.textContent);
-  expect(lines()).toEqual(["Новый чат", "Агенты", "Ещё"]);
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Скиллы", "Коннекторы", "Ещё"]);
   // The marker is what sends a new chat to the project the user is in.
   expect(ui.container.querySelector("[data-ws-new-chat]")!.getAttribute("aria-keyshortcuts")).toBe("Meta+N");
   fireEvent.click(ui.getByText("Ещё"));
   // What the user hid in bb is still reachable.
-  expect(lines()).toEqual(["Новый чат", "Агенты", "Ещё", "Плагины", "Their page"]);
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Скиллы", "Коннекторы", "Ещё", "Плагины", "Their page"]);
   fireEvent.click(ui.getByText("Плагины"));
   fireEvent.click(ui.getByText("Агенты"), { metaKey: true });
   expect(JSON.stringify(ui.inspection.sidebarNavigationCalls)).toMatch(/extensions.*current.*agents.*split/);
@@ -608,7 +610,7 @@ test("the column holds the few places to go, and the rest is one click away", as
   cleanup();
   localStorage.clear();
   ui = top({ activeItemId: "__bb__/extensions", isHomeActive: false });
-  expect(lines()).toEqual(["Новый чат", "Агенты", "Ещё", "Плагины"]);
+  expect(lines()).toEqual(["Новый чат", "Агенты", "Скиллы", "Коннекторы", "Ещё", "Плагины"]);
   // Words typed where there is no list lead back to it.
   fireEvent.change(ui.getByLabelText("Найти чат"), { target: { value: "а" } });
   expect(JSON.stringify(ui.inspection.sidebarNavigationCalls)).toMatch(/home/i);

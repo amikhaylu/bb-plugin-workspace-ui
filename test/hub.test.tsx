@@ -76,7 +76,7 @@ test("a card opens its chat beside the board, and the list view is remembered", 
 
 test("the board is out of bb's bar, and settings lie in bb's own", async () => {
   const app = await loadPluginApp(() => import("../app"));
-  expect(app.navPanels.filter((p) => !p.experimental_hideFromNavigation).map((p) => p.id)).toEqual(["agents", "results"]);
+  expect(app.navPanels.filter((p) => !p.experimental_hideFromNavigation).map((p) => p.id)).toEqual(["agents", "results", "connectors"]);
   const ui = await page("");
   await ui.findByRole("region", { name: "Job" });
   fireEvent.click(ui.getByRole("button", { name: "Настройки" }));

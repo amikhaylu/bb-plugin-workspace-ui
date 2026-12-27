@@ -42,6 +42,7 @@ import { useGlass } from "./glass";
 import { useMaterial } from "./material";
 import { ColumnTop, line, lists, query as queryStore, SearchField, tops } from "./column";
 import { AgentsPage } from "./agents";
+import { ConnectorsPage } from "./connectors";
 import { ResultsPage, ResultsTab, useHasResults } from "./results";
 import { addGroup, arrange, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
 import { useNewChatHere, usePickNewProject } from "./newproject";
@@ -1633,6 +1634,7 @@ export default definePluginApp((app) => {
   app.slots.navPanel({ id: "workspace", path: "workspace", title: given("Доска"), icon: "Layers", component: Hub, experimental_hideFromNavigation: true });
   app.slots.navPanel({ id: "agents", path: "agents", title: given("Агенты"), icon: "Bot", component: AgentsPage });
   app.slots.navPanel({ id: "results", path: "results", title: given("Результаты"), icon: "Folder02", component: ResultsPage });
+  app.slots.navPanel({ id: "connectors", path: "connectors", title: given("Коннекторы"), icon: "Plug02", component: ConnectorsPage });
   app.slots.experimental_threadHeaderTitle({ id: "chat", component: HeaderTabs });
   // One column instead of a strip of icons and a list beside it.
   app.slots.experimental_sidebarNavigation({

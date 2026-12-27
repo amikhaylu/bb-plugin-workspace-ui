@@ -12,6 +12,7 @@ import { createWords, LANG, type Worker } from "./words";
 import { FIRST_MESSAGE, HELPER_TITLE, INSTRUCTIONS } from "./helper";
 import { modelName } from "./modelname";
 import { isRole, ROLE_IDS, type RoleId } from "./roles";
+import { plugsSchema, readPlugs } from "./plugs";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
 
 /** What the windows speak; prompts and command output follow it. */
@@ -101,6 +102,8 @@ export const rpcContract = defineRpcContract({
   words_stop: { input: z.null(), output: z.null() },
   helper_get: { input: z.null(), output: z.object({ threadId: z.string().nullable() }) },
   helper_open: { input: z.null(), output: z.object({ threadId: z.string() }) },
+  /** Names of the services agents are connected to. */
+  plugs: { input: z.null(), output: plugsSchema },
   /** The files these chats have made. */
   results: {
     input: z.object({ threadIds: threadIds.max(200) }),
@@ -283,6 +286,7 @@ export default async function plugin(bb: BbPluginApi) {
     return parsed.success ? parsed.data : [];
   };
   bb.rpc.register(rpcContract, {
+    plugs: () => readPlugs(bb),
     results: ({ threadIds }) => results.find(threadIds),
     star_get: async () => {
       const { at, asked, given } = await star();

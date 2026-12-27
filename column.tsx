@@ -76,13 +76,16 @@ const WORDS: Record<string, string> = {
   "__bb__/new-thread": "Новый чат",
   "__bb__/search-threads": "Поиск bb",
   "__bb__/extensions": "Плагины",
-  "__bb__/skills": "Навыки",
+  "__bb__/skills": "Скиллы",
   "workspace-ui/agents": "Агенты",
   "workspace-ui/results": "Результаты",
+  "workspace-ui/connectors": "Коннекторы",
 };
 const NEW = "__bb__/new-thread";
 const AGENTS = "workspace-ui/agents";
 const RESULTS = "workspace-ui/results";
+/** What a user works with every day, in this order; the rest is under "Ещё". */
+const FIRST = [NEW, AGENTS, RESULTS, "__bb__/skills", "workspace-ui/connectors"];
 
 function Place({ item, active, held, go, icon }: { item: Item; active: boolean; held: boolean; go: (id: string, split: boolean) => void; icon?: ReactNode }) {
   const { splitProps } = useNavigationSplit(item.id);
@@ -116,8 +119,7 @@ export function ColumnTop() {
   }, []);
   const go = (id: string, split: boolean) => actions.activate(id, { target: split ? "split" : "current" });
   const place = (item: Item, icon?: ReactNode) => <Place key={item.id} item={item} active={item.id === activeItemId} held={isShortcutModifierHeld} go={go} icon={icon} />;
-  const find = (id: string) => items.find((i) => i.id === id);
-  const first = [find(NEW), find(AGENTS), find(RESULTS)].filter((i) => i !== undefined);
+  const first = FIRST.map((id) => items.find((i) => i.id === id)).filter((i) => i !== undefined);
   const rest = items.filter((i) => !first.includes(i));
   // The page that is open keeps its line in sight.
   const here = rest.find((i) => i.id === activeItemId);

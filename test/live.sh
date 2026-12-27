@@ -56,7 +56,7 @@ if(been.length<2)bad.push("too few chats to switch");return (bad.length?"FAIL ":
 words() { S="ws-words"
   agent-browser --session "$S" --init-script desktop-shell.js open "$URL" >/dev/null 2>&1; ready '[aria-label="Открытые чаты"]'; sleep 2
   agent-browser --session "$S" eval "$(cat newchat.js)"
-  for P in "$URL" "$BB/" "$BB/settings/plugins/workspace-ui" "$BB/plugins/workspace-ui/agents" "$BB/plugins/workspace-ui/results"; do
+  for P in "$URL" "$BB/" "$BB/settings/plugins/workspace-ui" "$BB/plugins/workspace-ui/agents" "$BB/plugins/workspace-ui/results" "$BB/plugins/workspace-ui/connectors"; do
     agent-browser --session "$S" eval 'localStorage["bb-plugin-workspace-ui:lang"]="en"' >/dev/null; agent-browser --session "$S" open "$P" >/dev/null 2>&1; ready '[aria-label="Projects"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
     agent-browser --session "$S" eval "$(cat english.js)"; done
   # The server keeps the language of the last window: give it back.
@@ -92,9 +92,9 @@ corner() { S="ws-corner"; R="**/api/v1/plugins/workspace-ui/rpc"
 if [ -n "$LIVE_ONLY" ]; then "$LIVE_ONLY" "${1:-$BB_THREAD_ID}"; exit; fi
 # Four even shares side by side, about a minute: more browsers starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
-OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
+OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/connectors /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
   (width; gallery; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
   (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
   (words; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 76 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 80 ]
