@@ -89,7 +89,7 @@ test("a page changes its language, follows React and comes back as it was", asyn
   expect(document.querySelector("textarea")!.placeholder).toBe("Напишите сообщение");
   expect(document.querySelector("textarea")!.value).toBe("Settings");
   expect(document.querySelector("span")!.title).toBe("Archive");
-  expect(document.head.textContent).toContain('[data-placeholder="Write a message"]:not([contenteditable])::before{content:"Напишите сообщение" !important}');
+  expect(document.head.textContent).toContain('.is-editor-empty:first-child[data-placeholder="Write a message"]::before{content:"Напишите сообщение" !important}');
   view.rerender(<Page name="Blog" n={7} />);
   await settle();
   expect(text().slice(1, 3)).toEqual(["Удалить Blog?", "7 файлов"]);

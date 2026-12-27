@@ -325,7 +325,8 @@ export function speakOn(doc: Document, speaker: Speaker, missed?: (text: string)
   };
 
   /** The hint of an empty message field is drawn by a style from an attribute
-   * the editor watches over: a style of our own says it instead. */
+   * the editor watches over: a style of our own says it instead. An empty line
+   * among written ones has the same attribute, and nothing is drawn there. */
   const sheet = doc.createElement("style");
   sheet.dataset.wsSpeech = "";
   doc.head.append(sheet);
@@ -336,7 +337,7 @@ export function speakOn(doc: Document, speaker: Speaker, missed?: (text: string)
     const said = speaker.say(value, true);
     if (said === null) return;
     empty.set(value, said);
-    sheet.textContent = [...empty].map(([was, now]) => `[data-placeholder=${JSON.stringify(was)}]:not([contenteditable])::before{content:${JSON.stringify(now)} !important}`).join("\n");
+    sheet.textContent = [...empty].map(([was, now]) => `.is-editor-empty:first-child[data-placeholder=${JSON.stringify(was)}]::before{content:${JSON.stringify(now)} !important}`).join("\n");
   };
 
   const look = (element: Element) => {
