@@ -51,6 +51,7 @@ import { modelName, useModel } from "./models";
 import { AGENT_WORD, Crown, DOT, HelperMark, Menu, Sign, StateMark, TONE, Tile, chatStatus, cx, dress, focus, groupStyle, iconButton, nameBeside, useBoard, useHelper, useLooks, type Deed, type Dressed } from "./ui";
 import { keepProjectNames } from "./labels";
 import { Home } from "./home";
+import { FilesSide, SideSwitch, useDoor, useSide } from "./files";
 import { KeepUnread } from "./keep";
 import { Team, TeamTab, useHasTeam } from "./team";
 import { useCrew, type Crew } from "./crewdata";
@@ -965,6 +966,7 @@ function Workspaces(props: PluginThreadListProps) {
   const [fresh, setFresh] = useState<string | null>(null);
   const query = queryStore.use();
   const topped = tops.use() > 0;
+  const [side] = useSide();
   useLayoutEffect(() => {
     lists.set(lists.get() + 1);
     return () => {
@@ -1198,9 +1200,26 @@ function Workspaces(props: PluginThreadListProps) {
     },
   });
 
+  if (side === "files") {
+    const face = openChat && byProject.get(openChat.projectId);
+    const folder = openChat?.environment?.id ? folders[openChat.environment.id] : undefined;
+    return (
+      <div className="ws-side @container px-2 pb-4 pt-1" translate={lang === "en" ? "no" : undefined}>
+        {topped ? null : <div className="pb-2"><SideSwitch /></div>}
+        <FilesSide
+          thread={threads.find((t) => t.id === activeThreadId)}
+          place={face && { name: nameBeside(face), tile: <Tile ws={face} size="size-8 rounded-[9px] text-sm" /> }}
+          base={folder?.main ?? null}
+          count={folder?.files ?? 0}
+        />
+        <Corner lamps={lampsOf(workspaces)} />
+      </div>
+    );
+  }
+
   return (
     <div className="ws-side @container px-2 pb-4 pt-1" translate={lang === "en" ? "no" : undefined}>
-      {topped ? null : <div className="pb-2"><SearchField /></div>}
+      {topped ? null : <div className="space-y-2 pb-2"><SideSwitch /><SearchField /></div>}
 
       {found ? (
         <>
@@ -1350,6 +1369,7 @@ const noDrag = { WebkitAppRegion: "no-drag" } as CSSProperties;
  * also says what it is doing, and an agent leads back to its chat. */
 function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps) {
   const lang = useLang();
+  useDoor(threadId);
   const { threads, projects, status } = useSidebarThreads();
   const { looks } = useLooks();
   const helper = useHelper();

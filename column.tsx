@@ -9,6 +9,7 @@ import {
   experimental_useSidebarNavigationSplit as useNavigationSplit,
   type ExperimentalSidebarNavigationItem as Item,
 } from "@get-bb/plugin-sdk/app";
+import { SideSwitch, useSide } from "./files";
 import { useLang } from "./follow";
 import { tr } from "./lang";
 import { ResultsIcon } from "./results";
@@ -124,8 +125,18 @@ export function ColumnTop() {
   const rest = items.filter((i) => !first.includes(i));
   // The page that is open keeps its line in sight.
   const here = rest.find((i) => i.id === activeItemId);
+  // Among the files the column is an editor's: only the way back stays.
+  const listed = lists.use() > 0;
+  const [side] = useSide();
+  if (listed && side === "files")
+    return (
+      <div className="ws-side ws-top @container px-2 pt-1" translate={lang === "en" ? "no" : undefined}>
+        <SideSwitch />
+      </div>
+    );
   return (
     <div className="ws-side ws-top @container px-2 pt-1" translate={lang === "en" ? "no" : undefined}>
+      {listed ? <div className="pb-2"><SideSwitch /></div> : null}
       <SearchField ready={() => !isHomeActive && lists.get() === 0 && actions.goHome()} />
       <nav aria-label={tr("Разделы")} className="ws-glass mt-2 rounded-xl p-1">
         {first.map((item) => place(item, item.id === NEW ? <Icon name="Plus" className="size-4" /> : item.id === RESULTS ? <ResultsIcon /> : undefined))}
