@@ -2,7 +2,7 @@ import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-
 import { expect, test, vi } from "vitest";
 import { NEWS } from "../news";
 import { RULES } from "../router";
-import plugin from "../server";
+import plugin, { type Fresh } from "../server";
 
 async function start() {
   const alive = new Set<string>();
@@ -259,21 +259,37 @@ test("a new version is told of when bb finds it, and what it brought is told onc
   vi.useFakeTimers({ now: 1_000 * 86_400_000, toFake: ["Date"] });
   try {
     const { harness, checks, installed } = await start();
-    const get = () => harness.behavior.callRpc("update_get", null) as Promise<{ version: string; to: string | null; news: boolean }>;
+    const get = () => harness.behavior.callRpc("update_get", null) as Promise<Fresh>;
     // Somebody new has nothing to compare with.
-    expect(await get()).toEqual({ version: NEWS.version, to: null, news: false });
+    const quiet = { to: null, news: false, needs: null, fixed: null, lost: false };
+    expect(await get()).toEqual({ ...quiet, version: NEWS.version, at: null });
     installed.push({ id: "workspace-ui", version: "1.1.0", updateState: { outcome: "current", lastCheckAt: Date.now() } });
-    expect(await get()).toEqual({ version: "1.1.0", to: null, news: false });
+    expect(await get()).toEqual({ ...quiet, version: "1.1.0", at: Date.now() });
     expect(checks).toEqual([]);
+    // Somebody works all day with bb open: it is looked for every half an hour.
+    vi.setSystemTime(Date.now() + 31 * 60_000);
+    await get();
+    await get();
+    expect(checks.splice(0)).toEqual(["workspace-ui"]);
     installed[0].updateState = { outcome: "update-available", availableVersion: "f7636e29da40", availableLabel: "9.0.0", lastCheckAt: Date.now() - 86_400_000 };
     expect((await get()).to).toBe("9.0.0");
+    vi.setSystemTime(Date.now() + 86_400_000);
     await get();
     expect(checks).toEqual(["workspace-ui"]);
     // A copy from a folder has nowhere to take updates from.
     installed[0].updateState = { outcome: "pinned" };
+    installed[0].source = "path:/somewhere";
     vi.setSystemTime(Date.now() + 5 * 86_400_000);
-    expect((await get()).to).toBeNull();
+    expect(await get()).toMatchObject({ to: null, fixed: "folder" });
+    installed[0].source = "git:https://plugins.test/one.git@v1.1.0";
+    expect((await get()).fixed).toBe("version");
     expect(checks).toHaveLength(1);
+    // Asked by hand, it looks at once and says what stands in the way.
+    installed[0].updateState = { outcome: "incompatible", blockedLabel: "9.1.0", lastCheckAt: Date.now() };
+    expect(await harness.behavior.callRpc("update_look", null)).toMatchObject({ to: null, needs: "9.1.0", lost: false });
+    installed[0].updateState = { outcome: "unavailable", lastCheckAt: Date.now() };
+    expect(await harness.behavior.callRpc("update_look", null)).toMatchObject({ to: null, needs: null, lost: true });
+    expect(checks).toHaveLength(3);
     await harness.lifecycle.dispose();
   } finally {
     vi.useRealTimers();

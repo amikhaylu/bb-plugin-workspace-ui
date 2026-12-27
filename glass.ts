@@ -226,6 +226,11 @@ const SOLID = `
 
 /** An open list lies over the chats, so it is never see-through. */
 const MENU = `
+/* A new version of the plugin, in bb's menu of settings: the line stays in
+ * sight however long the list of plugins is. */
+[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"] { position: sticky; bottom: 4px; z-index: 1; background: #141c33; color: #fff; font-weight: 600; box-shadow: 0 0 0 1px rgb(255 210 87 / .35); }
+[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"]:hover { background: #1d2848; color: #fff; }
+[data-ws-update] [data-sidebar="content"] a[href="/settings/plugins/workspace-ui"]::after { content: var(--ws-update); margin: 0 6px 0 auto; padding: 1px 6px; border-radius: 6px; background: #ffd257; color: #2c2000; font-size: 12px; font-variant-numeric: tabular-nums; }
 .ws-menu { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--foreground) 12%, transparent), 0 16px 40px -12px rgb(0 0 0 / .35); }
 /* A press is felt; what opens on request slides in, everything else is instant. */
 .ws-press { transition: transform 100ms ease-out, opacity 100ms ease-out; }

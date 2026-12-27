@@ -6879,6 +6879,15 @@
 "other": "{0} 個のスキル"
 },
 "Skills and agents": "スキルとエージェント",
-"Show all places": "すべての場所を表示"
+"Show all places": "すべての場所を表示",
+"Checking for a new version": "新しいバージョンを確認しています",
+"Version {0} is out, but it needs a newer bb: update bb first": "バージョン {0} が出ていますが、新しい bb が必要です。先に bb を更新してください",
+"Installed from a folder on this computer, so it does not update itself": "このコンピューターのフォルダーからインストールされているため、自動では更新されません",
+"Pinned to this version, newer ones are not offered": "このバージョンに固定されているため、新しいバージョンは表示されません",
+"Could not check for updates. Is there an internet connection?": "更新を確認できませんでした。インターネットに接続していますか？",
+"This is the latest version, checked at {0}": "最新バージョンです（{0} に確認）",
+"A new version will show up here by itself": "新しいバージョンは自動的にここに表示されます",
+"Plugin version": "プラグインのバージョン",
+"Check for updates": "更新を確認"
 }
 }

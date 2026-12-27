@@ -6932,6 +6932,15 @@
 "other": "{0} 个技能"
 },
 "Skills and agents": "技能和智能体",
-"Show all places": "显示所有位置"
+"Show all places": "显示所有位置",
+"Checking for a new version": "正在检查新版本",
+"Version {0} is out, but it needs a newer bb: update bb first": "版本 {0} 已发布，但需要更新的 bb：请先更新 bb",
+"Installed from a folder on this computer, so it does not update itself": "从此电脑的文件夹安装，因此不会自动更新",
+"Pinned to this version, newer ones are not offered": "已固定为此版本，不会提供更新的版本",
+"Could not check for updates. Is there an internet connection?": "无法检查更新。是否已连接互联网？",
+"This is the latest version, checked at {0}": "这是最新版本，检查时间 {0}",
+"A new version will show up here by itself": "新版本会自动显示在这里",
+"Plugin version": "插件版本",
+"Check for updates": "检查更新"
 }
 }

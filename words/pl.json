@@ -7259,6 +7259,15 @@
 "many": "{0} umiejętności"
 },
 "Skills and agents": "Umiejętności i agenci",
-"Show all places": "Pokaż wszystkie miejsca"
+"Show all places": "Pokaż wszystkie miejsca",
+"Checking for a new version": "Sprawdzam, czy jest nowa wersja",
+"Version {0} is out, but it needs a newer bb: update bb first": "Wyszła wersja {0}, ale wymaga nowszego bb: najpierw zaktualizuj bb",
+"Installed from a folder on this computer, so it does not update itself": "Zainstalowano z folderu na tym komputerze, więc nie aktualizuje się samo",
+"Pinned to this version, newer ones are not offered": "Ustawiono dokładnie tę wersję, nowsze nie są proponowane",
+"Could not check for updates. Is there an internet connection?": "Nie udało się sprawdzić aktualizacji. Czy jest połączenie z internetem?",
+"This is the latest version, checked at {0}": "To najnowsza wersja, sprawdzono o {0}",
+"A new version will show up here by itself": "Nowa wersja pojawi się tutaj sama",
+"Plugin version": "Wersja wtyczki",
+"Check for updates": "Sprawdź aktualizacje"
 }
 }

@@ -7138,6 +7138,15 @@
 "other": "{0} beceri"
 },
 "Skills and agents": "Beceriler ve ajanlar",
-"Show all places": "Tüm yerleri göster"
+"Show all places": "Tüm yerleri göster",
+"Checking for a new version": "Yeni sürüm olup olmadığına bakılıyor",
+"Version {0} is out, but it needs a newer bb: update bb first": "{0} sürümü çıktı, ancak daha yeni bir bb gerekiyor: önce bb’yi güncelleyin",
+"Installed from a folder on this computer, so it does not update itself": "Bu bilgisayardaki bir klasörden yüklendi, bu yüzden kendiliğinden güncellenmez",
+"Pinned to this version, newer ones are not offered": "Bu sürüme sabitlendi, yenileri önerilmez",
+"Could not check for updates. Is there an internet connection?": "Güncellemeler denetlenemedi. İnternet bağlantısı var mı?",
+"This is the latest version, checked at {0}": "Bu en son sürüm, denetlenme saati {0}",
+"A new version will show up here by itself": "Yeni sürüm burada kendiliğinden görünecek",
+"Plugin version": "Eklenti sürümü",
+"Check for updates": "Güncellemeleri denetle"
 }
 }

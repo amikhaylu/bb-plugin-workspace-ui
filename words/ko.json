@@ -6914,6 +6914,15 @@
 "other": "스킬 {0}개"
 },
 "Skills and agents": "스킬과 에이전트",
-"Show all places": "모든 위치 보기"
+"Show all places": "모든 위치 보기",
+"Checking for a new version": "새 버전을 확인하는 중",
+"Version {0} is out, but it needs a newer bb: update bb first": "버전 {0}이(가) 나왔지만 더 새로운 bb가 필요합니다. 먼저 bb를 업데이트하세요",
+"Installed from a folder on this computer, so it does not update itself": "이 컴퓨터의 폴더에서 설치되어 자동으로 업데이트되지 않습니다",
+"Pinned to this version, newer ones are not offered": "이 버전으로 고정되어 새 버전을 제안하지 않습니다",
+"Could not check for updates. Is there an internet connection?": "업데이트를 확인하지 못했습니다. 인터넷에 연결되어 있나요?",
+"This is the latest version, checked at {0}": "최신 버전입니다. {0}에 확인함",
+"A new version will show up here by itself": "새 버전은 여기에 저절로 표시됩니다",
+"Plugin version": "플러그인 버전",
+"Check for updates": "업데이트 확인"
 }
 }

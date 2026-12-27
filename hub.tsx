@@ -17,6 +17,7 @@ import { WordsInSight } from "./folding";
 import { SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
 import { useStored } from "./store";
 import { About } from "./about";
+import { Version, useUpdate } from "./update";
 import { LanguageCard } from "./tongue";
 import { HelperMark, Tile, cx, focus, useHelper } from "./ui";
 
@@ -57,6 +58,7 @@ export function Settings() {
   const [full, setFull] = useStored("rows-full", false);
   const [chat, setChat] = useStored("chat-look", true);
   const [onest, setOnest] = useStored("onest", true);
+  const update = useUpdate();
   const scene = readScene(stored);
   const tint = document.documentElement.style.getPropertyValue("--ws-tint") || COLORS[0]!;
   const reset = () => {
@@ -68,6 +70,7 @@ export function Settings() {
   };
   return (
     <div className="@container space-y-4" translate={lang === "en" ? "no" : undefined}>
+      <Version update={update} />
       <LanguageCard />
 
       <Block title={tr("Вид окна")} about={tr("Из чего сделано окно. Меняется сразу, проекты и чаты остаются на месте.")}>

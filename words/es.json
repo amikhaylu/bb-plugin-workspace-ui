@@ -7209,6 +7209,15 @@
 "other": "{0} habilidades"
 },
 "Skills and agents": "Habilidades y agentes",
-"Show all places": "Mostrar todos los lugares"
+"Show all places": "Mostrar todos los lugares",
+"Checking for a new version": "Buscando una versión nueva",
+"Version {0} is out, but it needs a newer bb: update bb first": "Ha salido la versión {0}, pero necesita un bb más reciente: actualiza bb primero",
+"Installed from a folder on this computer, so it does not update itself": "Instalado desde una carpeta de este ordenador, por eso no se actualiza solo",
+"Pinned to this version, newer ones are not offered": "Fijado en esta versión, no se ofrecen otras más nuevas",
+"Could not check for updates. Is there an internet connection?": "No se pudieron buscar actualizaciones. ¿Hay conexión a internet?",
+"This is the latest version, checked at {0}": "Esta es la última versión, comprobado a las {0}",
+"A new version will show up here by itself": "Una versión nueva aparecerá aquí sola",
+"Plugin version": "Versión del plugin",
+"Check for updates": "Buscar actualizaciones"
 }
 }

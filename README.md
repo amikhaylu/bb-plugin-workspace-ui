@@ -42,7 +42,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 🧠 **Skills and ready-made agents** | Install one for all projects, for a group or for a single project, and see at a glance what works where. Find skills in the catalog, or paste a GitHub link and pick from what is there, however large the repository. Every agent gets them (Claude Code, Codex, OpenCode), and nothing is written into your repositories. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
-| ⬆️ **Updates in sight** | When a new version is out, a card in the lower right corner and a line in the sidebar say so. One click installs it, and a short list tells what is new. |
+| ⬆️ **Updates in sight** | Within half an hour of a new version, a card in the lower right corner, a line in the sidebar and the settings of the plugin say so. One click installs it, and a short list tells what is new. |
 
 ## How it looks
 

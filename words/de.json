@@ -7080,6 +7080,15 @@
 "other": "{0} Skills"
 },
 "Skills and agents": "Skills und Agenten",
-"Show all places": "Alle Orte zeigen"
+"Show all places": "Alle Orte zeigen",
+"Checking for a new version": "Suche nach einer neuen Version",
+"Version {0} is out, but it needs a newer bb: update bb first": "Version {0} ist da, braucht aber ein neueres bb: Aktualisieren Sie zuerst bb",
+"Installed from a folder on this computer, so it does not update itself": "Aus einem Ordner auf diesem Computer installiert, daher keine automatischen Updates",
+"Pinned to this version, newer ones are not offered": "Auf diese Version festgelegt, neuere werden nicht angeboten",
+"Could not check for updates. Is there an internet connection?": "Die Suche nach Updates ist fehlgeschlagen. Besteht eine Internetverbindung?",
+"This is the latest version, checked at {0}": "Das ist die neueste Version, geprüft um {0}",
+"A new version will show up here by itself": "Eine neue Version erscheint hier von selbst",
+"Plugin version": "Plugin-Version",
+"Check for updates": "Nach Updates suchen"
 }
 }

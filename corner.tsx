@@ -2,39 +2,25 @@
  * news wait for a page where nobody is in the middle of something: the start
  * page or the results. A new version comes anywhere, over a chat above its
  * composer (glass.ts), so that nothing one needs is covered. */
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLang } from "./follow";
 import { tr } from "./lang";
 import { Spark, type Lamp } from "./sky";
 import { StarCard, useStar } from "./star";
-import { useStored } from "./store";
+import { makeSign, useStored } from "./store";
 import { cx, focus } from "./ui";
-import { NewsCard, UpdateCard, useUpdate } from "./update";
+import { NewsCard, UpdateCard, useSettingsSay, useUpdate } from "./update";
 
-let calm = 0;
-const heard = new Set<() => void>();
-const tell = () => { for (const one of [...heard]) one(); };
-const hear = (one: () => void) => {
-  heard.add(one);
-  return () => void heard.delete(one);
-};
 /** Said by a page where any card may come by itself. */
-export function useCalmPage() {
-  useEffect(() => {
-    calm++;
-    tell();
-    return () => {
-      calm--;
-      tell();
-    };
-  }, []);
-}
+const [useCalmPage, useCalm] = makeSign();
+export { useCalmPage };
 
 /** Lives in the side panel, which is there on every page. The wait is long
  * enough to see the page first. */
 export function Corner({ lamps, wait = 900 }: { lamps: readonly Lamp[]; wait?: number }) {
-  const here = useSyncExternalStore(hear, () => calm > 0);
+  const here = useCalm();
+  const told = useSettingsSay();
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     setSeen(false);
@@ -50,7 +36,19 @@ export function Corner({ lamps, wait = 900 }: { lamps: readonly Lamp[]; wait?: n
 
   const to = update.to;
   const news = update.news && ready;
-  const offered = to !== null && !news && (asked || update.busy || (seen && later !== to));
+  // The settings of the plugin say it themselves.
+  const offered = to !== null && !news && !told && (asked || update.busy || (seen && later !== to));
+  // bb's menu of settings is drawn by bb: glass.ts writes the number on it.
+  useEffect(() => {
+    if (to === null) return;
+    const page = document.documentElement;
+    page.dataset.wsUpdate = "";
+    page.style.setProperty("--ws-update", JSON.stringify(to));
+    return () => {
+      delete page.dataset.wsUpdate;
+      page.style.removeProperty("--ws-update");
+    };
+  }, [to]);
   const card = news ? (
     <NewsCard close={update.seen} />
   ) : offered ? (

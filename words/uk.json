@@ -7397,6 +7397,15 @@
 "many": "{0} навичок"
 },
 "Skills and agents": "Навички й агенти",
-"Show all places": "Показати всі місця"
+"Show all places": "Показати всі місця",
+"Checking for a new version": "Перевіряю, чи є нова версія",
+"Version {0} is out, but it needs a newer bb: update bb first": "Вийшла версія {0}, але для неї спершу оновіть сам bb",
+"Installed from a folder on this computer, so it does not update itself": "Встановлено з папки на цьому комп’ютері, тому сам не оновлюється",
+"Pinned to this version, newer ones are not offered": "Встановлено саме цю версію, новіші не пропонуються",
+"Could not check for updates. Is there an internet connection?": "Не вдалося перевірити оновлення. Чи є інтернет?",
+"This is the latest version, checked at {0}": "Це остання версія, перевірено о {0}",
+"A new version will show up here by itself": "Нова версія з’явиться тут сама",
+"Plugin version": "Версія плагіна",
+"Check for updates": "Перевірити оновлення"
 }
 }

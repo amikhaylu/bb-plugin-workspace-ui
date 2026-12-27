@@ -63,6 +63,20 @@ export type Looks = z.infer<typeof looksSchema>;
 const plugId = z.object({ id: z.string().min(1).max(200) });
 const plugAdded = plugStateSchema.extend({ id: z.string() });
 
+/** How the plugin stands with new versions: `to` can be installed, `needs` wants
+ * a newer bb first, `fixed` says why none are looked for, `lost` that the last
+ * look did not get through. */
+const Fresh = z.object({
+  version: z.string(),
+  to: z.string().nullable(),
+  news: z.boolean(),
+  needs: z.string().nullable(),
+  fixed: z.enum(["folder", "version"]).nullable(),
+  lost: z.boolean(),
+  at: z.number().nullable(),
+});
+export type Fresh = z.infer<typeof Fresh>;
+
 export const rpcContract = defineRpcContract({
   looks_get: { input: z.null(), output: looksSchema },
   looks_set: {
@@ -161,8 +175,9 @@ export const rpcContract = defineRpcContract({
   star_get: { input: z.null(), output: z.object({ due: z.boolean(), last: z.boolean(), given: z.boolean() }) },
   star_set: { input: z.enum(["given", "later", "never"]), output: z.null() },
   /** The version at work, a newer one if bb found it, and whether the user has
-   * yet to hear what this one brought. */
-  update_get: { input: z.null(), output: z.object({ version: z.string(), to: z.string().nullable(), news: z.boolean() }) },
+   * yet to hear what this one brought. `update_look` looks for it first. */
+  update_get: { input: z.null(), output: Fresh },
+  update_look: { input: z.null(), output: Fresh },
   news_seen: { input: z.null(), output: z.null() },
   /** Files the user marked, by the ids `results` gives them. */
   stars_get: { input: z.null(), output: z.array(z.string()) },
@@ -358,16 +373,32 @@ export default async function plugin(bb: BbPluginApi) {
   // News are for those who had an older version, not for a new user.
   if (typeof (await bb.storage.kv.get("news")) !== "string") await bb.storage.kv.set("news", veteran ? "" : NEWS.version);
   let looked = 0;
-  const newer = async () => {
+  let looking: Promise<boolean> | null = null;
+  const look = () => {
+    looked = Date.now();
+    return (looking ??= bb.sdk.plugins.checkUpdates({ pluginId: bb.pluginId }).then(() => true, () => false).finally(() => {
+      looking = null;
+      bb.realtime.publish("update", null);
+    }));
+  };
+  const newer = async (now = false): Promise<Fresh> => {
+    const reached = now ? await look() : true;
     const me = (await bb.sdk.plugins.list()).plugins.find((p) => p.id === bb.pluginId);
     const state = me?.updateState;
-    // bb looks for updates now and then; the plugin asks for its own twice a day.
-    if (state && state.outcome !== "pinned" && Date.now() - Math.max(looked, state.lastCheckAt ?? 0) > DAY / 2) {
-      looked = Date.now();
-      bb.sdk.plugins.checkUpdates({ pluginId: bb.pluginId }).then(() => bb.realtime.publish("update", null), () => undefined);
-    }
-    // From Git the version is a commit, and its number is the label.
-    return { version: me?.version ?? NEWS.version, to: state?.outcome === "update-available" ? (state.availableLabel ?? state.availableVersion ?? null) : null };
+    const to = state?.outcome === "update-available" ? (state.availableLabel ?? state.availableVersion ?? null) : null;
+    // bb looks every six hours, too seldom for somebody who works all day: an
+    // open window asks every half an hour.
+    if (!now && state && state.outcome !== "pinned" && Date.now() - Math.max(looked, state.lastCheckAt ?? 0) > DAY / 48) void look();
+    return {
+      version: me?.version ?? NEWS.version,
+      // From Git the version is a commit, and its number is the label.
+      to,
+      news: (await bb.storage.kv.get("news")) !== NEWS.version,
+      needs: state?.outcome === "incompatible" ? (state.blockedLabel ?? state.blockedVersion ?? null) : null,
+      fixed: state?.outcome !== "pinned" ? null : me?.source.startsWith("path:") ? "folder" : "version",
+      lost: !reached || (state?.outcome === "unavailable" && state.lastCheckAt !== undefined),
+      at: state?.lastCheckAt ?? null,
+    };
   };
   const results = createResults(bb);
   const stars = async () => {
@@ -399,7 +430,8 @@ export default async function plugin(bb: BbPluginApi) {
       bb.realtime.publish("star", null);
       return null;
     },
-    update_get: async () => ({ ...(await newer()), news: (await bb.storage.kv.get("news")) !== NEWS.version }),
+    update_get: () => newer(),
+    update_look: () => newer(true),
     news_seen: async () => {
       await bb.storage.kv.set("news", NEWS.version);
       // One card a day is enough.
