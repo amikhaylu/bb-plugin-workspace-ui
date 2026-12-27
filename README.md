@@ -26,7 +26,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 
 | Part | What it does |
 |---|---|
-| 🗂 **One calm column** | Search, new chat, agents, results, and below them your projects. The rest of bb is one click away under More. |
+| 🗂 **One calm column** | Search, new chat, agents, results, skills, connectors, automations, and below them your projects. The rest of bb is one click away under More. |
 | 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
@@ -36,7 +36,9 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 🤖 **Agents page** | The teams of all chats on one page, chat by chat or all together. Correct an agent's role or model, stop it, or archive finished ones. |
 | 🌍 **bb in your language** | English, Русский, Español, Deutsch, Français, Português, Italiano, Українська, Polski, Türkçe, 中文, 日本語 and 한국어 are ready: menus, settings, hints and the steps of agents. Any other language is made once by your own model. Messages, code and names stay as they are. |
 | 🖼 **Results** | Every file your chats and agents made, in one gallery: all of them, or only pictures, videos, sound, pages or documents, for all projects or one. Star the ones you need, play or read them in place, start a new chat with a file, or find the chat it came from. |
-| 🔌 **Skills and connectors** | Both are in the menu on the left. Connectors shows by name which services (MCP) every agent has and which only Claude, Codex or another one: click a service to start a chat with it. Addresses and keys are never shown. |
+| 📁 **Files beside the chat** | A switch at the top left, Chats / Files. Files shows the folder of the open chat as a code editor does: folders, search, and only what has changed. A click opens a file on the right, and the chat stays in the middle. |
+| 📌 **Nothing slips away unread** | When an agent finishes while you are still reading, the chat's message stays on the screen, and a small button leads to what is new. |
+| 🔌 **Connectors (MCP)** | Notion, Linear, Canva, Figma and others, connected once for every agent: Claude Code, Codex, OpenCode. Add, sign in, switch off and remove on one page, and see what only one of the agents has. Keys and addresses are never shown. |
 | 🎨 **Looks** | Quiet, glass, or the same as bb. Eight ready colors, or your own. Each part can be turned off. |
 | 🔍 **Search** | Through chat titles and message text. |
 | ⬆️ **Updates in sight** | When a new version is out, a card in the lower right corner and a line in the sidebar say so. One click installs it, and a short list tells what is new. |

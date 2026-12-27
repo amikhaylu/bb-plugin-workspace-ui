@@ -84,8 +84,18 @@ corner() { S="ws-corner"; R="**/api/v1/plugins/workspace-ui/rpc"
   agent-browser --session "$S" network unroute "$R/update_get" >/dev/null
   agent-browser --session "$S" network route "$R/update_get" --body '{"ok":true,"result":{"version":"1.0.0","to":"9.9.9","news":false}}' >/dev/null
   agent-browser --session "$S" open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '.ws-corner'; sleep 1
-  agent-browser --session "$S" eval '(()=>{const c=document.querySelector(".ws-corner"),f=document.querySelector("main [data-scroll-footer]");if(!c||!f)return "FAIL no card over the chat";const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();c.querySelector("button").click();return (Math.abs(b.top-a.bottom-12)<2&&a.top>0?"ok ":"FAIL ")+"over a chat, "+Math.round(b.top-a.bottom)+" above the composer"})()'
+  agent-browser --session "$S" eval '(async()=>{const c=document.querySelector(".ws-corner"),f=document.querySelector("main [data-scroll-footer]");if(!c||!f)return "FAIL no card over the chat";let gap=0,top=0;for(let i=0;i<30;i++){const a=c.getBoundingClientRect(),b=f.getBoundingClientRect();gap=b.top-a.bottom;top=a.top;if(Math.abs(gap-12)<2)break;await new Promise(r=>setTimeout(r,100))}c.querySelector("button").click();return (Math.abs(gap-12)<2&&top>0?"ok ":"FAIL ")+"over a chat, "+Math.round(gap)+" above the composer"})()'
   ready '.ws-call'
+  for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
+  agent-browser --session "$S" close >/dev/null 2>&1; }
+# The column among the files: they come, nothing sticks out, and the way back works.
+files() { S="ws-files"
+  agent-browser --session "$S" --init-script desktop-shell.js open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '[aria-label="Открытые чаты"]'; sleep 2
+  agent-browser --session "$S" eval '(async()=>{const nap=ms=>new Promise(r=>setTimeout(r,ms)),tab=t=>[...document.querySelectorAll(".ws-side button")].find(b=>b.innerText.trim()===t);
+tab("Файлы").click();for(let i=0;i<60&&!document.querySelector("[data-row]");i++)await nap(100);const s=document.querySelector(".ws-side section");if(!s)return "FAIL no files";
+[...s.querySelectorAll("[data-row][aria-expanded=false]")].slice(0,3).forEach(b=>b.click());await nap(300);
+const r=s.getBoundingClientRect().right,out=[...s.querySelectorAll("*")].filter(e=>e.getBoundingClientRect().right>r+1).length,n=s.querySelectorAll("[data-row]").length;
+tab("Чаты").click();await nap(300);const back=!!document.querySelector("[data-sidebar-thread-id]");tab("Файлы").click();await nap(1500);return (n&&!out&&back?"ok ":"FAIL ")+"files "+n+" rows, sticking out "+out+(back?"":", no way back")})()'
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
 # LIVE_ONLY=width (or board, gallery, words, switching) runs a single check.
@@ -95,6 +105,6 @@ T="/threads/${1:-$BB_THREAD_ID}"
 OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/connectors /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
   (width; gallery; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace) &
   (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
-  (words; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results) & wait)
+  (words; files "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 80 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 83 ]

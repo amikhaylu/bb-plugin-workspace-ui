@@ -66,5 +66,9 @@ null
 [
 "Animation",
 null
-]
+],
+["Provisioned thread", null],
+["Provisioning thread", null],
+["Provisioning thread failed", null],
+["Provisioning thread interrupted", null]
 ]

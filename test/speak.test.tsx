@@ -48,6 +48,8 @@ test("bb's phrases put together are said piece by piece", () => {
   expect([say("26 Dec, 20:42"), say("Dec 26, 2026"), say("26 Dax")]).toEqual(["26 дек., 20:42", "26 дек. 2026 г.", null]);
   expect(say("Saturday, 26 December 2026 at 20:42:48 EET")).toBe("суббота, 26 декабря 2026 г., 20:42:48 EET");
   expect(makeSpeaker("ru", { "Ran {0} commands": "Команд: {0}", "Viewed {0} images": "Картинок: {0}" }).say("Ran 2 commands, viewed 3 images")).toBe("Команд: 2, картинок: 3");
+  // A phrase with its verb wins over its own tail.
+  expect(makeSpeaker("ru", { "Ran {0} commands": "Команд: {0}", "Researched {0} search queries": "Поисков: {0}", "{0} search queries": "{0} запроса" }).say("Ran 2 commands, researched 3 search queries")).toBe("Команд: 2, поисков: 3");
   // One unknown sentence, and the text is somebody's.
   expect(say("Saved. My shop is open.")).toBeNull();
   expect(say("Note: call them")).toBeNull();

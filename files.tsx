@@ -35,7 +35,7 @@ export function useDoor(threadId: string) {
   }, [threadId, navigate]);
 }
 
-const segment = "h-8 min-w-0 flex-1 cursor-pointer truncate rounded-lg px-3 text-[13px] font-medium text-foreground/80 hover:text-foreground";
+const segment = "h-8 min-w-0 flex-1 cursor-pointer truncate rounded-lg px-3 text-[13px]";
 
 /** Chats or files: what the left column shows. */
 export function SideSwitch() {
@@ -43,7 +43,7 @@ export function SideSwitch() {
   return (
     <div role="group" aria-label={tr("Что показать слева")} className="ws-glass flex gap-1 rounded-xl p-1">
       {([["chats", tr("Чаты")], ["files", tr("Файлы")]] as const).map(([id, words]) => (
-        <button key={id} type="button" aria-pressed={side === id} onClick={() => setSide(id)} className={cx(segment, side === id && "ws-active font-semibold text-foreground", focus)}>
+        <button key={id} type="button" aria-pressed={side === id} onClick={() => setSide(id)} className={cx(segment, side === id ? "ws-active font-semibold text-foreground" : "font-medium text-foreground/80 hover:text-foreground", focus)}>
           {words}
         </button>
       ))}

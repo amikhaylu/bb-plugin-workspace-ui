@@ -5742,5 +5742,9 @@
 "{0} open task",
 "{0} install",
 "{0} star",
-"Waiting for approval to edit files"
+"Waiting for approval to edit files",
+"Provisioned thread",
+"Provisioning thread",
+"Provisioning thread failed",
+"Provisioning thread interrupted"
 ]

@@ -560,10 +560,10 @@ export const EN: Record<string, string> = {
   "Для всех агентов": "For every agent",
   "Используй {0}:": "Use {0}:",
   "Открыть claude.ai": "Open claude.ai",
-  "Скиллы и коннекторы теперь в меню слева, рядом с агентами и результатами": "Skills and connectors are now in the menu on the left, beside agents and results",
-  "На странице «Коннекторы» видно, какие сервисы есть у агентов; нажмите на сервис, и начнётся чат с ним": "The Connectors page shows which services your agents have; click one to start a chat with it",
-  "О новой версии плагин скажет карточкой внизу справа, даже поверх чата": "The plugin tells of a new version with a card at the bottom right, even over a chat",
-  "Подсказка в поле ввода больше не появляется в пустых строках": "The hint of the message field no longer shows up in empty lines",
+  "Слева вверху переключатель «Чаты / Файлы»: рядом с чатом видны все его файлы, как в редакторе кода": "A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor",
+  "Сообщение чата больше не пропадает с экрана, когда заканчивает агент: оно ждёт, пока вы его прочитаете": "A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it",
+  "На странице «Коннекторы» сервис подключается сразу для всех агентов, со входом и выключателем": "On the Connectors page a service is connected for all agents at once, with a sign-in and a switch",
+  "Скиллы, коннекторы и автоматизации теперь в меню слева": "Skills, connectors and automations are now in the menu on the left",
 };
 
 /** One and several, by the Russian for one. */

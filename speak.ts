@@ -167,7 +167,9 @@ export function makeSpeaker(lang: Lang, phrases: Phrases): Speaker {
     // "Ran 2 commands, viewed 3 images": what was done, counted.
     const deeds = text.split(", ");
     if (deeds.length > 1 && deeds.every((one) => /\d|\ban? /.test(one) && one.length < 40)) {
-      const said = deeds.map((one, i) => known(one, sure) ?? lower(known(one.charAt(0).toUpperCase() + one.slice(1), sure), i > 0));
+      // The phrase with its verb goes first: "researched 3 search queries" also
+      // ends as "{0} search queries" does.
+      const said = deeds.map((one, i) => lower(known(one.charAt(0).toUpperCase() + one.slice(1), sure), i > 0) ?? known(one, sure));
       if (said.every((one) => one !== null)) return said.join(COMMA[lang] ?? ", ");
     }
     return parts(text.split(" · "), " · ", true) ?? parts(text.split(" - "), " - ") ?? parts(text.split(/(?<=[a-z)][.!?]) (?=[A-Z])/u), " ");
