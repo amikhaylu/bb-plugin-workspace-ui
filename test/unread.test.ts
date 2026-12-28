@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { isQuiet, turned } from "../folding";
 import { reportOf } from "../keep";
 import { cssText } from "../plain";
-import { isReport, isSeen, leftOut, needed, pushed, Reader, spare, type Asked, type Said } from "../unread";
+import { isNote, isReport, isSeen, leftOut, needed, pushed, Reader, spare, type Asked, type Said } from "../unread";
 
 const say = (id: string, messageSeq: number): Said => ({ id, messageSeq, preview: id });
 const ask = (id: string, messageSeq: number, preview = "Вопрос", senderThreadId: string | null = null): Asked => ({ id, messageSeq, preview, senderThreadId });
@@ -80,6 +80,13 @@ test("a message loses its beginning, and one taller than the window its end", ()
   expect(isSeen({ top: -400, bottom: 10, room: 500 })).toBe(false);
   expect(isSeen({ top: 495, bottom: 700, room: 500 })).toBe(false);
   expect(isSeen({ top: 0, bottom: 0, room: 500 })).toBe(false);
+});
+
+test("a note is followed by more words of the same turn, an answer by a person, a report or nothing", () => {
+  const of = (turn: string, item: number, seq: number) => say(`thr:assistant:kind:assistant|turn:${turn}|parent:root|item:${item}`, seq);
+  const said = [of("t1", 1, 2), of("t1", 2, 4), of("t1", 3, 8), of("t2", 4, 12), say("other", 14), say("another", 15)];
+  const asked = [ask("q", 1), ask("r", 6, REPORT), ask("q2", 10)];
+  expect(said.map((m) => isNote(m, said, asked))).toEqual([true, false, false, false, false, false]);
 });
 
 test("the note tells which way the unread words are, and only when a report moved them", () => {

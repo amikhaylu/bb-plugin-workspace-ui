@@ -51,6 +51,10 @@ export class Reader {
       else this.old.add(m.id);
     }
   }
+  /** Words nobody can be led to: they are not in the chat any more. */
+  forget(said: readonly Said[]) {
+    for (const m of said) this.old.add(m.id);
+  }
   unread(said: readonly Said[]) {
     return said.filter((m) => !this.isRead(m.id));
   }
@@ -77,6 +81,15 @@ export interface Left {
   below: Said[];
 }
 export const NOTHING: Left = { above: [], below: [] };
+
+const turnOf = (m: Said) => /\|turn:([^|]+)\|/.exec(m.id)?.[1];
+/** Words written on the way: the same turn went on to say something else, with
+ * nobody writing in between. bb folds them away once the turn is over. */
+export function isNote(m: Said, said: readonly Said[], asked: readonly Said[]) {
+  const next = said[said.findIndex((other) => other.id === m.id) + 1];
+  const turn = turnOf(m);
+  return next !== undefined && turn !== undefined && turnOf(next) === turn && !asked.some((q) => q.messageSeq > m.messageSeq && q.messageSeq < next.messageSeq);
+}
 
 /** The messages a report has come after. A message takes a new number with
  * every word, so one that goes on growing above a report is told by the

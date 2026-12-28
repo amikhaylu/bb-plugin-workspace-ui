@@ -107,13 +107,19 @@ const r=s.getBoundingClientRect().right,out=[...s.querySelectorAll("*")].filter(
 tab("Чаты").click();await nap(300);const back=!!document.querySelector("[data-sidebar-thread-id]");tab("Файлы").click();await nap(1500);return (n&&!out&&back?"ok ":"FAIL ")+"files "+n+" rows, sticking out "+out+(back?"":", no way back")})()'
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1; agent-browser --session "$S" eval "$(cat contrast.js)"; done
   agent-browser --session "$S" close >/dev/null 2>&1; }
-# LIVE_ONLY=width (or board, gallery, words, switching) runs a single check.
+# The button about new messages below leads to them, and never to what bb has folded.
+below() { S="ws-below"
+  agent-browser --session "$S" --init-script desktop-shell.js --init-script below-mock.js open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '[aria-label="Открытые чаты"]'
+  agent-browser --session "$S" eval "$(cat below.js)" | grep -v '"cut"'; sleep 1; ready 'main [data-page-scroll-viewport] [data-timeline-row-id]'; sleep 4
+  agent-browser --session "$S" eval "$(cat below.js)"
+  agent-browser --session "$S" close >/dev/null 2>&1; }
+# LIVE_ONLY=width (or board, gallery, words, switching, below) runs a single check.
 if [ -n "$LIVE_ONLY" ]; then "$LIVE_ONLY" "${1:-$BB_THREAD_ID}"; exit; fi
 # Four even shares side by side, about a minute: more browsers starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
 OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/connectors /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
   (width; gallery; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace /plugins/workspace-ui/skills/agents) &
   (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
-  (words; files "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results /plugins/workspace-ui/skills) & wait)
+  (words; files "${1:-$BB_THREAD_ID}"; below "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results /plugins/workspace-ui/skills) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 115 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 116 ]

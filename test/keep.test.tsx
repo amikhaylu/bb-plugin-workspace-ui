@@ -275,3 +275,83 @@ test("a report while the user is away must leave a way back to unread text even 
   await again(1500);
   expect(ui.container.querySelector<HTMLButtonElement>("button.ws-unread")?.title).toBe("said-2");
 });
+
+/** Words of one turn, as bb names them. */
+const word = (turn: string, item: number, messageSeq: number) => said(`main:assistant:kind:assistant|turn:${turn}|parent:root|item:i${item}`, messageSeq);
+const press = (ui: { container: HTMLElement }) => act(async () => ui.container.querySelector<HTMLElement>("button.ws-unread")!.click());
+
+test("words that bb has folded are not new messages, and the button goes on to the answer bb has not drawn yet", async () => {
+  const { ui, outline, view, again, went } = await chat();
+  Object.defineProperty(box(), "clientHeight", { value: 500 });
+  await again(8_000);
+  view.atLatest = false;
+  outline.assistant = [...outline.assistant, word("t2", 1, 8), word("t2", 2, 9), word("t2", 3, 12)];
+  await again(500);
+  // Three were written, two of them on the way to the third.
+  expect(ui.container.querySelector("button.ws-unread")!.textContent).toBe("New message below");
+  const id = outline.assistant.at(-1)!.id;
+  box().addEventListener("wheel", () => {
+    if (scrolled < 1_000 || document.querySelector(`[data-timeline-row-id="${id}"]`)) return;
+    row().insertAdjacentHTML("afterend", `<div data-timeline-row-id="${id}">Ответ</div>`);
+    spots[id] = 300;
+  });
+  await press(ui);
+  await again(500);
+  expect(document.querySelector(`[data-timeline-row-id="${id}"]`)).not.toBeNull();
+  expect(scrolled).toBeGreaterThan(1_000);
+  expect(went()).toBe("");
+  delete spots[id];
+});
+
+test("a message that is nowhere in the chat is let go, and bb is not asked for it", async () => {
+  const { ui, outline, view, again, went } = await chat();
+  Object.defineProperty(box(), "clientHeight", { value: 500 });
+  await again(8_000);
+  view.atLatest = false;
+  outline.assistant = [...outline.assistant, word("t2", 1, 8)];
+  await again(500);
+  // The chat is at its end already.
+  stubborn = true;
+  await press(ui);
+  await again(1_000);
+  expect(ui.container.querySelector("button.ws-unread")).toBeNull();
+  expect(went()).toBe("");
+});
+
+test("the user's hand stops the chat on its way", async () => {
+  const { ui, outline, view, again } = await chat();
+  Object.defineProperty(box(), "clientHeight", { value: 500 });
+  await again(8_000);
+  view.atLatest = false;
+  outline.assistant = [...outline.assistant, word("t2", 1, 8)];
+  await again(500);
+  await press(ui);
+  await act(async () => void (await vi.advanceTimersByTimeAsync(100)));
+  await hand("touchmove");
+  const at = scrolled;
+  await again(1_000);
+  expect(at).toBeGreaterThan(0);
+  expect(scrolled).toBe(at);
+});
+
+test("not found further up, the chat goes back to where it was", async () => {
+  const { ui, outline, view, again, went } = await chat();
+  Object.defineProperty(box(), "clientHeight", { value: 500 });
+  await again(500);
+  await hand();
+  scrolled = 700;
+  spot.top = -500;
+  view.visibleMessageIds = [];
+  view.atLatest = false;
+  outline.user = [...outline.user, report("r", 8)];
+  await again(500);
+  const note = ui.container.querySelector<HTMLElement>("button.ws-unread")!;
+  expect(note.title).toBe("said-2");
+  // bb folds it at this very moment, and the chat ends at the top.
+  row().remove();
+  box().addEventListener("wheel", (e) => (stubborn = (e as WheelEvent).deltaY < 0 && scrolled <= 200));
+  await act(async () => note.click());
+  await again(1_000);
+  expect(scrolled).toBe(700);
+  expect(went()).toBe("");
+});
