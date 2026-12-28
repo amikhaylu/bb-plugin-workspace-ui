@@ -12,41 +12,63 @@ export interface Asked extends Said {
 /** An agent's report comes into the chat as a message, but nobody typed it. */
 export const isReport = (m: Asked) => m.senderThreadId !== null || m.preview.startsWith("[bb system]");
 
-/** Milliseconds a text has to stay in sight: about fifty letters a second for
- * somebody who follows it as it is written, and never more than 25 seconds. */
-export const needed = (letters: number) => Math.min(25_000, 2_000 + letters * 20);
+/** Milliseconds a text has to stay in sight: twenty odd letters a second, as
+ * people read, and never more than a minute. */
+export const needed = (letters: number) => Math.min(60_000, 2_000 + letters * 45);
 
 export class Reader {
-  private seen = new Map<string, number>();
-  private read = new Set<string>();
+  /** How long each message has been in sight, and how much of it was there. */
+  private seen = new Map<string, { time: number; letters: number }>();
+  private old = new Set<string>();
   private last: number | null = null;
 
   /** One look at the chat. The first one takes everything before the last
-   * message as read. */
-  look(said: readonly Said[], visible: ReadonlySet<string>, now: number, present: boolean, letters: (id: string) => number) {
-    if (this.last === null) for (const m of said.slice(0, -1)) this.read.add(m.id);
+   * message as read. `letters` tells the length of what is drawn, if it is. */
+  look(said: readonly Said[], visible: ReadonlySet<string>, now: number, present: boolean, letters: (id: string) => number | undefined) {
+    if (this.last === null) for (const m of said.slice(0, -1)) this.old.add(m.id);
     const passed = Math.min(1_000, now - (this.last ?? now));
     this.last = now;
-    if (!present) return;
     for (const m of said) {
-      if (this.read.has(m.id) || !visible.has(m.id)) continue;
-      const time = (this.seen.get(m.id) ?? 0) + passed;
-      this.seen.set(m.id, time);
-      if (time >= needed(letters(m.id))) this.read.add(m.id);
+      if (this.old.has(m.id) || !visible.has(m.id)) continue;
+      const was = this.seen.get(m.id) ?? { time: 0, letters: 0 };
+      // A message grows while the chat writes it, and nobody reads ahead of it:
+      // the new words need time of their own.
+      const time = Math.min(was.time, needed(was.letters)) + (present ? passed : 0);
+      this.seen.set(m.id, { time, letters: Math.max(was.letters, letters(m.id) ?? 0) });
     }
   }
 
   isRead(id: string) {
-    return this.read.has(id);
+    const seen = this.seen.get(id);
+    return this.old.has(id) || (seen !== undefined && seen.letters > 0 && seen.time >= needed(seen.letters));
   }
   /** The reader went to the end or wrote something: nothing is left behind. */
   readAll(said: readonly Said[]) {
-    for (const m of said) this.read.add(m.id);
+    for (const m of said) {
+      const seen = this.seen.get(m.id);
+      // The last one may still be growing: only what stands there is read.
+      if (seen && m === said.at(-1)) seen.time = needed(seen.letters);
+      else this.old.add(m.id);
+    }
   }
   unread(said: readonly Said[]) {
-    return said.filter((m) => !this.read.has(m.id));
+    return said.filter((m) => !this.isRead(m.id));
   }
 }
+
+/** Where a message stands in the window: its edges from the upper edge of the
+ * window, and how much room there is above the composer. */
+export interface Spot {
+  top: number;
+  bottom: number;
+  room: number;
+}
+/** How many pixels of a message are lost, below zero if any: of its beginning,
+ * or, when it is taller than the window, of its end, where it is being written. */
+export const spare = ({ top, bottom, room }: Spot) => Math.max(top, bottom - room);
+export const isTall = ({ top, bottom, room }: Spot) => bottom - top > room;
+/** A line of it at least. */
+export const isSeen = ({ top, bottom, room }: Spot) => Math.min(bottom, room) - Math.max(top, 0) >= Math.min(20, (bottom - top) / 2) && bottom > top;
 
 export interface Left {
   /** Words an agent's report has pushed out of sight, the oldest first. */

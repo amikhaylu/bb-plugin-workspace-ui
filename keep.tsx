@@ -1,7 +1,7 @@
 /** What a chat has said stays in sight until it is read. bb follows the end of
  * a conversation, so an agent that finishes pushes the chat's words up and out
- * of the window. Here they stop at its upper edge, and what comes later waits
- * underneath. */
+ * of the window, also while they are being written. Here they stay where they
+ * are, and what comes later waits underneath. */
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import {
   experimental_Icon as Icon,
@@ -15,12 +15,18 @@ import { tr } from "./lang";
 import { plain } from "./plain";
 import { useStored } from "./store";
 import { cx, focus } from "./ui";
-import { isReport, leftOut, NOTHING, Reader, type Left } from "./unread";
+import { isReport, isSeen, isTall, leftOut, NOTHING, Reader, spare, type Left, type Spot } from "./unread";
 
 const LOOK = 250;
 /** How far over the edge the words may slip before they are held: less and bb
  * still takes the place for the end of the chat. */
 const SLIP = 12;
+/** Room for the button about new messages, so that it covers no words. */
+const NOTE = 56;
+/** Air above a message the chat is led to. */
+const AIR = 16;
+/** How long after a wheel, a finger or a key the chat belongs to the user. */
+const HANDS = 1_000;
 
 const left = new Map<string, Left>();
 const heard = new Set<() => void>();
@@ -37,6 +43,32 @@ function put(threadId: string, next: Left) {
 }
 
 const rowOf = (pane: ParentNode, id: string) => pane.querySelector<HTMLElement>(`[data-timeline-row-id="${CSS.escape(id)}"]`);
+
+interface Place extends Spot {
+  box: HTMLElement;
+  row: HTMLElement;
+}
+function placeOf(pane: ParentNode, id: string): Place | null {
+  const row = rowOf(pane, id);
+  const box = row?.closest<HTMLElement>("[data-page-scroll-viewport]");
+  if (!row || !box) return null;
+  const edge = box.getBoundingClientRect();
+  const foot = box.querySelector("[data-scroll-footer]")?.getBoundingClientRect().top ?? edge.bottom;
+  const { top, bottom } = row.getBoundingClientRect();
+  return { box, row, top: top - edge.top, bottom: bottom - edge.top, room: foot - edge.top - NOTE };
+}
+
+let ours = false;
+/** Moves the chat as a turn of the wheel does. Moved in any other way, bb puts
+ * it back to the end at once. */
+function move(box: HTMLElement, by: number) {
+  ours = true;
+  box.dispatchEvent(new WheelEvent("wheel", { deltaY: by }));
+  ours = false;
+  box.scrollTop += by;
+}
+
+const paneOf = (from: Element | null): ParentNode => from?.closest("[data-split-pane-id]") ?? document.querySelector("main") ?? document;
 
 /** Draws nothing: it stands beside the conversation and watches it. */
 export function KeepUnread({ threadId }: ExperimentalThreadRailProps) {
@@ -71,61 +103,121 @@ function Glimpses({ threadId }: { threadId: string }) {
 /** Any text as the inside of a CSS string. */
 export const cssText = (text: string) => text.replace(/["\\<\n\r\f]/g, (c) => `\\${c.codePointAt(0)!.toString(16)} `);
 
+interface Hold {
+  id: string;
+  /** How much of the message was lost already when the report came. */
+  lost: number;
+  /** bb no longer follows the end: the message is held. */
+  held: boolean;
+  tries: number;
+}
+
 function Watch({ threadId }: { threadId: string }) {
   const place = useRef<HTMLSpanElement>(null);
   const said = useOutline(threadId, "assistant");
   const asked = useOutline(threadId, "user");
   const view = useViewport();
-  const navigate = useBbNavigate();
   const reader = useRef(new Reader());
-  const known = useRef<{ asked: string | undefined; end: boolean; hold: string | null } | null>(null);
+  const known = useRef<{ asked: string | undefined; follows: boolean; hold: Hold | null } | null>(null);
   const ready = said.status === "ready" && asked.status === "ready" && view !== null;
 
-  const now = useRef({ said: said.items, asked: asked.items, view, navigate });
-  now.current = { said: said.items, asked: asked.items, view, navigate };
+  const now = useRef({ said: said.items, asked: asked.items, view });
+  now.current = { said: said.items, asked: asked.items, view };
 
   useEffect(() => {
     if (!ready) return;
+    let hands = -Infinity;
+    /** How the messages stood a look ago: the report itself moves them too. */
+    let stood = new Map<string, number>();
+    const paneNow = () => paneOf(place.current);
+
+    const keep = () => {
+      const was = known.current;
+      const hold = was?.hold;
+      const at = hold && placeOf(paneNow(), hold.id);
+      if (!was || !hold || !at) return;
+      const off = spare(at) - hold.lost;
+      if (Date.now() - hands < HANDS) {
+        // The user has moved the chat away from it.
+        if (off < -SLIP) was.hold = null;
+      } else if (off < -SLIP && !reader.current.isRead(hold.id)) {
+        hold.held = true;
+        // Should bb ever take the chat back each time, the button is left.
+        if (++hold.tries > 4) was.hold = null;
+        else move(at.box, off);
+      } else if (hold.held && off > SLIP && isTall(at)) {
+        // Taller than the window and still being written: its end stays in sight.
+        move(at.box, off);
+      }
+    };
+
     const look = () => {
-      const { said, asked, view, navigate } = now.current;
+      const { said, asked, view } = now.current;
       if (!view) return;
-      const pane = place.current?.closest("[data-split-pane-id]") ?? document.querySelector("main") ?? document;
+      const pane = paneNow();
       const present = document.visibilityState === "visible";
-      const inSight = new Set(view.visibleMessageIds);
-      reader.current.look(said, inSight, Date.now(), present, (id) => rowOf(pane, id)?.textContent?.length ?? 200);
+      // bb tells what is in sight once the chat stands still, and a message that
+      // is being written does not let it stand: the last ones are looked up.
+      const inSight = new Set(
+        [...new Set([...view.visibleMessageIds, ...said.slice(-3).map((m) => m.id), ...asked.slice(-2).map((m) => m.id)])].filter((id) => {
+          const at = placeOf(pane, id);
+          return at ? isSeen(at) : view.visibleMessageIds.includes(id);
+        }),
+      );
+      reader.current.look(said, inSight, Date.now(), present, (id) => rowOf(pane, id)?.textContent?.length);
 
       const last = asked.at(-1);
-      const was = (known.current ??= { asked: last?.id, end: view.atLatest, hold: null });
+      const was = (known.current ??= { asked: last?.id, follows: view.atLatest, hold: null });
+      const byHand = Date.now() - hands < 4 * HANDS;
+      if (view.atLatest) {
+        if (!was.follows && byHand) {
+          reader.current.readAll(said);
+          was.hold = null;
+        }
+        was.follows = true;
+      } else if (byHand || was.hold?.held) was.follows = false;
+
       if (last && last.id !== was.asked) {
         was.asked = last.id;
         if (!isReport(last)) {
           reader.current.readAll(said);
           was.hold = null;
-        } else if (present && was.end) was.hold = said.filter((m) => inSight.has(m.id) && !reader.current.isRead(m.id)).at(-1)?.id ?? was.hold;
-      }
-      if (view.atLatest && !was.end) {
-        reader.current.readAll(said);
-        was.hold = null;
-      }
-      was.end = view.atLatest;
-
-      const held = was.hold === null ? undefined : said.find((m) => m.id === was.hold);
-      if (held && reader.current.isRead(held.id)) was.hold = null;
-      else if (held) {
-        const row = rowOf(pane, held.id);
-        const box = row?.closest("[data-page-scroll-viewport]");
-        if (row && box && row.getBoundingClientRect().top < box.getBoundingClientRect().top - SLIP) {
-          was.hold = null;
-          was.end = false;
-          navigate.toThread(threadId, { messageSeq: held.messageSeq });
+          was.follows = true;
+        } else if (present && was.follows && !(was.hold?.held && !reader.current.isRead(was.hold.id))) {
+          // The first words not read yet, or the last ones: they may still grow.
+          // The report may have pushed them out within this very look.
+          const seen = said.filter((m) => inSight.has(m.id) || stood.has(m.id));
+          const mine = seen.find((m) => !reader.current.isRead(m.id)) ?? seen.at(-1);
+          if (mine && was.hold?.id !== mine.id) was.hold = { id: mine.id, lost: Math.min(0, stood.get(mine.id) ?? 0), held: false, tries: 0 };
         }
       }
+      const at = was.hold && placeOf(pane, was.hold.id);
+      if (was.hold && at && spare(at) - was.hold.lost >= -SLIP) was.hold.tries = 0;
+      keep();
+      stood = new Map(
+        said.filter((m) => inSight.has(m.id)).flatMap((m) => {
+          const at = placeOf(pane, m.id);
+          return at ? [[m.id, spare(at)] as const] : [];
+        }),
+      );
       const visible = [...said, ...asked].filter((m) => inSight.has(m.id));
       put(threadId, leftOut(reader.current.unread(said), visible, asked.filter(isReport), view.atLatest));
     };
+
+    const touch = (e: Event) => {
+      if (ours || !(e.target instanceof Element) || !paneNow().contains(e.target)) return;
+      if (e.type !== "wheel" && e.target.closest("textarea,input,[contenteditable]")) return;
+      hands = Date.now();
+      if (known.current?.hold?.held) known.current.hold = null;
+    };
+    const touches = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    for (const kind of touches) document.addEventListener(kind, touch, { capture: true, passive: true });
+    document.addEventListener("scroll", keep, { capture: true, passive: true });
     look();
     const timer = setInterval(look, LOOK);
     return () => {
+      for (const kind of touches) document.removeEventListener(kind, touch, { capture: true });
+      document.removeEventListener("scroll", keep, { capture: true });
       clearInterval(timer);
       put(threadId, NOTHING);
     };
@@ -150,7 +242,13 @@ export function UnreadNote({ threadId }: { threadId: string }) {
     <button
       type="button"
       title={first.preview}
-      onClick={() => navigate.toThread(threadId, { messageSeq: first.messageSeq })}
+      onClick={(e) => {
+        // While the chat writes a message, its number changes with every word,
+        // and bb would not find it: what is drawn is reached by scrolling.
+        const at = placeOf(paneOf(e.currentTarget), first.id);
+        if (at) move(at.box, at.top - AIR);
+        else navigate.toThread(threadId, { messageSeq: first.messageSeq });
+      }}
       className={cx("ws-unread absolute bottom-full left-1/2 z-30 mb-6 flex h-8 -translate-x-1/2 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium", focus)}
     >
       <Icon name={up ? "ArrowUp" : "ArrowDown"} className="size-3.5 shrink-0" />

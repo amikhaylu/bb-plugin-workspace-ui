@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup } from "@testing-library/react";
-import { createElement } from "react";
+import { createElement, Fragment } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
 
@@ -8,13 +8,42 @@ const said = (id: string, messageSeq: number) => ({ id, messageSeq, role: "assis
 const report = (id: string, messageSeq: number, words = "Нашёл **две** ошибки") => ({ id, messageSeq, role: "user" as const, preview: `[bb system] @thread:thr_a completed: ${words}`, senderThreadId: null, attachmentSummary: null });
 const typed = (id: string, messageSeq: number) => ({ ...report(id, messageSeq), preview: "Мой вопрос" });
 
-/** The chat as bb draws it: rows by id, and how far each is from the top. */
-const tops: Record<string, number> = {};
+const TEXT = "Важное сообщение чата, которое надо успеть прочитать";
+/** The chat as bb draws it: where a message stands and how tall it is, in a
+ * window with 456 pixels above the composer (400 of them free of the button). */
+const spot = { top: 0, height: 100 };
+/** Other messages, by id: how far they are from the top. */
+const spots: Record<string, number> = {};
+let scrolled = 0;
+/** What bb does with a move that no wheel, finger or key has announced. */
+let stubborn = false;
+let wheeled = false;
+const box = () => document.querySelector<HTMLElement>("[data-page-scroll-viewport]")!;
+const row = () => document.querySelector<HTMLElement>("[data-timeline-row-id=said-2]")!;
+const hand = (kind = "wheel", on: Element = row()) => act(async () => void on.dispatchEvent(new Event(kind, { bubbles: true })));
 beforeEach(() => {
   vi.useFakeTimers();
-  document.body.innerHTML = '<main><div data-page-scroll-viewport><div data-timeline-row-id="said-2">Важное сообщение чата, которое надо успеть прочитать</div></div></main>';
+  document.body.innerHTML = `<main><div data-page-scroll-viewport><div data-timeline-row-id="said-2">${TEXT}</div><textarea></textarea><div data-scroll-footer></div></div></main>`;
+  Object.assign(spot, { top: 0, height: 100 });
+  delete spots["said-3"];
+  scrolled = 0;
+  stubborn = wheeled = false;
+  box().addEventListener("wheel", () => (wheeled = true));
+  Object.defineProperty(box(), "scrollTop", {
+    get: () => scrolled,
+    set: (to: number) => {
+      if (stubborn || !wheeled) return;
+      spot.top -= to - scrolled;
+      scrolled = to;
+      wheeled = false;
+    },
+  });
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
-    return { top: tops[this.getAttribute("data-timeline-row-id") ?? ""] ?? 0 } as DOMRect;
+    const rect = (top: number, height: number) => ({ top, bottom: top + height, height }) as DOMRect;
+    if (this.hasAttribute("data-scroll-footer")) return rect(456, 100);
+    const other = spots[this.getAttribute("data-timeline-row-id") ?? ""];
+    if (other !== undefined) return rect(other, 60);
+    return this.hasAttribute("data-timeline-row-id") ? rect(spot.top, spot.height) : rect(0, 556);
   });
 });
 afterEach(() => {
@@ -26,12 +55,22 @@ afterEach(() => {
 
 async function chat() {
   const app = await loadPluginApp(() => import("../app"));
-  const rail = app.threadRails.find((r) => r.id === "unread")!;
+  const found = app.threadRails.find((r) => r.id === "unread")!;
+  // The button stands on the plate of the team; here it is beside the watch.
+  const { UnreadNote } = await import("../keep");
+  const both = (p: any) => createElement(Fragment, null, createElement(found.component as any, p), createElement(UnreadNote, { threadId: "main" }));
+  const rail = { ...found, component: both };
   const outline = { user: [typed("q", 1)], assistant: [said("said-1", 2), said("said-2", 5)] } as { user: ReturnType<typeof typed>[]; assistant: ReturnType<typeof said>[] };
   const view = { visibleMessageIds: ["said-2"], atLatest: true };
   const props = { threadId: "main", projectId: "p", environment: null, visible: true } as any;
   const ui = renderSlot(rail as any, props, { conversationOutlines: { main: outline }, timelineViewport: view } as any);
-  const again = (ms: number) => act(async () => { ui.lifecycle.rerender(createElement(rail.component as any, { ...props })); await vi.advanceTimersByTimeAsync(ms); });
+  // The stand-in for bb gives a changed list only to the second drawing.
+  const draw = () => act(async () => ui.lifecycle.rerender(createElement(rail.component as any, { ...props })));
+  const again = async (ms: number) => {
+    await draw();
+    await draw();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  };
   return { ui, outline, view, again, went: () => ui.inspection.navigateCalls.map((c) => JSON.stringify(c)).join() };
 }
 
@@ -39,38 +78,160 @@ test("words that are not read yet stop at the upper edge when an agent finishes"
   const { outline, view, again, went } = await chat();
   await again(500);
   outline.user = [...outline.user, report("r", 8)];
-  tops["said-2"] = 40;
+  spot.top = 40;
   await again(500);
+  expect(scrolled).toBe(0);
+  spot.top = -60;
+  await again(500);
+  expect([spot.top, scrolled]).toEqual([0, -60]);
   expect(went()).toBe("");
-  tops["said-2"] = -60;
-  await again(500);
-  expect(went()).toContain('"messageSeq":5');
-  // Once is enough: after that the user moves the chat.
+  // After that the user moves the chat, and nothing pulls it back.
   view.atLatest = false;
-  await again(2_000);
-  expect(went().match(/messageSeq/g)).toHaveLength(1);
+  await again(500);
+  await hand();
+  spot.top = -80;
+  await again(3_000);
+  expect(spot.top).toBe(-80);
 });
 
-test("nothing is held when the words are read, when the user wrote, or when it is switched off", async () => {
-  tops["said-2"] = -60;
-  const read = await chat();
-  await read.again(8_000);
-  read.outline.user = [...read.outline.user, report("r", 8)];
-  await read.again(1_000);
-  expect(read.went()).toBe("");
-  cleanup();
-  const wrote = await chat();
-  await wrote.again(500);
-  wrote.outline.user = [...wrote.outline.user, report("r", 8), typed("q2", 9)];
-  await wrote.again(1_000);
-  expect(wrote.went()).toBe("");
-  cleanup();
+test("a message that is still being written stays when an agent finishes in the middle of it", async () => {
+  const { outline, view, again } = await chat();
+  // Its first line has been read long ago.
+  await again(20_000);
+  outline.user = [...outline.user, report("r", 8)];
+  await again(500);
+  row().textContent = TEXT.repeat(6);
+  spot.height = 300;
+  await again(500);
+  spot.top = -200;
+  await again(250);
+  expect(spot.top).toBe(0);
+  view.atLatest = false;
+  // It outgrows the window: what is being written stays in sight, not the beginning.
+  row().textContent = TEXT.repeat(12);
+  spot.height = 700;
+  await again(500);
+  expect(spot.top + spot.height).toBe(400);
+  // The chat comes to its end by itself, for something under it was folded up.
+  view.atLatest = true;
+  await again(500);
+  spot.top -= 150;
+  await again(250);
+  expect(spot.top + spot.height).toBe(400);
+});
+
+test("once it is read, the next message is held in its turn", async () => {
+  const { outline, view, again } = await chat();
+  await again(500);
+  outline.user = [...outline.user, report("r", 8)];
+  spot.top = -60;
+  await again(9_000);
+  expect(scrolled).toBe(-60);
+  row().setAttribute("data-timeline-row-id", "said-3");
+  view.visibleMessageIds = ["said-3"];
+  outline.assistant = [...outline.assistant, said("said-3", 9)];
+  await again(500);
+  outline.user = [...outline.user, report("r2", 12)];
+  spot.top = -90;
+  await again(500);
+  expect(spot.top).toBe(0);
+});
+
+test("a message taller than the window is not thrown back to its beginning", async () => {
+  Object.assign(spot, { top: -500, height: 880 });
+  const { outline, again } = await chat();
+  await again(500);
+  outline.user = [...outline.user, report("r", 8)];
+  await again(500);
+  expect(scrolled).toBe(0);
+  spot.top = -700;
+  await again(250);
+  expect(spot.top + spot.height).toBe(380);
+});
+
+test("a chat that will not let go of its end is not fought with", async () => {
+  const { outline, again, went } = await chat();
+  stubborn = true;
+  await again(500);
+  outline.user = [...outline.user, report("r", 8)];
+  spot.top = -60;
+  let moves = 0;
+  box().addEventListener("wheel", () => moves++);
+  await again(3_000);
+  expect(moves).toBe(4);
+  expect(went()).toBe("");
+});
+
+test("the button leads to a message that is still being written", async () => {
+  const { ui, outline, view, again, went } = await chat();
+  await again(500);
+  row().insertAdjacentHTML("afterend", '<div data-timeline-row-id="said-3">Агент прислал</div>');
+  outline.user = [...outline.user, report("r", 8)];
+  outline.assistant = [...outline.assistant, said("said-3", 11)];
+  spots["said-3"] = 700;
+  view.atLatest = false;
+  await again(500);
+  await act(async () => ui.container.querySelector<HTMLElement>("button.ws-unread")!.click());
+  expect(scrolled).toBe(684);
+  expect(went()).toBe("");
+});
+
+test("nothing is held when the words are read", async () => {
+  const { outline, again } = await chat();
+  await again(8_000);
+  outline.user = [...outline.user, report("r", 8)];
+  spot.top = -60;
+  await again(1_000);
+  expect(scrolled).toBe(0);
+});
+
+test("nothing is held when the user wrote after the report", async () => {
+  const { outline, again } = await chat();
+  await again(500);
+  outline.user = [...outline.user, report("r", 8), typed("q2", 9)];
+  spot.top = -60;
+  await again(1_000);
+  expect(scrolled).toBe(0);
+});
+
+test("the user goes to the end, and the chat follows it again", async () => {
+  const { outline, view, again } = await chat();
+  await again(500);
+  outline.user = [...outline.user, report("r", 8)];
+  spot.top = -60;
+  await again(500);
+  expect(scrolled).toBe(-60);
+  view.atLatest = false;
+  await again(500);
+  await hand("pointerdown");
+  spot.top = -300;
+  view.atLatest = true;
+  await again(3_000);
+  expect(spot.top).toBe(-300);
+});
+
+test("typing in the chat lets nothing go", async () => {
+  const { outline, view, again } = await chat();
+  await again(500);
+  outline.user = [...outline.user, report("r", 8)];
+  spot.top = -60;
+  await again(500);
+  view.atLatest = false;
+  await hand("keydown", document.querySelector("textarea")!);
+  view.atLatest = true;
+  spot.top = -60;
+  await again(500);
+  expect(spot.top).toBe(0);
+});
+
+test("switched off, it holds nothing", async () => {
   localStorage.setItem("bb-plugin-workspace-ui:keep-unread", "false");
-  const off = await chat();
-  await off.again(500);
-  off.outline.user = [...off.outline.user, report("r", 8)];
-  await off.again(1_000);
-  expect(off.went()).toBe("");
+  const { outline, again } = await chat();
+  await again(500);
+  outline.user = [...outline.user, report("r", 8)];
+  spot.top = -60;
+  await again(1_000);
+  expect(scrolled).toBe(0);
 });
 
 test("under a finished agent stands what it reports", async () => {

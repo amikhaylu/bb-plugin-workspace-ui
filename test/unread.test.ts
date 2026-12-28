@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { turned } from "../folding";
 import { cssText, reportOf } from "../keep";
-import { isReport, leftOut, needed, Reader, type Asked, type Said } from "../unread";
+import { isReport, isSeen, leftOut, needed, Reader, spare, type Asked, type Said } from "../unread";
 
 const say = (id: string, messageSeq: number): Said => ({ id, messageSeq, preview: id });
 const ask = (id: string, messageSeq: number, preview = "Вопрос", senderThreadId: string | null = null): Asked => ({ id, messageSeq, preview, senderThreadId });
@@ -29,7 +29,7 @@ test("words are read when they stood in sight long enough, and only while the us
   expect(reader.isRead("new")).toBe(false);
   watch(reader, said, ["new"], 60_000, needed(500) + 1_000);
   expect(reader.isRead("new")).toBe(true);
-  expect(needed(100_000)).toBe(25_000);
+  expect(needed(100_000)).toBe(60_000);
 });
 
 test("a sleeping computer does not count as reading", () => {
@@ -38,6 +38,47 @@ test("a sleeping computer does not count as reading", () => {
   reader.look(said, new Set(["new"]), 0, true, long);
   reader.look(said, new Set(["new"]), 3_600_000, true, long);
   expect(reader.isRead("new")).toBe(false);
+});
+
+test("a message that is being written is read only as far as it goes", () => {
+  const reader = new Reader();
+  const said = [say("old", 1), say("new", 5)];
+  let letters: number | undefined = 80;
+  const look = (from: number, ms: number) => {
+    for (let at = from; at <= from + ms; at += 250) reader.look(said, new Set(["new"]), at, true, () => letters);
+  };
+  look(0, 20_000);
+  expect(reader.isRead("new")).toBe(true);
+  // Two hundred letters more: the time spent on the first line does not pay for them.
+  letters = 280;
+  look(20_250, 5_000);
+  expect(reader.isRead("new")).toBe(false);
+  // Its row is not drawn for a moment: the length is not forgotten.
+  letters = undefined;
+  look(25_500, 1_000);
+  expect(reader.isRead("new")).toBe(false);
+  letters = 280;
+  look(26_750, 5_000);
+  expect(reader.isRead("new")).toBe(true);
+  // Going to the end reads what stands there, not what is still to come.
+  letters = 600;
+  look(32_000, 250);
+  reader.readAll(said);
+  expect(reader.isRead("new")).toBe(true);
+  letters = 900;
+  look(32_500, 250);
+  expect(reader.isRead("new")).toBe(false);
+});
+
+test("a message loses its beginning, and one taller than the window its end", () => {
+  expect(spare({ top: 40, bottom: 200, room: 500 })).toBe(40);
+  expect(spare({ top: -60, bottom: 100, room: 500 })).toBe(-60);
+  expect(spare({ top: -400, bottom: 500, room: 500 })).toBe(0);
+  expect(spare({ top: -700, bottom: 200, room: 500 })).toBe(-300);
+  expect(isSeen({ top: -400, bottom: 30, room: 500 })).toBe(true);
+  expect(isSeen({ top: -400, bottom: 10, room: 500 })).toBe(false);
+  expect(isSeen({ top: 495, bottom: 700, room: 500 })).toBe(false);
+  expect(isSeen({ top: 0, bottom: 0, room: 500 })).toBe(false);
 });
 
 test("the note tells which way the unread words are, and only when a report moved them", () => {
