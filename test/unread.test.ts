@@ -1,8 +1,8 @@
 import { expect, test } from "vitest";
-import { turned } from "../folding";
+import { isQuiet, turned } from "../folding";
 import { reportOf } from "../keep";
 import { cssText } from "../plain";
-import { isReport, isSeen, leftOut, needed, Reader, spare, type Asked, type Said } from "../unread";
+import { isReport, isSeen, leftOut, needed, pushed, Reader, spare, type Asked, type Said } from "../unread";
 
 const say = (id: string, messageSeq: number): Said => ({ id, messageSeq, preview: id });
 const ask = (id: string, messageSeq: number, preview = "Вопрос", senderThreadId: string | null = null): Asked => ({ id, messageSeq, preview, senderThreadId });
@@ -86,10 +86,15 @@ test("the note tells which way the unread words are, and only when a report move
   const a = say("a", 2);
   const b = say("b", 9);
   const report = ask("r", 5, REPORT);
-  expect(leftOut([a], [ask("r", 5, REPORT)], [report], true)).toEqual({ above: [a], below: [] });
-  expect(leftOut([a], [say("later", 7)], [], true)).toEqual({ above: [], below: [] });
-  expect(leftOut([a, b], [a], [report], false)).toEqual({ above: [], below: [b] });
-  expect(leftOut([b], [a], [report], true)).toEqual({ above: [], below: [] });
+  const moved = pushed([a, b], [report]);
+  expect([...moved]).toEqual(["a", "b"]);
+  expect(leftOut([a], [report], moved, true)).toEqual({ above: [a], below: [] });
+  expect(leftOut([a], [say("later", 7)], pushed([a], []), true)).toEqual({ above: [], below: [] });
+  expect(leftOut([a, b], [a], moved, false)).toEqual({ above: [], below: [b] });
+  expect(leftOut([b], [a], moved, true)).toEqual({ above: [], below: [] });
+  // An answer that goes on growing above the report has the greater number of the two.
+  expect(leftOut([b], [report], moved, true, (id) => (id === "b" ? -80 : 300))).toEqual({ above: [b], below: [] });
+  expect(pushed([a, say("new", 9)], [ask("r", 1, REPORT)]).has("new")).toBe(false);
   const reader = new Reader();
   reader.readAll([a, b]);
   expect(reader.unread([a, b])).toEqual([]);
@@ -102,9 +107,12 @@ test("the line under an agent tells what it reports", () => {
   expect(cssText('а"б\\в</style>\nг')).toBe("а\\22 б\\5c в\\3c /style>\\a г");
 });
 
-test("the switch opens folded answers and gives back only what it changed", () => {
-  const before = { "claude-code": "collapse" } as const;
-  const open = turned(before, ["codex", "pi"], true);
-  expect(open).toEqual({ "claude-code": "collapse", codex: "flat", pi: "flat" });
-  expect(turned(open, ["codex", "pi"], false)).toEqual(before);
+test("one switch shows only the answer for every agent, and leaves bb's own ways alone", () => {
+  const kinds = [{ id: "claude-code", completedTurnDisplay: "flat" }, { id: "codex", completedTurnDisplay: "collapse" }] as const;
+  expect(isQuiet({}, kinds)).toBe(false);
+  const quiet = turned({ codex: "flat", gone: "flat" }, kinds, true);
+  expect(quiet).toEqual({ "claude-code": "collapse", gone: "flat" });
+  expect(isQuiet(quiet, kinds)).toBe(true);
+  expect(turned(quiet, kinds, false)).toEqual({ codex: "flat", gone: "flat" });
+  expect(isQuiet({}, [])).toBe(false);
 });

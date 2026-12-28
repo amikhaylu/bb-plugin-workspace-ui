@@ -29,7 +29,7 @@ async function panel(look?: object) {
     sidebarThreads: { status: "ready", threads: [], projects, sections: [] },
     rpc: {
       looks_get: () => ({}), looks_pin: () => ({}), board_get: () => board,
-      board_set: (next: any) => (boards.push(next), (board = next)),
+      board_set: ({ next }: any) => (boards.push(next), (board = next)),
       looks_set: ({ projectId, look }: any) => (looks.push([projectId, look]), { [projectId]: look }),
       helper_get: () => ({ threadId: null }), font_get: () => ({ latin: "", cyrillic: "" }), status: () => ({}),
     } as any,

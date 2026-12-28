@@ -7,7 +7,7 @@ export interface Tab {
   /** When it was last looked at: the stalest tab gives way to a new one. */
   at: number;
 }
-export const MAX_TABS = 8;
+export const MAX_TABS = 12;
 const KEY = "bb-plugin-workspace-ui:tabs";
 
 /** Opens or refreshes a tab. Past the limit the longest unused one closes. */

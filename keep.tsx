@@ -12,11 +12,11 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { useLang } from "./follow";
 import { tr } from "./lang";
-import { Between } from "./between";
+import { KEPT } from "./kept";
 import { cssText, plain } from "./plain";
 import { useStored } from "./store";
 import { cx, focus } from "./ui";
-import { isReport, isSeen, isTall, leftOut, NOTHING, Reader, spare, type Left, type Spot } from "./unread";
+import { isReport, isSeen, isTall, leftOut, NOTHING, pushed, Reader, spare, type Left, type Spot } from "./unread";
 
 const LOOK = 250;
 /** How far over the edge the words may slip before they are held: less and bb
@@ -43,7 +43,8 @@ function put(threadId: string, next: Left) {
   for (const tell of [...heard]) tell();
 }
 
-const rowOf = (pane: ParentNode, id: string) => pane.querySelector<HTMLElement>(`[data-timeline-row-id="${CSS.escape(id)}"]`);
+/** A message as bb draws it, or as kept.tsx does once bb has folded it. */
+const rowOf = (pane: ParentNode, id: string) => pane.querySelector<HTMLElement>(`[data-timeline-row-id="${CSS.escape(id)}"]`) ?? pane.querySelector<HTMLElement>(`[${KEPT}="${CSS.escape(id)}"]`);
 
 interface Place extends Spot {
   box: HTMLElement;
@@ -74,11 +75,9 @@ const paneOf = (from: Element | null): ParentNode => from?.closest("[data-split-
 /** Draws nothing: it stands beside the conversation and watches it. */
 export function KeepUnread({ threadId }: ExperimentalThreadRailProps) {
   const [on] = useStored("keep-unread", true);
-  const [words] = useStored("words-between", true);
   return (
     <>
       <Glimpses threadId={threadId} />
-      {words ? <Between key={`words:${threadId}`} threadId={threadId} /> : null}
       {on ? <Watch key={threadId} threadId={threadId} /> : null}
     </>
   );
@@ -202,7 +201,8 @@ function Watch({ threadId }: { threadId: string }) {
         }),
       );
       const visible = [...said, ...asked].filter((m) => inSight.has(m.id));
-      put(threadId, leftOut(reader.current.unread(said), visible, asked.filter(isReport), view.atLatest));
+      const topOf = (id: string) => placeOf(pane, id)?.top;
+      put(threadId, leftOut(reader.current.unread(said), visible, pushed(said, asked.filter(isReport)), view.atLatest, topOf));
     };
 
     const touch = (e: Event) => {

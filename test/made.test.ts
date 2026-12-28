@@ -3,8 +3,8 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { createFakePluginHost } from "@get-bb/plugin-sdk/testing";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { mentions } from "../finds";
-import { createResults, paper, spots } from "../made";
+import { mentions, namesIn } from "../finds";
+import { createResults, isOwn, paper, spots } from "../made";
 
 const paths = (text: string) => mentions(text).map((m) => m.path);
 
@@ -127,4 +127,29 @@ test("a text is drawn as a sheet, with its marks taken off and nothing of it ali
   expect(drawn).toContain('font-weight="700">План &lt;script&gt;</text>');
   expect(drawn).toContain("• Первое дело");
   expect(drawn).not.toContain("<script>");
+});
+
+test("a file elsewhere on the computer is taken when it is given or worked on, not when it is only named", () => {
+  const home = { created: 0, workspace: "/work", storage: "/data/thr" };
+  const own = (text: string, command = "") => mentions(text).map((m) => isOwn(m, m.path, home, new Set(namesIn(command))));
+  expect(own("Нашёл у вас `/Users/me/scan.pdf`, не трогал")).toEqual([false]);
+  expect(own("[Отчёт](/Users/me/report.pdf), `/work/a.pdf`")).toEqual([true, true]);
+  expect(own("Сохранил в `/Users/me/Мой отчёт.pdf`", 'python3 make.py --out "/Users/me/Мой отчёт.pdf"')).toEqual([true]);
+  expect(namesIn("cp a\\ b.png '/x/c d.mp4' && ls > list.txt; open=/y/e.pdf")).toEqual(["a b.png", "c d.mp4", "e.pdf"]);
+});
+
+test("a chat at rest is not asked about again", async () => {
+  let asked = 0;
+  const chat = { id: "main", createdAt: 1, environmentPath: root, status: "idle", statusChangedAt: 1000, updatedAt: 1000, latestAttentionAt: 1000 };
+  const { bb } = createFakePluginHost({ pluginId: "workspace-ui", sdk: { threads: { list: async ({ archived }: any) => (archived ? [] : [chat]), events: { list: async () => (asked++, []) } } } as any });
+  const { find } = createResults(bb, async () => null);
+  for (let i = 0; i < 3; i++) await find(["main"]);
+  expect(asked).toBe(1);
+  chat.updatedAt = 2000;
+  await find(["main"]);
+  expect(asked).toBe(2);
+  // One that works is read each time.
+  chat.status = "active";
+  for (let i = 0; i < 2; i++) await find(["main"]);
+  expect(asked).toBe(4);
 });

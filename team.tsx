@@ -14,7 +14,7 @@ import { RESULTS_TAB, ResultsIcon, useResultsOf } from "./results";
 import { roleName, taskOf, type RoleId } from "./roles";
 import { Now } from "./steps-view";
 import { useStored } from "./store";
-import { AGENT_WORD, StateMark, cx, focus } from "./ui";
+import { AGENT_WORD, Crown, StateMark, TONE, cx, focus } from "./ui";
 
 const SHOWN = 4;
 
@@ -44,21 +44,23 @@ export function Team() {
   const { scope } = useComposer();
   const navigate = useBbNavigate();
   const panel = useAppPanel();
-  const [open, setOpen] = useStored("team-open", true);
+  const [open, setOpen] = useStored("team-open", false);
   const now = useNow();
   const id = scope.kind === "thread" ? scope.threadId : null;
   const agents = useAgentsOf(id);
   const crew = useCrew(agents);
   const live = agents.filter((t) => ["question", "working"].includes(stateOf(t)));
-  const pulseOf = usePulses(live.slice(0, SHOWN));
+  const pulseOf = usePulses(open ? live.slice(0, SHOWN) : []);
   const made = useResultsOf(id);
-  if (!id || agents.length === 0) return null;
+  if (!id) return null;
+  if (agents.length === 0) return <Belongs id={id} />;
   // As many as the tab shows first: what the chat itself told about.
   const results = made?.filter((f) => f.threads.includes(id)).length || made?.length || 0;
   const working = agents.filter((t) => stateOf(t) === "working").length;
   // Where the chat has no panel of its own, as beside the board, the page opens.
   const all = () => void (panel.openTab({ tab: TEAM_TAB }) || navigate.toPluginPanel("agents", { subPath: id }));
   const busy = live.length > 0;
+  const asking = agents.filter((t) => stateOf(t) === "question").length;
   return (
     <section aria-label={tr("Команда этого чата")} translate={lang === "en" ? "no" : undefined} className="ws-team @container relative rounded-2xl p-1">
       <UnreadNote threadId={id} />
@@ -72,7 +74,8 @@ export function Team() {
         <span className="shrink-0 font-semibold">{tr("Команда")}</span>
         {/* The rows below say the same, so the faces give way first. */}
         <span className={cx("hidden shrink-0", results > 0 ? "@min-[640px]:flex" : "@min-[420px]:flex")}><Faces agents={agents} crew={crew} /></span>
-        <span className="ml-auto min-w-0 truncate text-[13px] text-foreground/75">{working > 0 ? tr("{0} в работе, всего {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
+        {asking > 0 ? <span className={cx("ml-auto flex min-w-0 items-center gap-1.5 text-[13px] font-medium", TONE.question)}><StateMark state="question" /><span className="truncate">{tr("Вопрос у агента: {0}", asking)}</span></span> : null}
+        <span className={cx("min-w-0 truncate text-[13px] text-foreground/75", asking === 0 && "ml-auto")}>{working > 0 ? tr("{0} в работе, всего {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
         <Icon name={busy ? "ChevronDown" : "ChevronRight"} className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", busy && open && "rotate-180")} />
       </button>
       {results > 0 ? (
@@ -104,6 +107,25 @@ export function Team() {
   );
 }
 
+/** An agent's chat looks like any other: this says whose it is and leads there. */
+function Belongs({ id }: { id: string }) {
+  const { threads } = useSidebarThreads();
+  const navigate = useBbNavigate();
+  const parent = threads.find((t) => t.id === id)?.parentThreadId;
+  const main = parent ? threads.find((t) => t.id === parent && !t.isHidden) : undefined;
+  if (!main) return null;
+  return (
+    <div className="ws-team relative rounded-2xl p-1">
+      <button type="button" title={tr("Открыть главный чат")} onClick={() => navigate.toThread(main.id)} className={cx("flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-2.5 text-left text-sm text-foreground hover:bg-foreground/5", focus)}>
+        <Icon name="ArrowLeft" className="size-4 shrink-0 text-foreground/75" />
+        <Crown className="size-4 shrink-0" />
+        <span className="shrink-0 text-foreground/80">{tr("Это агент чата")}</span>
+        <span translate="no" className="min-w-0 truncate font-medium">{main.displayTitle}</span>
+      </button>
+    </div>
+  );
+}
+
 function Member({ thread, role, pulse, now }: { thread: Thread; role: RoleId | null; pulse?: Pulse; now: number }) {
   const navigate = useBbNavigate();
   const state = stateOf(thread);
@@ -117,7 +139,7 @@ function Member({ thread, role, pulse, now }: { thread: Thread; role: RoleId | n
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-baseline gap-2">
             {role ? <span className="shrink-0 text-[13.5px] font-semibold leading-5">{roleName(role)}</span> : null}
-            <span className="min-w-0 truncate text-[13.5px] leading-5">{role ? taskOf(thread.displayTitle, role) : thread.displayTitle}</span>
+            <span translate="no" className="min-w-0 truncate text-[13.5px] leading-5">{role ? taskOf(thread.displayTitle, role) : thread.displayTitle}</span>
           </span>
           <span className="flex min-w-0 text-[13px] leading-[18px] text-foreground/75">
             {model ? <span title={model} className="shrink-0 whitespace-pre"><span className="font-medium text-foreground/90">{modelName(model)}</span>{" · "}</span> : null}

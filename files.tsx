@@ -38,12 +38,13 @@ export function useDoor(threadId: string) {
 const segment = "h-8 min-w-0 flex-1 cursor-pointer truncate rounded-lg px-3 text-[13px]";
 
 /** Chats or files: what the left column shows. */
-export function SideSwitch() {
-  const [side, setSide] = useSide();
+export function SideSwitch({ inChat }: { inChat: boolean }) {
+  const [chosen, setSide] = useSide();
+  const side = inChat ? chosen : "chats";
   return (
     <div role="group" aria-label={tr("Что показать слева")} className="ws-glass flex gap-1 rounded-xl p-1">
       {([["chats", tr("Чаты")], ["files", tr("Файлы")]] as const).map(([id, words]) => (
-        <button key={id} type="button" aria-pressed={side === id} onClick={() => setSide(id)} className={cx(segment, side === id ? "ws-active font-semibold text-foreground" : "font-medium text-foreground/80 hover:text-foreground", focus)}>
+        <button key={id} type="button" aria-pressed={side === id} disabled={id === "files" && !inChat} title={id === "files" && !inChat ? tr("Откройте чат, и здесь появятся все файлы его папки.") : undefined} onClick={() => setSide(id)} className={cx(segment, side === id ? "ws-active font-semibold text-foreground" : "font-medium text-foreground/80 enabled:hover:text-foreground disabled:cursor-default", focus)}>
           {words}
         </button>
       ))}
@@ -252,7 +253,7 @@ export function FilesSide({ thread, place, base, count }: { thread: Thread | und
       <div className="flex items-center gap-2.5 px-2 pb-1.5 pt-1.5">
         {place?.tile}
         <span className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold leading-5 text-foreground">{place?.name ?? thread.displayTitle}</h2>
+          <h2 translate="no" className="truncate text-sm font-semibold leading-5 text-foreground">{place?.name ?? thread.displayTitle}</h2>
           <p title={environment?.branchName ?? undefined} className="truncate text-xs leading-4 text-foreground/80">
             {environment?.isWorktree ? tr("Отдельная копия") : tr("Папка проекта")}
             {environment?.branchName && !OWN_BRANCH.test(environment.branchName) ? `, ${environment.branchName}` : ""}

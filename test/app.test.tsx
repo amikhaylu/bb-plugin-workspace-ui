@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { setPick } from "../follow";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { arrange, EMPTY, moveGroup, moveProject, removeGroup, step, type Board } from "../board";
@@ -43,7 +43,7 @@ async function show(threads: Thread[], activeThreadId: string | null = null, hel
         looks_get: () => ({}),
         looks_pin: () => ({}),
         board_get: () => board,
-        board_set: (next: Board) => (saved.push(next), next),
+        board_set: ({ next }: { next: Board }) => (saved.push(next), next),
         helper_get: () => ({ threadId: helperId }),
         helper_open: () => ({ threadId: "help" }),
         font_get: () => ({ latin: "", cyrillic: "" }),
@@ -304,7 +304,7 @@ test("tabs: the stalest gives way, the open one never does", () => {
   tabs = visit(tabs, "t0", 100);
   tabs = visit(tabs, "new", 101);
   expect(tabs).toHaveLength(MAX_TABS);
-  expect(tabs.map((t) => t.id)).toEqual(["t0", "t2", "t3", "t4", "t5", "t6", "t7", "new"]);
+  expect(tabs.map((t) => t.id)).toEqual(["t0", ...Array.from({ length: MAX_TABS - 2 }, (_, i) => `t${i + 2}`), "new"]);
   // A clock set back must not close the chat that was just opened.
   expect(visit(tabs, "late", -1).map((t) => t.id)).toContain("late");
   expect(neighbour(["a", "b", "c"], "b")).toBe("c");
@@ -401,6 +401,29 @@ test("a tab tells a main chat from an agent, and an agent stands after its main"
   expect(ui.getByRole("button", { name: /^Solo\./ }).title).toMatch(/^Чат\./);
   fireEvent.click(ui.getByRole("button", { name: "Агенты этого чата: 1" }));
   expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("agents");
+});
+
+test("in the strip a project is named once, a main chat keeps its title and agents are named by role or by job", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const threads = [
+    thread("main", "Shop"), agent("t1", { displayTitle: "Тестировщик: корзина" }), agent("t2", { displayTitle: "Тестировщик: оплата" }), agent("d", { displayTitle: "Дизайнер: иконки" }),
+    thread("solo", "Notes"), thread("far", "Other", { projectId: "p2" }),
+  ];
+  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify(["t1", "far", "d", "solo", "main", "t2"].map((id, at) => ({ id, at }))));
+  const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "far", projectId: "p2", environment: null }, {
+    sidebarThreads: { status: "ready", threads, projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }), roles_get: () => ({}), crew_tasks: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, ""])) } as any,
+  });
+  const alpha = await ui.findByRole("group", { name: "alpha" });
+  await within(alpha).findByText("Дизайнер");
+  expect([...alpha.querySelectorAll("[data-tab]")].map((n) => n.getAttribute("data-tab"))).toEqual(["main", "t1", "d", "t2", "solo"]);
+  const shown = (id: string) => alpha.querySelector(`[data-tab=${id}] button`)!.textContent;
+  expect(["main", "t1", "d", "t2", "solo"].map(shown)).toEqual(["Shop", "Корзина", "Дизайнер", "Оплата", "Notes"]);
+  expect(within(alpha).getAllByTitle("alpha")).toHaveLength(1);
+  // When room runs out, agents give way before the names of main chats.
+  const cell = (id: string) => alpha.querySelector<HTMLElement>(`[data-tab=${id}]`)!.closest<HTMLElement>(".ws-cell")!.style;
+  expect(Number(cell("t1").flexShrink)).toBeGreaterThan(1000 * Number(cell("main").flexShrink));
+  expect(parseInt(cell("main").minWidth)).toBeGreaterThan(80);
 });
 
 test("leaving a chat does not crash when the browser's scroll returns a promise", async () => {

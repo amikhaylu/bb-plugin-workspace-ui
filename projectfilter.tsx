@@ -27,7 +27,7 @@ export function ProjectFilter({ projects, count, picked, pick }: { projects: Dre
       className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-left text-[13px] text-foreground outline-none hover:bg-foreground/7 focus-visible:bg-foreground/7 aria-checked:font-semibold"
     >
       {ws ? <Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /> : <span className="grid size-[22px] place-items-center"><Icon name="Layers" className="size-4 text-foreground/80" /></span>}
-      <span className="min-w-0 flex-1 truncate">{ws ? nameBeside(ws) : tr("Все проекты")}</span>
+      <span translate="no" className="min-w-0 flex-1 truncate">{ws ? nameBeside(ws) : tr("Все проекты")}</span>
       <span className="tabular-nums text-foreground/75">{count(ws?.project.id ?? null)}</span>
     </button>
   );
@@ -47,7 +47,7 @@ export function ProjectFilter({ projects, count, picked, pick }: { projects: Dre
     >
       <button ref={main} type="button" aria-haspopup="menu" aria-expanded={open} title={tr("Показать только один проект")} onClick={() => setOpen(!open)} className={cx("flex h-9 max-w-60 cursor-pointer items-center gap-2 rounded-full bg-foreground/[0.06] pl-3 pr-2.5 text-[13px] font-medium text-foreground hover:bg-foreground/10", now && "pl-1.5", focus)}>
         {now ? <Tile ws={now} size="size-6 rounded-full text-xs" /> : <Icon name="Folder" className="size-4 shrink-0 text-foreground/80" />}
-        <span className="truncate">{now ? nameBeside(now) : tr("Все проекты")}</span>
+        <span translate="no" className="truncate">{now ? nameBeside(now) : tr("Все проекты")}</span>
         <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", open && "rotate-180")} />
       </button>
       {open ? (

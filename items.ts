@@ -2,7 +2,7 @@
  * put on the lane that says what is needed from the user. */
 import { useEffect, useMemo, useState } from "react";
 import { experimental_useSidebarThreads as useSidebarThreads } from "@get-bb/plugin-sdk/app";
-import { arrange, flat } from "./board";
+import { flat } from "./board";
 import { useLang } from "./follow";
 import { tr } from "./lang";
 import { buildTree, descendants, isNews, needsYou, stateOf, touched, untold, type State, type Thread } from "./model";
@@ -56,8 +56,7 @@ export function itemsOf(threads: readonly Thread[], list: readonly Dressed[], he
 export function useProjects() {
   const { threads, projects, status } = useSidebarThreads();
   const { looks, save } = useLooks();
-  const { board: saved, save: saveBoard } = useBoard();
-  const board = useMemo(() => arrange(saved, dress(projects, {}).map((d) => d.project.id), projects.find((p) => p.isPersonal)?.id), [saved, projects]);
+  const { board, save: saveBoard } = useBoard(projects);
   const lang = useLang();
   const list = useMemo(() => {
     const faces = new Map(dress(projects, looks).map((d) => [d.project.id, d]));

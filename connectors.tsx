@@ -258,6 +258,7 @@ export function ConnectorsPage() {
             <button type="button" onClick={() => (note ? setNote(null) : void load())} className={cx(button, focus)}>{note ? tr("Понятно") : tr("Загрузить ещё раз")}</button>
           </div>
         ) : null}
+        {plugs || failed ? null : <p role="status" className="px-1 text-sm text-foreground/80">{tr("Загружаю")}…</p>}
         {plugs ? (
           <>
             <Card

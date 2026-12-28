@@ -30,7 +30,7 @@ async function page(subPath: string) {
       looks_get: () => ({}),
       looks_set: (input: any) => (saved.push(input), { [input.projectId]: input.look }),
       board_get: () => board,
-      board_set: (next: any) => (saved.push(next), next),
+      board_set: ({ next }: any) => (saved.push(next), next),
       helper_get: () => ({ threadId: null }),
       router_get: () => ({ on: false, models: {} }),
       router_catalog: () => [{ id: "x", name: "Provider", models: [], limits: [{ model: null, used: 81.6, resetsAt: null }] }],

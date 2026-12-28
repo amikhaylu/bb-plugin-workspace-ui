@@ -71,11 +71,11 @@ function Team({ main, agents, ws, now, alone }: { main: Thread; agents: Thread[]
         <div className="min-w-48 flex-1">
           <h3 className="flex items-center gap-1.5 text-[15px] font-semibold leading-5 text-foreground">
             <Crown className="size-4" />
-            <button type="button" title={tr("Открыть главный чат")} onClick={() => navigate.toThread(main.id)} className={cx("min-w-0 cursor-pointer truncate rounded text-left underline-offset-2 hover:underline", focus)}>
+            <button translate="no" type="button" title={tr("Открыть главный чат")} onClick={() => navigate.toThread(main.id)} className={cx("min-w-0 cursor-pointer truncate rounded text-left underline-offset-2 hover:underline", focus)}>
               {main.displayTitle}
             </button>
           </h3>
-          <p className="text-xs text-foreground/80">{ws.name}</p>
+          <p translate="no" className="text-xs text-foreground/80">{ws.name}</p>
         </div>
         <Sign state={state} words={words} time={ago(touched(main), now)} />
         <ModelSetting thread={main} />

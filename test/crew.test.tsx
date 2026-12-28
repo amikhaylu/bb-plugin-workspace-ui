@@ -106,6 +106,7 @@ test("the team names the model of every agent and counts them", async () => {
   ui.unmount();
   const team = app.composerCustomizations.find((c) => c.id === "team")!.banners![0]!;
   const above = renderSlot(team as any, {} as any, { context: { threadId: "main", projectId: "p1" }, ...own } as any);
+  fireEvent.click(above.getByText("Команда"));
   expect((await above.findByText("GPT-6.3 Astra")).closest("button")!.textContent).toContain("API корзины");
 });
 
@@ -142,8 +143,9 @@ test("a hundred agents stay readable: counted by role, found by a word, shown in
 test("the card in the chat opens the whole team beside it, or its page where there is no panel", async () => {
   const threads = [thread("main", "Main"), agent("b", "Бэкендер: API корзины", working), agent("t", "Тестировщик: корзина")];
   let ui = await card(threads);
-  await ui.findByText("Говорит b");
   ui.getByText("1 в работе, всего 2");
+  fireEvent.click(ui.getByText("Команда"));
+  await ui.findByText("Говорит b");
   fireEvent.click(ui.getByText("Вся команда: 2 агента"));
   expect(JSON.stringify(ui.inspection.experimental_panelCalls)).toContain("team");
   expect(ui.inspection.navigateCalls).toHaveLength(0);

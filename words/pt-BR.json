@@ -7066,9 +7066,6 @@
 "Automations": "Automações",
 "Wait until I have read it": "Esperar até eu ler",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "Se um agente terminar antes de você ler a mensagem do chat, ela continua na tela. As novas aparecem abaixo.",
-"Keep finished answers open": "Não recolher respostas prontas",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "Nos chats com {0} você vê tudo o que o chat escreveu pelo caminho, não só as últimas palavras.",
-"{0} and other": "{0} e outros",
 "Messages of a chat": "Mensagens do chat",
 "Unread messages of the chat: {0}": "Mensagens do chat não lidas: {0}",
 "The chat's message went up": "A mensagem do chat subiu",
@@ -7134,9 +7131,6 @@
 "No such file": "Nenhum arquivo assim",
 "The folder is still empty": "A pasta ainda está vazia",
 "There are a great many files, only the first {0} are here": "Há arquivos demais, aqui estão só os primeiros {0}",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "No canto superior esquerdo há o seletor “Chats / Arquivos”: todos os arquivos do chat ficam ao lado dele, como em um editor de código",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "A mensagem do chat não some mais da tela quando um agente termina: ela espera você ler",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "Na página “Conectores” um serviço é conectado para todos os agentes de uma vez, com login e interruptor",
 "{0} tools": {
 "one": "{0} ferramenta",
 "other": "{0} ferramentas"
@@ -7200,7 +7194,6 @@
 "Add to a group or a project": "Adicionar a um grupo ou projeto",
 "Roles with instructions that a chat can call in to help": "Papéis com instruções que um chat pode chamar para ajudar",
 "Give to all": "Dar a todos",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Habilidades e agentes prontos valem em todo lugar, para um grupo ou para um só projeto: “Habilidades” no menu à esquerda",
 "{0} places": {
 "one": "{0} lugar",
 "other": "{0} lugares"
@@ -7229,10 +7222,13 @@
 "Work everywhere while the plugin itself is on": "Funcionam em todo lugar enquanto o plugin estiver ativado",
 "A new version is out": "Uma nova versão foi lançada",
 "A new version is out, but it needs a newer bb: update bb first": "Saiu uma nova versão, mas ela precisa de um bb mais novo: atualize o bb primeiro",
-"Show the words between commands": "Mostrar as palavras entre comandos",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "O que o chat escreve enquanto trabalha fica na conversa. Sem isso, o bb oculta essas palavras assim que o chat termina de escrevê-las.",
 "New from agents: {0}": "Novidades dos agentes: {0}",
 "Mark all as read": "Marcar tudo como lido",
-"done, not read yet": "pronto, ainda não lido"
+"done, not read yet": "pronto, ainda não lido",
+"Show only the answer": "Mostrar só a resposta",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Enquanto um chat trabalha, você vê o que ele faz. Quando termina, os pensamentos e os comandos se recolhem em uma linha e a resposta fica.",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "A resposta de um chat não se perde mais: ela fica no lugar mesmo se um agente terminar no meio",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "As abas são agrupadas por projeto: o chat principal tem uma coroa e seus agentes ficam ao lado como ícones pequenos",
+"This is an agent of": "Este é um agente do chat"
 }
 }

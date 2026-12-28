@@ -144,6 +144,10 @@ test("the chat's team is above the message field: a line when all finished, the 
   ui.unmount();
   ui = show([thread("main", "Main"), agent("done"), agent("w", { status: "active" }), agent("q", { hasPendingInteraction: true }), thread("x", "Other", { status: "active" })]);
   ui.getByText("1 в работе, всего 3");
+  // One line until it is asked for more, and a question is said in it too.
+  ui.getByText("Вопрос у агента: 1");
+  expect(ui.container.querySelectorAll("li")).toHaveLength(0);
+  fireEvent.click(ui.getByText("Команда"));
   // Who asks stands first.
   expect([...ui.container.querySelectorAll("li button")].map((b) => b.getAttribute("title") ?? b.textContent)).toEqual(["Agent q", "Agent w", "Вся команда: 3 агента"]);
   ui.getByText("Ждёт вашего ответа");
@@ -152,6 +156,10 @@ test("the chat's team is above the message field: a line when all finished, the 
   fireEvent.click(ui.getByText("Команда"));
   expect(ui.queryByText("Agent q")).toBeNull();
   ui.unmount();
-  // An agent has no team of its own, and a chat without agents shows nothing.
-  expect(show([thread("main", "Main"), agent("w", { status: "active" })], "w").container.textContent).toBe("");
+  // An agent's chat says whose it is and leads there; a chat without agents shows nothing.
+  ui = show([thread("main", "Main"), agent("w", { status: "active" })], "w");
+  fireEvent.click(ui.getByText("Это агент чата"));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toContain('"main"');
+  ui.unmount();
+  expect(show([thread("main", "Main")]).container.textContent).toBe("");
 });

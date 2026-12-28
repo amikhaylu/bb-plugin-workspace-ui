@@ -6990,9 +6990,6 @@
 "Automations": "Otomasyonlar",
 "Wait until I have read it": "Ben okuyana kadar bekle",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "Siz sohbetin mesajını okumadan bir ajan bitirirse mesaj ekranda kalır. Yenileri aşağıda görünür.",
-"Keep finished answers open": "Biten yanıtları katlama",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "{0} sohbetlerinde yalnızca son sözleri değil, sohbetin yol boyunca yazdığı her şeyi görürsünüz.",
-"{0} and other": "{0} ve diğer",
 "Messages of a chat": "Sohbetin mesajları",
 "Unread messages of the chat: {0}": "Sohbetin okunmamış mesajları: {0}",
 "The chat's message went up": "Sohbetin mesajı yukarı kaydı",
@@ -7058,9 +7055,6 @@
 "No such file": "Böyle bir dosya yok",
 "The folder is still empty": "Klasör henüz boş",
 "There are a great many files, only the first {0} are here": "Dosya sayısı çok fazla, burada yalnızca ilk {0} dosya var",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "Sol üstte “Sohbetler / Dosyalar” seçimi var: sohbetin tüm dosyaları kod düzenleyicideki gibi yanında durur",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "Bir ajan bitirdiğinde sohbetin mesajı artık ekrandan kaybolmuyor: siz okuyana kadar bekliyor",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "“Bağlayıcılar” sayfasında bir hizmet, oturum açma ve açma/kapama düğmesiyle tüm ajanlara tek seferde bağlanır",
 "{0} tools": {
 "one": "{0} araç",
 "other": "{0} araç"
@@ -7124,7 +7118,6 @@
 "Add to a group or a project": "Bir gruba veya projeye ekle",
 "Roles with instructions that a chat can call in to help": "Bir sohbetin yardıma çağırabileceği, talimatı olan roller",
 "Give to all": "Herkese ver",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Beceriler ve hazır ajanlar her yerde, bir grupta veya tek bir projede çalışır: soldaki menüde “Beceriler”",
 "{0} places": {
 "one": "{0} yer",
 "other": "{0} yer"
@@ -7153,10 +7146,13 @@
 "Work everywhere while the plugin itself is on": "Eklenti açık olduğu sürece her yerde çalışır",
 "A new version is out": "Yeni sürüm çıktı",
 "A new version is out, but it needs a newer bb: update bb first": "Yeni sürüm çıktı, ancak daha yeni bir bb gerekiyor: önce bb’yi güncelleyin",
-"Show the words between commands": "Komutlar arasındaki sözleri göster",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Sohbetin çalışırken yazdıkları konuşmada kalır. Bu kapalıyken bb, sohbet yazmayı bitirir bitirmez bu sözleri gizler.",
 "New from agents: {0}": "Ajanlardan yeni: {0}",
 "Mark all as read": "Tümünü okundu işaretle",
-"done, not read yet": "bitti, henüz okunmadı"
+"done, not read yet": "bitti, henüz okunmadı",
+"Show only the answer": "Yalnızca yanıtı göster",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Sohbet çalışırken ne yaptığını görürsün. Bitince düşünceler ve komutlar tek satırda toplanır, yanıt kalır.",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Sohbetin yanıtı artık kaybolmuyor: ortasında bir ajan işini bitirse bile yerinde kalıyor",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Sekmeler projeye göre gruplanır: ana sohbetin tacı vardır, ajanları yanında küçük simgeler olarak durur",
+"This is an agent of": "Bu ajanın sohbeti:"
 }
 }

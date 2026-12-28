@@ -96,8 +96,8 @@ function Row({ item: { thread, target, ws, state, words }, now }: { item: Item; 
       >
         <Tile ws={ws} size="size-8 rounded-lg text-sm" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium leading-5 text-foreground">{thread.displayTitle}</span>
-          <span className="block truncate text-xs leading-4 text-foreground/80">{ws.name}</span>
+          <span translate="no" className="block truncate text-sm font-medium leading-5 text-foreground">{thread.displayTitle}</span>
+          <span translate="no" className="block truncate text-xs leading-4 text-foreground/80">{ws.name}</span>
         </span>
         <Sign state={state} words={words} time={ago(touched(thread), now)} />
       </button>
@@ -129,7 +129,7 @@ function Projects({ items, list }: { items: Item[]; list: Dressed[] }) {
               >
                 <Tile ws={ws} size="size-8 rounded-lg text-sm" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium leading-5 text-foreground">{nameBeside(ws)}</span>
+                  <span translate="no" className="block truncate text-sm font-medium leading-5 text-foreground">{nameBeside(ws)}</span>
                   <span className="block truncate text-xs leading-4 text-foreground/80">{plural(own.length, "чат", "чата", "чатов")}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">

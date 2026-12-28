@@ -1,47 +1,70 @@
 /** Pieces shared by the panel, the tabs and the agents page. */
 import { tr } from "./lang";
-import { useCallback, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type CSSProperties, type KeyboardEvent, type RefObject } from "react";
 import { experimental_Icon as Icon, useRealtime, useRpc, type PluginSidebarProject } from "@get-bb/plugin-sdk/app";
-import { EMPTY, type Board } from "./board";
+import { arrange, EMPTY, type Board } from "./board";
 import { COLORS } from "./colors";
 import { ago, isNew, stateOf, touched, type State, type Thread } from "./model";
 import type { Look, Looks, rpcContract } from "./server";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
+/** Something the server keeps for all windows. A request that did not get
+ * through is made again: nothing at all must not pass for the answer. */
+function useKept<T>(ask: () => Promise<T>, channel: string, empty: T) {
+  const [value, setValue] = useState(empty);
+  const [turn, setTurn] = useState(0);
+  const load = useCallback(() => setTurn((n) => n + 1), []);
+  useEffect(() => {
+    let here = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const go = (wait: number) =>
+      void ask().then(
+        (found) => here && setValue(found),
+        () => here && (timer = setTimeout(() => go(Math.min(wait * 2, 60_000)), wait)),
+      );
+    go(1_000);
+    return () => {
+      here = false;
+      clearTimeout(timer);
+    };
+  }, [ask, turn]);
+  useRealtime(channel, load);
+  return { value, setValue, load };
+}
+
 export function useLooks() {
   const rpc = useRpc<typeof rpcContract>();
-  const [looks, setLooks] = useState<Looks>({});
-  const load = useCallback(() => {
-    rpc.call("looks_get", null).then(setLooks, () => undefined);
-  }, [rpc]);
-  useEffect(load, [load]);
-  useRealtime("looks", load);
+  const { value: looks, setValue, load } = useKept<Looks>(useCallback(() => rpc.call("looks_get", null), [rpc]), "looks", NO_LOOKS);
   const save = useCallback(
     (projectId: string, look: Look) => {
-      setLooks((now) => ({ ...now, [projectId]: look }));
-      rpc.call("looks_set", { projectId, look }).then(setLooks, load);
+      setValue((now) => ({ ...now, [projectId]: look }));
+      rpc.call("looks_set", { projectId, look }).then(setValue, load);
     },
-    [rpc, load],
+    [rpc, setValue, load],
   );
   return { looks, save };
 }
+const NO_LOOKS: Looks = {};
 
 /** The user's order and groups of projects, shared by all windows. */
-export function useBoard() {
+export function useBoard(projects: readonly PluginSidebarProject[]) {
   const rpc = useRpc<typeof rpcContract>();
-  const [board, setBoard] = useState<Board>(EMPTY);
-  const load = useCallback(() => {
-    rpc.call("board_get", null).then(setBoard, () => undefined);
-  }, [rpc]);
-  useEffect(load, [load]);
-  useRealtime("board", load);
+  const { value: kept, setValue, load } = useKept<Board>(useCallback(() => rpc.call("board_get", null), [rpc]), "board", EMPTY);
+  const board = useMemo(() => arrange(kept, dress(projects, NO_LOOKS).map((d) => d.project.id), projects.find((p) => p.isPersonal)?.id), [kept, projects]);
+  const seen = useRef(board);
+  seen.current = board;
+  const last = useRef(0);
   const save = useCallback(
     (next: Board) => {
-      setBoard(next);
-      rpc.call("board_set", next).catch(load);
+      const mine = ++last.current;
+      const before = seen.current;
+      seen.current = next;
+      setValue(next);
+      // The server puts the change to what other windows have done meanwhile.
+      rpc.call("board_set", { seen: before, next }).then((made) => mine === last.current && setValue(made), load);
     },
-    [rpc, load],
+    [rpc, setValue, load],
   );
   return { board, save };
 }
@@ -49,17 +72,12 @@ export function useBoard() {
 /** The one chat that looks after all projects. */
 export function useHelper() {
   const rpc = useRpc<typeof rpcContract>();
-  const [id, setId] = useState<string | null>(null);
-  const load = useCallback(() => {
-    rpc.call("helper_get", null).then((r) => setId(r.threadId), () => undefined);
-  }, [rpc]);
-  useEffect(load, [load]);
-  useRealtime("helper", load);
+  const { value: id, setValue } = useKept<string | null>(useCallback(() => rpc.call("helper_get", null).then((r) => r.threadId), [rpc]), "helper", null);
   const open = useCallback(async () => {
     const { threadId } = await rpc.call("helper_open", null);
-    setId(threadId);
+    setValue(threadId);
     return threadId;
-  }, [rpc]);
+  }, [rpc, setValue]);
   return { id, open };
 }
 

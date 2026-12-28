@@ -32,6 +32,7 @@ const entrySchema = itemSchema.extend({ path: z.string().nullable() });
 type Entry = z.infer<typeof entrySchema>;
 
 const FRESH = 30_000;
+const PART = 200_000;
 /** So long a repository that was opened is taken as it was then. */
 const IDLE = 10 * 60_000;
 const idOf = (path: string) => `f_${createHash("sha256").update(path).digest("hex").slice(0, 20)}`;
@@ -40,6 +41,23 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
   const root = () => bb.storage.experimental_directory();
   let kept: Entry[] = [];
   const fileOf = (e: Entry) => e.path ?? join(root(), "library", e.id, e.kind === "skill" ? "SKILL.md" : "agent.md");
+  /** bb takes 256 KB of one value at most, and a collection may be bigger. */
+  const partOf = (n: number) => (n === 0 ? "library" : `library:${n + 1}`);
+  const write = async (all: readonly Entry[]) => {
+    const parts: Entry[][] = [[]];
+    let size = 0;
+    for (const e of all) {
+      const more = Buffer.byteLength(JSON.stringify(e)) + 1;
+      if (size + more > PART) {
+        parts.push([]);
+        size = 0;
+      }
+      size += more;
+      parts.at(-1)!.push(e);
+    }
+    for (const [n, part] of parts.entries()) await bb.storage.kv.set(partOf(n), part);
+    for (let n = parts.length; (await bb.storage.kv.get(partOf(n))) !== undefined; n++) await bb.storage.kv.delete(partOf(n));
+  };
   let queue: Promise<unknown> = Promise.resolve();
   const change = <T>(deed: () => Promise<T>): Promise<T> => {
     const next = queue.then(async () => {
@@ -49,7 +67,11 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
         return await deed();
       } finally {
         if (kept !== before) {
-          await bb.storage.kv.set("library", kept);
+          // The window shows what will be there after a restart, and no more.
+          await write(kept).catch((error: unknown) => {
+            kept = before;
+            throw error;
+          });
           bb.realtime.publish("library", null);
         }
       }
@@ -162,8 +184,14 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
   const strip = ({ path: _, ...item }: Entry): Item => item;
   const lib = {
     async start() {
-      const parsed = z.array(entrySchema).safeParse(await bb.storage.kv.get("library"));
-      kept = parsed.success ? parsed.data : [];
+      const all: unknown[] = [];
+      for (let n = 0; ; n++) {
+        const part = await bb.storage.kv.get(partOf(n));
+        if (!Array.isArray(part)) break;
+        all.push(...part);
+      }
+      // One record of another shape does not cost the others.
+      kept = all.flatMap((e) => entrySchema.safeParse(e).data ?? []);
       await rm(join(root(), "looking"), { recursive: true, force: true }).catch(() => undefined);
     },
     async list(): Promise<{ items: Item[]; plugins: Brought[] }> {

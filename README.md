@@ -29,9 +29,9 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | 🗂 **One calm column** | Search, new chat, agents, results and skills, and below them your projects. Connectors, plugins, automations and the rest of bb are one click away under More. |
 | 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
-| 🔖 **Tabs** | Up to eight open chats in the header. Ctrl+Tab switches between them. |
+| 🔖 **Tabs** | Up to twelve open chats in the header, grouped by project. Ctrl+Tab switches between them. |
 | 🏠 **Start page** | What waits for you, running work, new answers, the latest results and what is left of your model limits. |
-| 👥 **Team of the chat** | Above the message field: which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A chat you are not in only counts its agents in the sidebar: 3 at work. |
+| 👥 **Team of the chat** | One line above the message field, and opened it tells which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A chat you are not in only counts its agents in the sidebar: 3 at work. |
 | 🧭 **The whole team beside it** | Next to the chat: how many of whom, who is busy, the steps and the last answer of each. Search and filter by role, made for a hundred agents too. |
 | 🤖 **Agents page** | The teams of all chats on one page, chat by chat or all together. Correct an agent's role or model, stop it, or archive finished ones. |
 | 🌍 **bb in your language** | English, Русский, Español, Deutsch, Français, Português, Italiano, Українська, Polski, Türkçe, 中文, 日本語 and 한국어 are ready: menus, settings, hints and the steps of agents. Any other language is made once by your own model. Messages, code and names stay as they are. |

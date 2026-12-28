@@ -3,8 +3,9 @@ import { NEWS } from "./news";
 import { cliCommand, defineCli, defineRpcContract, PluginCliError, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import onest from "./onest.json";
-import { EMPTY, type Board } from "./board";
+import { EMPTY, merge, type Board } from "./board";
 import { COLORS } from "./colors";
+import { WRITING } from "./telling";
 import { keyOf, menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings } from "./router";
 import { places, reveal } from "./reveal";
 import { base, getLang, setLang, tr } from "./lang";
@@ -19,7 +20,6 @@ import { createNumbers } from "./release";
 import { oneLine } from "./shelf";
 import { ALL, groupPlace, projectPlace } from "./where";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
-import { runsOf, type Row, type Run } from "./midway";
 
 /** What the windows speak; prompts and command output follow it. */
 const langSchema = z.string().regex(LANG);
@@ -30,9 +30,25 @@ const lookSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
 });
 const looksSchema = z.record(z.string(), lookSchema);
+const keptLook = z.preprocess(
+  (one) => (one && typeof one === "object" ? Object.fromEntries(Object.entries(one).filter(([key, value]) => key in lookSchema.shape && lookSchema.shape[key as keyof typeof lookSchema.shape].safeParse(value).success)) : {}),
+  lookSchema,
+);
 const boardSchema = z.object({
   groups: z.array(z.object({ id: z.string().min(1).max(64), name: z.string().min(1).max(60), projects: z.array(z.string().max(200)).max(500), look: lookSchema.optional() })).max(100),
   loose: z.array(z.string().max(200)).max(500),
+});
+/** The board as an older version may have left it: a group that breaks a rule
+ * of today is put right, and the others do not suffer for it. */
+const list = z.array(z.unknown()).catch([]).transform((all) => all.filter((x) => typeof x === "string" && x.length > 0 && x.length <= 200) as string[]);
+const keptBoard = z.object({
+  groups: z.array(z.unknown()).catch([]).transform((all) =>
+    all.flatMap((g) => {
+      const one = z.object({ id: z.string().min(1).max(64), name: z.string().catch("").transform((name) => name.trim().slice(0, 60) || "…"), projects: list, look: lookSchema.optional().catch(undefined) }).safeParse(g);
+      return one.success ? [{ id: one.data.id, name: one.data.name, projects: one.data.projects, ...(one.data.look ? { look: one.data.look } : {}) }] : [];
+    }),
+  ),
+  loose: list,
 });
 const routerSchema = z.object({
   on: z.boolean(),
@@ -91,7 +107,8 @@ export const rpcContract = defineRpcContract({
   router_set: { input: routerSchema, output: routerSchema },
   router_catalog: { input: z.null(), output: catalogSchema },
   board_get: { input: z.null(), output: boardSchema },
-  board_set: { input: boardSchema, output: boardSchema },
+  /** `seen`: the board as the window had it before the change. */
+  board_set: { input: z.object({ seen: boardSchema, next: boardSchema }), output: boardSchema },
   /** Only the roles the user set; the rest is guessed in the window. */
   roles_get: { input: z.null(), output: rolesSchema },
   roles_set: { input: z.object({ threadId: z.string().min(1).max(200), role: rolesSchema.valueType.nullable() }), output: rolesSchema },
@@ -102,12 +119,6 @@ export const rpcContract = defineRpcContract({
   /** How many agents of the last week run on each model, by "provider/model". */
   router_used: { input: z.null(), output: z.record(z.string(), z.number()) },
   crew_pulse: { input: z.object({ threadIds: threadIds.max(60), events: z.number().int().min(4).max(100) }), output: z.record(z.string(), pulseSchema) },
-  /** What the chat wrote between its commands, around these rows of bb. Off:
-   * the chat is run by an agent whose thoughts are only thoughts. */
-  between: {
-    input: z.object({ threadId: z.string().min(1).max(200), rows: z.array(z.string().max(500)).max(100) }),
-    output: z.object({ off: z.boolean(), runs: z.array(z.object({ ids: z.array(z.string()), words: z.array(z.string().nullable()), open: z.boolean() })) }),
-  },
   font_get: {
     input: z.null(),
     output: z.object({ latin: z.string(), cyrillic: z.string() }),
@@ -201,8 +212,9 @@ const DAY = 86_400_000;
 
 export default async function plugin(bb: BbPluginApi) {
   const read = async (): Promise<Looks> => {
-    const parsed = looksSchema.safeParse(await bb.storage.kv.get("looks"));
-    return parsed.success ? parsed.data : {};
+    // A record that breaks a rule of today is shown without what is wrong.
+    const all = z.record(z.string(), z.unknown()).safeParse(await bb.storage.kv.get("looks"));
+    return Object.fromEntries(Object.entries(all.data ?? {}).map(([id, one]) => [id, keptLook.parse(one)]));
   };
   // Writes are serialized so two quick clicks cannot drop one another.
   let queue: Promise<unknown> = Promise.resolve();
@@ -269,7 +281,7 @@ export default async function plugin(bb: BbPluginApi) {
     );
     return rows.filter((p) => p.models.length > 0);
   };
-  const kept = boardSchema.safeParse(await bb.storage.kv.get("board"));
+  const kept = keptBoard.safeParse(await bb.storage.kv.get("board"));
   let board: Board = kept.success ? kept.data : EMPTY;
   const library = createLibrary(bb, () => board);
   await library.start();
@@ -367,20 +379,6 @@ export default async function plugin(bb: BbPluginApi) {
       steps: readSteps(events as readonly StepEvent[]),
       todos: items.length > 0 ? { done: items.filter((i) => i.status === "completed").length, total: items.length, now: items.find((i) => i.status === "in_progress")?.text ?? null } : null,
     };
-  };
-  /** Reads back from the end of the chat until all the rows are found. */
-  const between = async (threadId: string, rows: readonly string[]) => {
-    if ((await bb.sdk.threads.get({ threadId })).providerId !== "claude-code") return { off: true, runs: [] };
-    const left = new Set(rows);
-    const found = new Set<Run>();
-    if (left.size === 0) return { off: false, runs: [] };
-    let page = await bb.sdk.threads.timeline({ threadId, deferContent: true });
-    for (let n = 1; ; n++) {
-      for (const run of runsOf(page.rows as readonly Row[], n === 1)) for (const id of run.ids) if (left.delete(id)) found.add(run);
-      const older = page.timelinePage.olderCursor;
-      if (left.size === 0 || !older || n === 60) return { off: false, runs: [...found] };
-      page = await bb.sdk.threads.timeline({ threadId, deferContent: true, beforeAnchorSeq: older.anchorSeq, beforeAnchorId: older.anchorId });
-    }
   };
   // Asked for a star after three days of use, or now by those who had the
   // plugin before it learned to ask.
@@ -504,7 +502,6 @@ export default async function plugin(bb: BbPluginApi) {
       }
       return used;
     },
-    between: ({ threadId, rows }) => between(threadId, rows),
     crew_pulse: ({ threadIds, events }) => each(threadIds, (id) => pulse(id, events)),
     looks_get: () => read(),
     looks_set: ({ projectId, look }) => {
@@ -546,12 +543,17 @@ export default async function plugin(bb: BbPluginApi) {
     },
     router_catalog: () => catalog(),
     board_get: () => board,
-    board_set: async (next) => {
-      await bb.storage.kv.set("board", next);
-      board = next;
-      bb.realtime.publish("board", null);
-      await library.regroup(next.groups.map((g) => g.id));
-      return next;
+    board_set: ({ seen, next }) => {
+      const done = queue.then(async () => {
+        const made = merge(board, seen, next);
+        await bb.storage.kv.set("board", made);
+        board = made;
+        bb.realtime.publish("board", null);
+        await library.regroup(made.groups.map((g) => g.id));
+        return made;
+      });
+      queue = done.catch(() => undefined);
+      return done;
     },
     library: () => library.list(),
     library_place: ({ id, places }) => library.place(id, places),
@@ -607,7 +609,7 @@ export default async function plugin(bb: BbPluginApi) {
   bb.agents.configure(({ pluginMetadata, thread, origin, project, provider }) => {
     const helper = pluginMetadata.role === "helper";
     const main = !thread.parentThreadId && origin.kind !== "fork";
-    const instructions = [helper ? INSTRUCTIONS[base()] : router.on && main ? RULES[base()] : null, library.tell(project.id, provider.id, main && !helper, base())].filter(Boolean).join("\n\n");
+    const instructions = [WRITING[base()], helper ? INSTRUCTIONS[base()] : router.on && main ? RULES[base()] : null, library.tell(project.id, provider.id, main && !helper, base())].filter(Boolean).join("\n\n");
     return { tools: [], skills: [], ...(instructions ? { instructions } : {}) };
   });
 }

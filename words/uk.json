@@ -7246,9 +7246,6 @@
 "Automations": "Автоматизації",
 "Wait until I have read it": "Чекати, поки я прочитаю",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "Якщо агент закінчив, а повідомлення чату ще не прочитано, воно лишається на екрані. Нове з’являється нижче.",
-"Keep finished answers open": "Не згортати готові відповіді",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "У чатах {0} видно все, що чат написав під час роботи, а не лише останні слова.",
-"{0} and other": "{0} та інших",
 "Messages of a chat": "Повідомлення чату",
 "Unread messages of the chat: {0}": "Непрочитаних повідомлень чату: {0}",
 "The chat's message went up": "Повідомлення чату пішло вгору",
@@ -7314,9 +7311,6 @@
 "No such file": "Такого файлу немає",
 "The folder is still empty": "Папка поки порожня",
 "There are a great many files, only the first {0} are here": "Файлів дуже багато, тут лише перші {0}",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "Ліворуч угорі перемикач «Чати / Файли»: поруч із чатом видно всі його файли, як у редакторі коду",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "Повідомлення чату більше не зникає з екрана, коли закінчує агент: воно чекає, поки ви його прочитаєте",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "На сторінці «Конектори» сервіс підключається одразу для всіх агентів, зі входом і вимикачем",
 "{0} tools": {
 "one": "{0} інструмент",
 "few": "{0} інструменти",
@@ -7381,7 +7375,6 @@
 "Add to a group or a project": "Додати до групи або проєкту",
 "Roles with instructions that a chat can call in to help": "Ролі з інструкцією, які чат може покликати на допомогу",
 "Give to all": "Дати всім",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Навички й готові агенти працюють усюди, у групі або в одному проєкті: «Навички» в меню ліворуч",
 "{0} places": {
 "one": "{0} місце",
 "few": "{0} місця",
@@ -7412,10 +7405,13 @@
 "Work everywhere while the plugin itself is on": "Працюють усюди, поки ввімкнено сам плагін",
 "A new version is out": "Вийшла нова версія",
 "A new version is out, but it needs a newer bb: update bb first": "Вийшла нова версія, але для неї спершу оновіть сам bb",
-"Show the words between commands": "Показувати слова між командами",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Те, що чат пише під час роботи, залишається в розмові. Без цього bb ховає ці слова, щойно чат їх допише.",
 "New from agents: {0}": "Нове від агентів: {0}",
 "Mark all as read": "Позначити все прочитаним",
-"done, not read yet": "готово, не прочитано"
+"done, not read yet": "готово, не прочитано",
+"Show only the answer": "Показувати лише відповідь",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Поки чат працює, видно, що він робить. Коли закінчив, думки й команди складаються в один рядок, а відповідь лишається.",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Відповідь чату більше не губиться: вона лишається на місці, навіть якщо посеред неї закінчив агент",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Вкладки зібрані за проєктами: головний чат із короною, а його агенти поруч маленькими значками",
+"This is an agent of": "Це агент чату"
 }
 }

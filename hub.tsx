@@ -144,7 +144,7 @@ function Names() {
       <button type="button" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)} className={cx("flex w-full cursor-pointer items-center gap-3 rounded-xl px-2.5 py-2 text-left hover:bg-foreground/5", focus)}>
         {mark}
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium leading-5 text-foreground">{name}</span>
+          <span translate="no" className="block truncate text-sm font-medium leading-5 text-foreground">{name}</span>
           <span className="block truncate text-xs leading-4 text-foreground/80">{about}</span>
         </span>
         <Icon name="Palette" fallback="Pencil" className="size-4 shrink-0 text-foreground/80" />

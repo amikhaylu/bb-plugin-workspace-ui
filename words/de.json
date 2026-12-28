@@ -6932,9 +6932,6 @@
 "Automations": "Automatisierungen",
 "Wait until I have read it": "Warten, bis ich es gelesen habe",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "Wenn ein Agent fertig ist, bevor du die Nachricht des Chats gelesen hast, bleibt sie auf dem Bildschirm. Neues erscheint darunter.",
-"Keep finished answers open": "Fertige Antworten nicht einklappen",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "In Chats mit {0} siehst du alles, was der Chat unterwegs geschrieben hat, nicht nur die letzten Worte.",
-"{0} and other": "{0} und anderen",
 "Messages of a chat": "Nachrichten des Chats",
 "Unread messages of the chat: {0}": "Ungelesene Nachrichten des Chats: {0}",
 "The chat's message went up": "Die Nachricht des Chats ist nach oben gerutscht",
@@ -7000,9 +6997,6 @@
 "No such file": "Keine solche Datei",
 "The folder is still empty": "Der Ordner ist noch leer",
 "There are a great many files, only the first {0} are here": "Es sind sehr viele Dateien, hier stehen nur die ersten {0}",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "Links oben gibt es den Schalter „Chats / Dateien“: Neben dem Chat stehen alle seine Dateien, wie im Code-Editor",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "Die Nachricht des Chats verschwindet nicht mehr vom Bildschirm, wenn ein Agent fertig ist: Sie wartet, bis du sie gelesen hast",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "Auf der Seite „Konnektoren“ verbindest du einen Dienst für alle Agenten auf einmal, mit Anmeldung und Schalter",
 "{0} tools": {
 "one": "{0} Werkzeug",
 "other": "{0} Werkzeuge"
@@ -7066,7 +7060,6 @@
 "Add to a group or a project": "Zu einer Gruppe oder einem Projekt hinzufügen",
 "Roles with instructions that a chat can call in to help": "Rollen mit Anleitung, die ein Chat zu Hilfe holen kann",
 "Give to all": "Allen geben",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "Skills und fertige Agenten gelten überall, für eine Gruppe oder für ein einzelnes Projekt: „Skills“ im Menü links",
 "{0} places": {
 "one": "{0} Ort",
 "other": "{0} Orte"
@@ -7095,10 +7088,13 @@
 "Work everywhere while the plugin itself is on": "Funktionieren überall, solange das Plugin eingeschaltet ist",
 "A new version is out": "Eine neue Version ist da",
 "A new version is out, but it needs a newer bb: update bb first": "Eine neue Version ist da, braucht aber ein neueres bb: Aktualisiere zuerst bb",
-"Show the words between commands": "Worte zwischen den Befehlen zeigen",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Was der Chat während der Arbeit schreibt, bleibt in der Unterhaltung. Ohne das blendet bb diese Worte aus, sobald der Chat sie fertig geschrieben hat.",
 "New from agents: {0}": "Neues von Agenten: {0}",
 "Mark all as read": "Alles als gelesen markieren",
-"done, not read yet": "fertig, noch nicht gelesen"
+"done, not read yet": "fertig, noch nicht gelesen",
+"Show only the answer": "Nur die Antwort zeigen",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Während ein Chat arbeitet, siehst du, was er tut. Wenn er fertig ist, klappen Gedanken und Befehle zu einer Zeile zusammen, und die Antwort bleibt.",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Die Antwort eines Chats geht nicht mehr verloren: Sie bleibt an ihrem Platz, auch wenn mittendrin ein Agent fertig wird",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Tabs sind nach Projekt gruppiert: Der Hauptchat trägt eine Krone, seine Agenten stehen als kleine Symbole daneben",
+"This is an agent of": "Das ist ein Agent des Chats"
 }
 }

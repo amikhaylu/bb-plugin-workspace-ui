@@ -39,6 +39,8 @@ export const query = shared("");
 export const tops = shared(0);
 /** Whether the project list is on screen, to show what was found. */
 export const lists = shared(0);
+/** Whether a chat is open: files are always somebody's. */
+export const chatOpen = shared(false);
 
 export function SearchField({ ready }: { ready?: () => void }) {
   const text = query.use();
@@ -136,15 +138,16 @@ export function ColumnTop() {
   // Among the files the column is an editor's: only the way back stays.
   const listed = lists.use() > 0;
   const [side] = useSide();
-  if (listed && side === "files")
+  const inChat = chatOpen.use();
+  if (listed && inChat && side === "files")
     return (
       <div className="ws-side ws-top @container px-2 pt-1" translate={lang === "en" ? "no" : undefined}>
-        <SideSwitch />
+        <SideSwitch inChat />
       </div>
     );
   return (
     <div className="ws-side ws-top @container px-2 pt-1" translate={lang === "en" ? "no" : undefined}>
-      {listed ? <div className="pb-2"><SideSwitch /></div> : null}
+      {listed ? <div className="pb-2"><SideSwitch inChat={inChat} /></div> : null}
       <SearchField ready={() => !isHomeActive && lists.get() === 0 && actions.goHome()} />
       <nav aria-label={tr("Разделы")} className="ws-glass mt-2 rounded-xl p-1">
         {first.map(place)}

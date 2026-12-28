@@ -81,3 +81,39 @@ export function step(board: Board, id: string, by: -1 | 1): Board {
   if (at < 0 || to < 0 || to >= list.length) return board;
   return moveProject(board, id, group?.id ?? null, by < 0 ? list[to]! : (list[to + 1] ?? null));
 }
+
+/** What is written when a window has changed the board from `seen` to `next`.
+ * A window may be behind the others, or not have read the board at all: only
+ * what it has changed itself is taken from it, the rest stays as it is kept. */
+export function merge(kept: Board, seen: Board, next: Board): Board {
+  const had = new Map(seen.groups.map((g) => [g.id, g]));
+  const there = new Map(kept.groups.map((g) => [g.id, g]));
+  const stay = new Set(next.groups.map((g) => g.id));
+  const [was, want, lies] = [placesOf(seen), placesOf(next), placesOf(kept)];
+  /** The group a project is in after all, LOOSE for none. */
+  const place = (id: string) => {
+    const now = lies.get(id);
+    const to = want.get(id);
+    return now !== undefined && (to === undefined || to === was.get(id)) ? now : to;
+  };
+  const inside = (id: string) => {
+    const [a, b, c] = [seen, next, kept].map((board) => (id === LOOSE ? board.loose : (board.groups.find((g) => g.id === id)?.projects ?? [])));
+    // The order is the window's own only if it has changed it.
+    return [...new Set(same(a, b) ? [...c!, ...b!] : [...b!, ...c!])].filter((p) => place(p) === id);
+  };
+  const groups = [
+    // A group another window has removed since does not come back.
+    ...next.groups.filter((g) => there.has(g.id) || !had.has(g.id)),
+    ...kept.groups.filter((g) => !stay.has(g.id) && !had.has(g.id)),
+  ].map((g) => {
+    const [old, now] = [had.get(g.id), there.get(g.id) ?? g];
+    const look = old && same(old.look, g.look) ? now.look : g.look;
+    return { id: g.id, name: old?.name === g.name ? now.name : g.name, projects: inside(g.id), ...(look ? { look } : {}) };
+  });
+  const homes = new Set([LOOSE, ...groups.map((g) => g.id)]);
+  const lost = [...new Set([...flat(next), ...flat(kept)])].filter((p) => !homes.has(place(p)!));
+  return { groups, loose: [...lost, ...inside(LOOSE)] };
+}
+const LOOSE = "";
+const placesOf = (board: Board) => new Map([...board.groups.flatMap((g) => g.projects.map((p) => [p, g.id] as const)), ...board.loose.map((p) => [p, LOOSE] as const)]);
+const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

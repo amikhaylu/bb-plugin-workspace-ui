@@ -318,13 +318,16 @@ body:has([data-sonner-toast]:not([data-removed="true"])) .ws-spot { --ws-least: 
 .ws-unread:hover { background: color-mix(in oklab, var(--foreground) 86%, var(--background)); }
 [data-app-composer]:has(.ws-team) ${CHILDREN_CARD} { display: none; }
 .ws-closer { background: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
-/* The open tab is a quiet grey; its buttons fade in over the end of the title. */
-.ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
-.ws-tab-open { background: var(--ws-tab); }
-.ws-dot { box-shadow: 0 0 0 1.5px var(--background); }
-.ws-tab-tools { --ws-under: color-mix(in oklab, var(--foreground) 5%, var(--background)); background: linear-gradient(90deg, transparent, var(--ws-under) 18px); }
+/* Tabs of one project stand on one strip in a light shade of its colour; the
+ * open one is a sheet on it. The buttons fade in over the end of the title. */
+.ws-tabs { --ws-tab: var(--background); --ws-shade: 11%; }
+.dark .ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 20%, var(--background)); --ws-shade: 24%; }
+.ws-cell { --ws-cell: color-mix(in oklab, var(--ws-p) var(--ws-shade), var(--background)); position: relative; background: var(--ws-cell); }
+.ws-cell-next::before { content: ""; position: absolute; left: 2px; top: 9px; bottom: 9px; width: 1px; background: color-mix(in oklab, var(--ws-p) 40%, var(--background)); }
+.ws-tab-open { background: var(--ws-tab); box-shadow: 0 0 0 1px color-mix(in oklab, var(--ws-p) 26%, transparent), 0 1px 2px rgb(0 0 0 / .08); }
+.ws-dot { box-shadow: 0 0 0 1.5px var(--ws-cell, var(--background)); }
+.ws-tab-tools { --ws-under: color-mix(in oklab, var(--foreground) 5%, var(--ws-cell)); background: linear-gradient(90deg, transparent, var(--ws-under) 18px); }
 .ws-tab-tools-open { --ws-under: var(--ws-tab); }
-.dark .ws-tabs { --ws-tab: color-mix(in oklab, var(--foreground) 14%, var(--background)); }
 .dark .ws-menu { background: color-mix(in oklab, white 7%, var(--background)); }`;
 
 /** bb's model menu. Its row of reasoning levels is cut for short English words

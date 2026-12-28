@@ -1,4 +1,5 @@
 import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-bb/plugin-sdk/testing";
+import { WRITING } from "../telling";
 import { expect, test, vi } from "vitest";
 import { NEWS } from "../news";
 import { RULES } from "../router";
@@ -77,7 +78,7 @@ test("a project keeps its colour when others come and go", async () => {
   // A deleted project frees its colour, and the ninth shares one.
   expect((await pin("b", "x")).x!.color).toBe(0);
   const board = { groups: [{ id: "w", name: "Работа", projects: ["a"], look: { color: 8, emoji: "🍇" } }], loose: ["b"] };
-  await harness.behavior.callRpc("board_set", board);
+  await harness.behavior.callRpc("board_set", { seen: { groups: [], loose: [] }, next: board });
   expect(await harness.behavior.callRpc("board_get", null)).toEqual(board);
   await harness.lifecycle.dispose();
 });
@@ -132,17 +133,17 @@ test("only main chats get the model rules, and only while they are on", async ()
   const { harness } = await start();
   const rules = async (over: any = {}) => (await harness.behavior.resolveAgentConfiguration(makePluginAgentConfigurationContext(over)) as any).instructions ?? null;
   const main = { thread: { parentThreadId: null }, origin: { kind: null } };
-  // Off until the user asks for it.
-  expect(await rules(main)).toBeNull();
+  // Off until the user asks for it. Where to put the answer is told to every chat.
+  expect(await rules(main)).toBe(WRITING.ru);
   await harness.behavior.callRpc("router_set", { on: true, models: {} });
   expect(await rules(main)).toContain(RULES.ru);
-  expect(await rules({ ...main, thread: { parentThreadId: "thr_main" } })).toBeNull();
-  expect(await rules({ ...main, origin: { kind: "fork" } })).toBeNull();
+  expect(await rules({ ...main, thread: { parentThreadId: "thr_main" } })).toBe(WRITING.ru);
+  expect(await rules({ ...main, origin: { kind: "fork" } })).toBe(WRITING.ru);
   const helper = await rules({ ...main, pluginMetadata: { role: "helper" } });
   expect(helper).toBeTruthy();
   expect(helper).not.toContain(RULES.ru);
   await harness.behavior.callRpc("router_set", { on: false, models: {} });
-  expect(await rules(main)).toBeNull();
+  expect(await rules(main)).toBe(WRITING.ru);
   await harness.lifecycle.dispose();
 });
 
@@ -345,36 +346,15 @@ test("those who had an older version hear the news, and are asked for a star ano
   await harness.lifecycle.dispose();
 });
 
-test("words between commands are looked for back to the page that has them", async () => {
-  const thought = (id: string, detail: string) => ({ id, kind: "system", operationKind: "reasoning", status: "completed", detail });
-  const page = (n: number) => ({
-    rows: [{ id: `q${n}`, kind: "conversation" }, thought(`t${n}`, "Hm"), thought(`w${n}`, `Слова ${n}`), { id: `c${n}`, kind: "work", status: "completed" }],
-    timelinePage: { olderCursor: n > 1 ? { anchorSeq: n, anchorId: `q${n}` } : null },
-  });
-  const pages: any[] = [];
-  const { bb, harness } = createFakePluginHost({
-    pluginId: "workspace-ui",
-    sdk: {
-      threads: {
-        get: async ({ threadId }: any) => ({ id: threadId, providerId: threadId === "codex" ? "codex" : "claude-code" }),
-        timeline: async (args: any) => (pages.push(args.beforeAnchorId), page(args.beforeAnchorSeq ? args.beforeAnchorSeq - 1 : 4)),
-      },
-    } as any,
-  });
+test("one odd record does not cost the user the other colours, names and groups", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "workspace-ui", sdk: { projects: { list: async () => [] }, skills: { list: async () => ({ skills: [] }) } } as any });
+  const shop = { color: 3, emoji: "🛒", name: "Магазин" };
+  await bb.storage.kv.set("looks", { shop, odd: { color: 4, emoji: "слишком длинный значок" }, worse: 7 });
+  await bb.storage.kv.set("board", { groups: [{ id: "w", name: "Работа", projects: ["shop", 5] }, { id: "x", name: "Д".repeat(80), projects: ["odd"] }, "?"], loose: ["worse"] });
   await plugin(bb);
-  const call = (threadId: string, rows: string[]) => harness.behavior.callRpc("between", { threadId, rows });
-  const run = (n: number) => ({ ids: [`t${n}`, `w${n}`, `c${n}`], words: [null, `Слова ${n}`, null], open: n === 4 });
-  expect(await call("main", ["w4", "t4"])).toEqual({ off: false, runs: [run(4)] });
-  expect(pages).toEqual([undefined]);
-  expect(await call("main", [])).toEqual({ off: false, runs: [] });
-  expect(pages).toHaveLength(1);
-  expect(await call("main", ["w4", "c2"])).toEqual({ off: false, runs: [run(4), run(2)] });
-  expect(pages).toEqual([undefined, undefined, "q4", "q3"]);
-  // Not in this chat: read to its beginning, once.
-  expect(await call("main", ["elsewhere"])).toEqual({ off: false, runs: [] });
-  expect(pages).toHaveLength(8);
-  expect(await call("codex", ["t4"])).toEqual({ off: true, runs: [] });
-  expect(pages).toHaveLength(8);
-  await expect(call("main", Array.from({ length: 101 }, (_, i) => `t${i}`))).rejects.toThrow();
+  expect(await harness.behavior.callRpc("looks_get", null)).toEqual({ shop, odd: { color: 4 }, worse: {} });
+  await harness.behavior.callRpc("looks_set", { projectId: "new", look: { color: 1 } });
+  expect(await bb.storage.kv.get("looks")).toMatchObject({ shop, new: { color: 1 } });
+  expect(await harness.behavior.callRpc("board_get", null)).toEqual({ groups: [{ id: "w", name: "Работа", projects: ["shop"] }, { id: "x", name: "Д".repeat(60), projects: ["odd"] }], loose: ["worse"] });
   await harness.lifecycle.dispose();
 });

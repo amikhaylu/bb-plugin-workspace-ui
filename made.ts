@@ -8,7 +8,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, isAbsolute, join, normalize, relative } from "node:path";
 import { Readable } from "node:stream";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { ending, mentions, type Kind, type Mention } from "./finds";
+import { ending, mentions, namesIn, type Kind, type Mention } from "./finds";
 
 export interface Found {
   id: string;
@@ -24,6 +24,14 @@ export interface Found {
 }
 
 type Told = Mention & { at: number };
+interface Read {
+  seq: number;
+  all: Told[];
+  /** Names of the files its commands and changes were about. */
+  worked: Set<string>;
+  /** How the chat stood when it was read to the end: it has said nothing since. */
+  still: string | null;
+}
 interface Home {
   created: number;
   workspace: string | null;
@@ -40,6 +48,13 @@ export function spots(mention: Mention, home: Home): string[] {
     const full = normalize(join(root, path));
     return relative(root, full).startsWith("..") ? [] : [full];
   });
+}
+
+/** A file elsewhere on the computer, only named in passing, is not the chat's:
+ * it is taken when the agent gives it as a link or has worked on it. */
+export function isOwn(mention: Mention, path: string, home: Home, worked: ReadonlySet<string>): boolean {
+  const inside = [home.workspace, home.storage].some((root) => root && !relative(root, path).startsWith(".."));
+  return inside || !mention.passing || worked.has(basename(path));
 }
 
 /** Files the user gave are not results. */
@@ -72,27 +87,43 @@ function lane(width: number) {
   };
 }
 
+const NOTHING: Pick<Read, "all" | "worked"> = { all: [], worked: new Set() };
+
+/** A chat at rest says nothing new until one of its times changes. What it
+ * wrote last may be a moment behind them, so only a rest of some length counts. */
+function stillOf(thread: { status?: string; statusChangedAt?: number | null; latestAttentionAt?: number | null; updatedAt?: number | null }): string | null {
+  const times = [thread.statusChangedAt, thread.latestAttentionAt, thread.updatedAt];
+  const last = Math.max(...times.map((at) => at ?? 0));
+  return (thread.status === "idle" || thread.status === "error") && last > 0 && last < Date.now() - 10_000 ? times.join() : null;
+}
+
 export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, small = makeSmall) {
-  const told = new Map<string, { seq: number; all: Told[] }>();
-  const reading = new Map<string, Promise<Told[]>>();
+  const told = new Map<string, Read>();
+  const reading = new Map<string, Promise<Read>>();
   const files = new Map<string, { path: string; at: number; kind: Kind }>();
 
   /** Reads on from where the last look ended. */
-  const read = async (threadId: string): Promise<Told[]> => {
-    const known = told.get(threadId) ?? { seq: 0, all: [] };
+  const read = async (threadId: string, still: string | null): Promise<Read> => {
+    const known: Read = told.get(threadId) ?? { seq: 0, all: [], worked: new Set(), still: null };
+    if (still && known.still === still) return known;
     for (;;) {
       const events = await bb.sdk.threads.events.list({ threadId, limit: 100, order: "asc", types: ["item/completed"], ...(known.seq ? { afterSeq: known.seq } : {}) });
       for (const event of events) {
         known.seq = Math.max(known.seq, event.seq);
-        const item = (event.data as { item?: { type?: string; text?: unknown } } | null)?.item;
+        const item = (event.data as { item?: { type?: string; text?: unknown; command?: unknown; changes?: unknown } } | null)?.item;
+        if (item?.type === "commandExecution" && typeof item.command === "string") for (const name of namesIn(item.command)) known.worked.add(name);
+        if (item?.type === "fileChange" && Array.isArray(item.changes)) for (const change of item.changes as { path?: unknown }[]) if (typeof change?.path === "string") known.worked.add(basename(change.path));
         if (item?.type === "agentMessage" && typeof item.text === "string") for (const mention of mentions(item.text)) known.all.push({ ...mention, at: event.createdAt });
       }
       told.set(threadId, known);
-      if (events.length < 100) return known.all;
+      if (events.length < 100) {
+        known.still = still;
+        return known;
+      }
     }
   };
-  const readOnce = (threadId: string) => {
-    const going = reading.get(threadId) ?? read(threadId).finally(() => reading.delete(threadId));
+  const readOnce = (threadId: string, still: string | null) => {
+    const going = reading.get(threadId) ?? read(threadId, still).finally(() => reading.delete(threadId));
     reading.set(threadId, going);
     return going;
   };
@@ -107,7 +138,8 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
       threads.map((t) =>
         queue(async () => {
           const home: Home = { created: t.createdAt, workspace: (t as { environmentPath?: string | null }).environmentPath ?? null, storage: join(bb.server.experimental_dataDir, "thread-storage", basename(t.id)) };
-          return { id: t.id, home, all: await readOnce(t.id).catch(() => [] as Told[]) };
+          const { all, worked } = await readOnce(t.id, stillOf(t)).catch(() => NOTHING);
+          return { id: t.id, home, all, worked };
         }),
       ),
     );
@@ -119,9 +151,12 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
       return going;
     };
     const found = new Map<string, Found>();
+    // A main chat names what its agents have made.
+    const worked = new Set(said.flatMap((s) => [...s.worked]));
     const all = said.flatMap(({ id, home, all }) => all.map((mention) => ({ id, home, mention }))).sort((a, b) => a.mention.at - b.mention.at);
     for (const { id, home, mention } of all) {
       for (const path of spots(mention, home)) {
+        if (!isOwn(mention, path, home, worked)) continue;
         const file = await look(path);
         if (!file) continue;
         // What lay there before the chat began, the chat did not make.

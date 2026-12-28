@@ -41,13 +41,13 @@ import { useOnest } from "./fonts";
 import { useChatLook } from "./chatlook";
 import { useGlass } from "./glass";
 import { useMaterial } from "./material";
-import { ColumnTop, line, lists, query as queryStore, SearchField, tops } from "./column";
+import { chatOpen, ColumnTop, line, lists, query as queryStore, SearchField, tops } from "./column";
 import { AgentsPage } from "./agents";
 import { ConnectorsPage } from "./connectors";
 import { SkillsPage } from "./skills";
 import { groupPlace, pageOf, projectPlace } from "./where";
 import { ResultsPage, ResultsTab, useHasResults } from "./results";
-import { addGroup, arrange, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
+import { addGroup, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
 import { useNewChatHere, usePickNewProject } from "./newproject";
 import { showFolders } from "./folders";
 import { modelName, useModel } from "./models";
@@ -56,9 +56,10 @@ import { keepProjectNames } from "./labels";
 import { Home } from "./home";
 import { FilesSide, SideSwitch, useDoor, useSide } from "./files";
 import { KeepUnread } from "./keep";
+import { Kept } from "./kept";
 import { Team, TeamTab, useHasTeam } from "./team";
 import { useCrew, type Crew } from "./crewdata";
-import { RoleIcon } from "./crew";
+import { RoleIcon, RoleMark } from "./crew";
 import { roleName, taskOf, type RoleId } from "./roles";
 import { FoundMessages } from "./messages";
 import { besideTab, groupTabs, neighbour, setDrawn, setTabs, useTabs, visit } from "./tabs";
@@ -200,8 +201,10 @@ function Row(props: {
   const { splitProps } = useSidebarThreadSplit(thread.id);
   const { hasUnsubmittedDraft } = useSidebarThreadDraft(thread.id);
   const rowStatus = useSidebarThreadRowStatus(thread.id);
-  const model = useModel(thread);
   const active = thread.id === shared.activeThreadId;
+  // One line for every chat; the open one says more, and the user may ask for more of all.
+  const full = shared.full || active;
+  const model = useModel(thread, full);
   if (renaming) return <RenameField thread={thread} onDone={() => setRenaming(false)} />;
   const rename = () => setRenaming(true);
   const shortcut = props.copy
@@ -212,8 +215,6 @@ function Row(props: {
     ? [own, tr(AGENT_WORD[own])]
     : chatStatus(thread, props.agents ?? [], shared.now);
   const extra = rowStatus?.label ?? (hasUnsubmittedDraft ? tr("черновик") : null);
-  // One line for every chat; the open one says more, and the user may ask for more of all.
-  const full = shared.full || active;
   const by = model ? modelName(model) : null;
   const role = agent ? shared.crew.who(thread) : null;
   // An agent is told by who it is; its task goes under that.
@@ -543,7 +544,7 @@ function Switcher(props: { board: Board; workspaces: Workspace[]; pick: (id: str
             className={cx(item, focus, "focus-visible:ring-inset", ws === current ? "bg-foreground/10 font-medium" : "hover:bg-foreground/5")}
           >
             <Tile ws={ws} size="size-6 rounded-md text-xs" />
-            <span className="min-w-0 flex-1 truncate">{nameBeside(ws)}</span>
+            <span translate="no" className="min-w-0 flex-1 truncate">{nameBeside(ws)}</span>
             <Pulse ws={ws} />
           </button>
           </Fragment>
@@ -798,7 +799,7 @@ function GroupHead(props: {
         className={cx("flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-semibold text-foreground/80", focus, props.here ? "ws-active" : "hover:bg-foreground/5")}
       >
         {mark ? <Tile ws={mark} size="size-[22px] rounded-[7px] text-xs" /> : null}
-        <span className="min-w-0 truncate">{mark ? nameBeside(mark) : group.name}</span>
+        <span translate="no" className="min-w-0 truncate">{mark ? nameBeside(mark) : group.name}</span>
         {closed ? <span className="font-normal">{group.projects.length}</span> : null}
         <Icon name="ChevronDown" className={cx("size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none", closed && "-rotate-90")} />
         <span className="ml-auto">{props.state}</span>
@@ -872,7 +873,7 @@ function HelperCard(props: { thread: Thread | undefined; open: () => Promise<str
         >
           <HelperMark size="size-[22px] rounded-[7px] text-xs" emoji={look.emoji} />
           <span className="min-w-0 flex-1 py-1.5">
-            <span className="block truncate leading-5">{name}</span>
+            <span translate="no" className="block truncate leading-5">{name}</span>
             {thread && phase === "idle" ? null : <span className={cx("block text-xs leading-4", TONE[state])}>{words}</span>}
           </span>
           {thread && phase === "idle" ? <Sign state={state} words={words} time={ago(touched(thread), shared.now)} /> : null}
@@ -975,7 +976,13 @@ function Workspaces(props: PluginThreadListProps) {
   const [fresh, setFresh] = useState<string | null>(null);
   const query = queryStore.use();
   const topped = tops.use() > 0;
-  const [side] = useSide();
+  const inChat = activeThreadId !== null;
+  const [chosenSide] = useSide();
+  const side = inChat ? chosenSide : "chats";
+  useLayoutEffect(() => {
+    chatOpen.set(inChat);
+    return () => chatOpen.set(false);
+  }, [inChat]);
   useLayoutEffect(() => {
     lists.set(lists.get() + 1);
     return () => {
@@ -1006,11 +1013,7 @@ function Workspaces(props: PluginThreadListProps) {
     [threads, helper.id],
   );
 
-  const { board: saved, save: saveBoard } = useBoard();
-  const board = useMemo(
-    () => arrange(saved, dress(projects, {}).map((d) => d.project.id), projects.find((p) => p.isPersonal)?.id),
-    [saved, projects],
-  );
+  const { board, save: saveBoard } = useBoard(projects);
   const unpinned = status === "ready" && projects.some((p) => looks[p.id]?.color === undefined) ? projects.map((p) => p.id).join() : "";
   useEffect(() => {
     if (unpinned) rpc.call("looks_pin", { projectIds: unpinned.split(",") }).catch(() => undefined);
@@ -1229,7 +1232,7 @@ function Workspaces(props: PluginThreadListProps) {
     const folder = openChat?.environment?.id ? folders[openChat.environment.id] : undefined;
     return (
       <div className="ws-side @container px-2 pb-4 pt-1" translate={lang === "en" ? "no" : undefined}>
-        {topped ? null : <div className="pb-2"><SideSwitch /></div>}
+        {topped ? null : <div className="pb-2"><SideSwitch inChat={inChat} /></div>}
         <FilesSide
           thread={threads.find((t) => t.id === activeThreadId)}
           place={face && { name: nameBeside(face), tile: <Tile ws={face} size="size-8 rounded-[9px] text-sm" /> }}
@@ -1243,7 +1246,7 @@ function Workspaces(props: PluginThreadListProps) {
 
   return (
     <div className="ws-side @container px-2 pb-4 pt-1" translate={lang === "en" ? "no" : undefined}>
-      {topped ? null : <div className="space-y-2 pb-2"><SideSwitch /><SearchField /></div>}
+      {topped ? null : <div className="space-y-2 pb-2"><SideSwitch inChat={inChat} /><SearchField /></div>}
 
       {found ? (
         <>
@@ -1298,7 +1301,7 @@ function Workspaces(props: PluginThreadListProps) {
                 className={cx("flex h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2 text-left text-sm font-semibold text-foreground hover:bg-foreground/5", focus)}
               >
                 {current ? <Tile ws={current} size="size-[22px] rounded-[7px] text-xs" /> : null}
-                <span className="min-w-0 truncate">{current ? nameBeside(current) : tr("Проекты")}</span>
+                <span translate="no" className="min-w-0 truncate">{current ? nameBeside(current) : tr("Проекты")}</span>
                 {current ? null : <span className="font-normal text-foreground/75">{workspaces.length}</span>}
                 <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", switching && "rotate-180")} />
               </button>
@@ -1365,7 +1368,7 @@ function Workspaces(props: PluginThreadListProps) {
                   >
                     <span aria-hidden><Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /></span>
                     <span className="sr-only">{shut ? tr("Развернуть") : tr("Свернуть")} </span>
-                    <span className="min-w-0 truncate">{nameBeside(ws)}</span>
+                    <span translate="no" className="min-w-0 truncate">{nameBeside(ws)}</span>
                     <Icon name="ChevronDown" className={cx("size-3 shrink-0 text-foreground/75 opacity-0 transition-[opacity,transform] duration-150 group-hover/line:opacity-100 motion-reduce:transition-none", shut && "-rotate-90")} />
                     <span className="ml-auto">{shut ? <Pulse ws={ws} /> : null}</span>
                   </button>
@@ -1396,6 +1399,25 @@ function Workspaces(props: PluginThreadListProps) {
 
 /** Lets a click through where the desktop window would take it for a drag. */
 const noDrag = { WebkitAppRegion: "no-drag" } as CSSProperties;
+
+/** Whose the tabs after it are: the same tile and name as in the left column.
+ * Without room only the tile is left, but the open chat's project keeps its name. */
+function ProjectLabel({ ws, name, gap, here }: { ws: Dressed; name: string; gap: boolean; here: boolean }) {
+  // The width is given, as a container cannot measure its own words.
+  const words = 38 + [...name].reduce((sum, c) => sum + (c > "\u2e80" ? 12.5 : 7), 0);
+  const width = Math.min(150, words);
+  return (
+    <span
+      aria-hidden
+      title={name}
+      className={cx("ws-cell @container flex h-8 items-center gap-1.5 rounded-l-[10px] pl-2 pr-1 text-xs font-medium text-foreground/80", gap && "ml-2")}
+      style={{ "--ws-p": ws.color, width, flexShrink: 1000, minWidth: here ? Math.min(100, width) : 28 } as CSSProperties}
+    >
+      <Tile ws={ws} size="size-4 rounded-[5px] text-[10px]" />
+      <span translate="no" className="hidden min-w-0 truncate @min-[40px]:block">{name}</span>
+    </span>
+  );
+}
 
 /** The chat's header is a strip of open chats, as in a browser. The open one
  * also says what it is doing, and an agent leads back to its chat. */
@@ -1485,7 +1507,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
     </button>
   );
   const field = (thread: Thread) => (
-    <div key={thread.id} data-tab={thread.id} className="flex h-full w-48 shrink-0 items-center px-0.5">
+    <div data-tab={thread.id} className="flex h-full w-full min-w-0 items-center px-0.5">
       <RenameField thread={thread} onDone={() => setRenaming(null)} className="h-6 text-xs" />
     </div>
   );
@@ -1503,40 +1525,40 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
       {groups.map(([group, own], at) => {
         const ws = places.get(group);
         const name = group === "helper" ? (looks.helper?.name ?? tr(HELPER_TITLE)) : (ws?.name ?? "");
-        const wide = own.length * 202 + (at ? 13 : 0);
+        const doers = own.flatMap((id) => (byId.has(id) ? (about(byId.get(id)!).who ?? []) : []));
         return (
-          // Widths are given, not measured: a group shrinks with its tabs and
-          // never below them, so tabs cannot run into each other. The open tab
-          // keeps its size and all the others give up the same share.
-          <div
-            key={group}
-            role="group"
-            aria-label={name}
-            className="flex h-7 items-center gap-0.5"
-            style={{ width: wide, flexShrink: ((own.length - Number(own.includes(threadId))) * 1000) / wide, minWidth: own.reduce((sum, id) => sum + (id === threadId ? 202 : 34), at ? 13 : 0) }}
-          >
-            {at ? <span aria-hidden className="mx-1.5 h-3.5 w-px shrink-0 bg-foreground/15" /> : null}
-            {own.map((id) => {
+          // The group has no box of its own: every piece stands in one row, so
+          // when room runs out agents give way first, then the names of projects,
+          // and the titles of main chats last. The pieces carry the group's tint.
+          <div key={group} role="group" aria-label={name} className="contents">
+            {ws ? <ProjectLabel ws={ws} name={nameBeside(ws)} gap={at > 0} here={own.includes(threadId)} /> : null}
+            {own.map((id, i) => {
               // Archived and hidden chats are not in the list; bb knows their title.
               const thread = byId.get(id);
               const current = id === threadId;
-              if (thread && renaming === id) return field(thread);
               const { role, who, agents, state, words } = thread ? about(thread) : { role: tr("Чат"), who: undefined, agents: 0, state: "done" as State, words: "" };
-              const title = thread ? (who && who !== "worker" ? `${role}: ${taskOf(thread.displayTitle, who)}` : thread.displayTitle) : "";
+              const cell = {
+                className: cx("ws-cell flex h-8 items-center py-0.5 pr-0.5", !ws && "rounded-l-[10px] pl-0.5", !ws && at > 0 && "ml-2", i === own.length - 1 && "rounded-r-[10px]", i > 0 && !who && "ws-cell-next pl-1.5"),
+                style: { "--ws-p": ws?.color ?? "var(--foreground)", width: current ? 230 : who ? 134 : 200, flexShrink: who && !current ? 1_000_000 : 1, minWidth: current ? 170 : who ? 32 : 92 } as CSSProperties,
+              };
+              if (thread && renaming === id) return <div key={id} {...cell}>{field(thread)}</div>;
+              const task = thread && who && who !== "worker" ? taskOf(thread.displayTitle, who) : null;
+              const title = thread ? (task ? `${role}: ${task}` : thread.displayTitle) : "";
+              // The icon already tells the role, so of two testers the tab names the jobs.
+              const short = task && !current ? (doers.filter((d) => d === who).length > 1 ? task : role) : title;
               const parent = thread?.parentThreadId ? byId.get(thread.parentThreadId) : undefined;
               const hint = [role, title, words, name].filter(Boolean).join(". ");
-              // One mark says it all: the colour is the project, the robot an agent, the dot the state.
-              const mark = (
-                <span className="relative shrink-0">
+              // A plain chat has no picture, so the crown is seen from afar.
+              const bare = group !== "helper" && !who && agents === 0;
+              const mark = bare ? (state === "done" ? null : <StateMark state={state} />) : (
+                <span className="relative grid size-[18px] shrink-0 place-items-center">
                   {group === "helper" ? (
                     <HelperMark size="size-4 rounded-[5px] text-[10px]" emoji={looks.helper?.emoji} />
                   ) : who ? (
-                    <span className="grid size-4 place-items-center rounded-[5px]" style={{ background: ws?.color ?? "#52525b", color: "#fff" }}>
-                      <RoleIcon plain role={who} className="size-3" />
-                    </span>
-                  ) : ws ? (
-                    <Tile ws={ws} size="size-4 rounded-[5px] text-[10px]" />
-                  ) : null}
+                    <RoleMark role={who} size="size-[18px] rounded-md" icon="size-3" />
+                  ) : (
+                    <Crown className="size-3.5" />
+                  )}
                   {state === "done" ? null : state === "question" || state === "error" ? (
                     // Not by colour alone: these two ask for the user.
                     <span className={cx("ws-dot absolute -right-1.5 -top-1.5 grid size-3 place-items-center rounded-full text-[9px] font-bold leading-none text-white", state === "error" ? "bg-red-700" : "bg-amber-700")}>{state === "error" ? "!" : "?"}</span>
@@ -1545,17 +1567,16 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                   )}
                 </span>
               );
-              const label = <span className={cx("min-w-0 truncate", current ? "font-semibold" : "hidden @min-[72px]:block")}>{thread ? title : <ThreadTitle threadId={id} />}</span>;
+              const label = <span className={cx("min-w-0 truncate", current ? "font-semibold" : who ? "hidden text-xs @min-[84px]:block" : "font-medium")}>{thread ? short : <ThreadTitle threadId={id} />}</span>;
               const tab = (
                 <div
-                  key={id}
                   data-tab={id}
                   aria-current={current ? "page" : undefined}
                   onAuxClick={middle(id)}
                   title={current && thread ? hint : undefined}
                   className={cx(
-                    "group/tab @container relative flex h-full w-[200px] shrink items-center rounded-lg transition-colors duration-150",
-                    current ? "ws-tab-open min-w-[200px] gap-2 pl-2 pr-2" : "min-w-8 hover:bg-foreground/5",
+                    "group/tab @container relative flex h-full w-full min-w-0 items-center rounded-lg transition-colors duration-150",
+                    current ? "ws-tab-open gap-2 px-2" : "hover:bg-foreground/5",
                   )}
                 >
                   {!current ? (
@@ -1564,7 +1585,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                       aria-label={[title, words, role, name].filter(Boolean).join(". ")}
                       title={hint}
                       onClick={() => navigate.toThread(id)}
-                      className={cx("flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 overflow-hidden rounded-lg px-2 text-left text-foreground/75 focus-visible:ring-inset group-hover/tab:text-foreground", focus)}
+                      className={cx("flex h-full min-w-0 flex-1 cursor-pointer items-center gap-1.5 overflow-hidden rounded-lg text-left focus-visible:ring-inset", who ? "px-1.5 text-foreground/80 group-hover/tab:text-foreground" : "px-2 text-foreground", focus)}
                     >
                       {mark}
                       {label}
@@ -1592,7 +1613,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                           onClick={() => navigate.toPluginPanel("agents", { subPath: id })}
                           className={cx("-mx-1 flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-md px-1 text-xs text-foreground/75 hover:text-foreground", focus)}
                         >
-                          <Crown className="size-3" />
+                          <Icon name="Bot" className="size-3.5" />
                           {agents}
                         </button>
                       ) : null}
@@ -1609,12 +1630,16 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                   </span>
                 </div>
               );
-              return thread ? (
-                <ThreadContextMenu key={id} thread={thread} requestRename={() => setRenaming(id)}>
-                  {tab}
-                </ThreadContextMenu>
-              ) : (
-                tab
+              return (
+                <div key={id} {...cell}>
+                  {thread ? (
+                    <ThreadContextMenu thread={thread} requestRename={() => setRenaming(id)}>
+                      {tab}
+                    </ThreadContextMenu>
+                  ) : (
+                    tab
+                  )}
+                </div>
               );
             })}
           </div>
@@ -1681,6 +1706,7 @@ export default definePluginApp((app) => {
     component: ResultsTab,
   });
   app.slots.experimental_threadRail({ id: "unread", component: KeepUnread });
+  app.slots.experimental_messageMetadata({ id: "kept", component: Kept });
   app.composer.customize({ id: "team", scopes: ["thread"], banners: [{ id: "team", chrome: "bare", component: Team }] });
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it

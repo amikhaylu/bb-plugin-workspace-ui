@@ -78,15 +78,24 @@ export interface Left {
 }
 export const NOTHING: Left = { above: [], below: [] };
 
-/** Where the unread words are, seen from what is on the screen. */
-export function leftOut(unread: readonly Said[], visible: readonly Said[], reports: readonly Asked[], atLatest: boolean): Left {
+/** The messages a report has come after. A message takes a new number with
+ * every word, so one that goes on growing above a report is told by the
+ * message before it. */
+export function pushed(said: readonly Said[], reports: readonly Said[]): ReadonlySet<string> {
+  const last = Math.max(-1, ...reports.map((m) => m.messageSeq));
+  return new Set(said.filter((_, i) => last > (said[i - 1]?.messageSeq ?? -1)).map((m) => m.id));
+}
+
+/** Where the unread words are, seen from what is on the screen. `topOf` tells
+ * how far below the upper edge a message stands, if it is drawn. */
+export function leftOut(unread: readonly Said[], visible: readonly Said[], moved: ReadonlySet<string>, atLatest: boolean, topOf: (id: string) => number | undefined = () => undefined): Left {
   const inSight = new Set(visible.map((m) => m.id));
   const away = unread.filter((m) => !inSight.has(m.id));
   if (visible.length === 0 || away.length === 0) return NOTHING;
   const top = Math.min(...visible.map((m) => m.messageSeq));
-  const lastReport = Math.max(-1, ...reports.map((m) => m.messageSeq));
+  const isUp = (m: Said) => (topOf(m.id) ?? m.messageSeq - top) < 0;
   return {
-    above: away.filter((m) => m.messageSeq < top && m.messageSeq < lastReport),
-    below: atLatest ? [] : away.filter((m) => m.messageSeq > top),
+    above: away.filter((m) => isUp(m) && moved.has(m.id)),
+    below: atLatest ? [] : away.filter((m) => !isUp(m)),
   };
 }

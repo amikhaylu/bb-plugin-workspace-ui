@@ -31,20 +31,21 @@ const subscribe = (tell: () => void) => {
   };
 };
 
-/** The model id a chat works with, or null until bb has told it. */
-export function useModel(thread: Thread): string | null {
+/** The model id a chat works with, or null until bb has told it. It is asked
+ * for only where it is `shown`. */
+export function useModel(thread: Thread, shown = true): string | null {
   const sdk = useSdk();
   const { id, status, latestAttentionAt } = thread;
   useEffect(() => {
     const moment = `${status}:${latestAttentionAt}`;
-    if (asked.get(id) === moment) return;
+    if (!shown || asked.get(id) === moment) return;
     asked.set(id, moment);
     // Without an answer the row keeps its icon and simply names no model.
     Promise.resolve()
       .then(() => sdk.threads.defaultExecutionOptions({ threadId: id }))
       .then((o) => o && rememberModel(id, o.model))
       .catch(() => asked.delete(id));
-  }, [sdk, id, status, latestAttentionAt]);
+  }, [sdk, id, status, latestAttentionAt, shown]);
   return useSyncExternalStore(subscribe, () => known.get(id) ?? null);
 }
 

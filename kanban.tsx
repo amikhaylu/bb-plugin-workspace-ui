@@ -50,7 +50,7 @@ export function Kanban({ projectId }: { projectId: string | null }) {
           {list.map((ws) => (
             <button key={ws.project.id} type="button" aria-current={ws === here ? "page" : undefined} onClick={() => to(ws.project.id)} className={cx(tab, focus, ws === here ? "ws-active font-semibold" : "hover:bg-foreground/5")}>
               <Tile ws={ws} size="size-5 rounded-md text-[11px]" />
-              {nameBeside(ws)}
+              <span translate="no">{nameBeside(ws)}</span>
             </button>
           ))}
         </nav>
@@ -106,7 +106,7 @@ function Shelf({ name, color, children }: { name: string | null; color?: string;
   return (
     <section aria-label={name ?? tr("Проекты")} style={color ? groupStyle(color) : undefined} className={cx("flex max-h-full min-h-0 flex-col self-start rounded-2xl p-2", color && "ws-group")}>
       {name ? (
-        <h3 className="sticky left-0 h-7 w-fit shrink-0 px-1.5 text-sm font-semibold text-foreground">
+        <h3 translate="no" className="sticky left-0 h-7 w-fit shrink-0 px-1.5 text-sm font-semibold text-foreground">
           {name}
         </h3>
       ) : null}
@@ -149,7 +149,7 @@ function ProjectColumn({ ws, items, shared, pick }: { ws: Dressed; items: Item[]
     <Column title={ws.name} color={ws.color} items={sorted} shared={shared} className="w-[280px]" foot={<StartChat ws={ws} />}>
       <button type="button" onClick={pick} title={tr("Открыть проект «{0}»", ws.name)} className={cx("-ml-1 flex h-9 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg px-1 text-left hover:bg-foreground/5", focus)}>
         <Tile ws={ws} size="size-7 rounded-lg text-xs" />
-        <span className="min-w-0 truncate text-sm font-semibold text-foreground">{nameBeside(ws)}</span>
+        <span translate="no" className="min-w-0 truncate text-sm font-semibold text-foreground">{nameBeside(ws)}</span>
       </button>
     </Column>
   );
@@ -225,7 +225,7 @@ function Card({ item, shared }: { item: Item; shared: Shared }) {
       <ThreadContextMenu thread={thread} requestRename={rename}>
         <button type="button" data-card={thread.id} aria-pressed={on} title={thread.displayTitle} onClick={() => shared.open(target.id)} className={cx("ws-card block w-full cursor-pointer rounded-xl p-3 text-left", focus, on && "ws-card-on")}>
           <span className="flex items-start gap-2">
-            <span className={cx("line-clamp-3 min-w-0 flex-1 text-sm leading-[1.4] text-foreground", item.lane === "done" ? "font-normal" : "font-medium")}>
+            <span translate="no" className={cx("line-clamp-3 min-w-0 flex-1 text-sm leading-[1.4] text-foreground", item.lane === "done" ? "font-normal" : "font-medium")}>
               {agents.length > 0 ? <Crown className="mb-0.5 mr-1 inline size-3.5" /> : null}
               {thread.displayTitle}
             </span>
@@ -267,7 +267,7 @@ function List({ list, items, shared }: { list: Dressed[]; items: Item[]; shared:
           <section key={ws.project.id} aria-label={ws.name} style={tinted(ws.color)} className="ws-lane rounded-2xl p-2">
             <h3 className="flex h-9 items-center gap-2 px-1.5 text-sm font-semibold text-foreground">
               <Tile ws={ws} size="size-6 rounded-md text-xs" />
-              {nameBeside(ws)}
+              <span translate="no">{nameBeside(ws)}</span>
               <span className="text-xs font-normal text-foreground/80">{plural(own.length, "чат", "чата", "чатов")}</span>
             </h3>
             <ul className="ws-card overflow-hidden rounded-xl">
@@ -293,7 +293,7 @@ function Line({ item, shared }: { item: Item; shared: Shared }) {
       <button type="button" data-card={thread.id} aria-pressed={on} title={thread.displayTitle} onClick={() => shared.open(target.id)} className={cx("flex h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 px-3 text-left text-[13px] text-foreground hover:bg-foreground/5", focus, on && "bg-foreground/8")}>
         <span className="grid w-4 shrink-0 place-items-center">{item.state === "done" ? <Icon name="Check" className="size-3.5 text-foreground/70" /> : <StateMark state={item.state} />}</span>
         <span className="sr-only">{item.words}</span>
-        <span className="min-w-0 flex-1 truncate text-sm">{thread.displayTitle}</span>
+        <span translate="no" className="min-w-0 flex-1 truncate text-sm">{thread.displayTitle}</span>
         <span className={cx("w-24 shrink-0 text-xs", busy > 0 ? TONE.working : "text-foreground/80")}>{busy > 0 ? tr("{0} в работе", busy) : agents.length > 0 ? plural(agents.length, "агент", "агента", "агентов") : ""}</span>
         <span className="flex w-32 shrink-0 items-center gap-1.5 text-xs text-foreground/80">
           <ProviderIcon providerKind="agent" provider={providers.find((p) => p.id === thread.providerId) ?? { id: thread.providerId }} fallback="Bot" className="size-3.5 shrink-0" />
@@ -320,7 +320,7 @@ function ChatPane({ thread, ws, close }: { thread: Thread; ws: Dressed; close: (
     <aside aria-label={tr("Чат: {0}", thread.displayTitle)} className="ws-pane ws-pop flex w-[min(520px,48%)] shrink-0 flex-col overflow-hidden rounded-2xl @max-[820px]:absolute @max-[820px]:inset-x-4 @max-[820px]:bottom-4 @max-[820px]:top-0 @max-[820px]:z-10 @max-[820px]:w-auto">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-foreground/10 pl-3 pr-2">
         <Tile ws={ws} size="size-6 rounded-md text-xs" />
-        <h3 title={thread.displayTitle} className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{thread.displayTitle}</h3>
+        <h3 translate="no" title={thread.displayTitle} className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{thread.displayTitle}</h3>
         <button type="button" onClick={() => navigate.toThread(thread.id)} className={cx("h-8 shrink-0 cursor-pointer rounded-lg px-2.5 text-xs text-foreground hover:bg-foreground/5", focus)}>{tr("На весь экран")}</button>
         <button type="button" aria-label={tr("Закрыть чат")} title={tr("Закрыть чат")} onClick={close} className={cx(iconButton, "size-8")}>
           <Icon name="X" className="size-4" />

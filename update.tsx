@@ -2,6 +2,7 @@
  * seen, installs it on a click and tells once what it brought. */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { experimental_Icon as Icon, useBbNavigate, useRealtime, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
+import { OnlyAnswer } from "./folding";
 import { locale, tr } from "./lang";
 import { NEWS } from "./news";
 import { isNumber } from "./release";
@@ -183,6 +184,10 @@ export function NewsCard({ close }: { close: () => void }) {
           </li>
         ))}
       </ul>
+      {/* The first of the news works fully only with this on, and it is bb's own setting: the user decides. */}
+      <div className="-mx-2 mt-2">
+        <OnlyAnswer />
+      </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" onClick={close} className={cx(main, dark, "flex-1 whitespace-nowrap")}>{tr("Понятно")}</button>
         <button type="button" onClick={() => open(`${REPO}/releases/tag/v${NEWS.version}`)} className={cx(plain, "flex-1 whitespace-nowrap")}>{tr("Подробнее")}</button>

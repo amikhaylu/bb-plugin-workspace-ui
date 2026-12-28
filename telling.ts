@@ -2,6 +2,16 @@
  * two languages prompts are written in. */
 import type { Item, Kind } from "./where";
 
+/** Newer Claude models turn a long text before a command into a "thought" of a
+ * phrase or two, and bb folds it away: what was meant for the user is lost
+ * before any plugin sees it. So a chat is told where its words are read. */
+export const WRITING: Record<"ru" | "en", string> = {
+  ru: `Где пользователь читает твои слова
+Приложение показывает пользователю ответ в конце хода. Текст перед вызовом инструмента сокращается и прячется. Поэтому результат, выводы, вопросы, ссылки и файлы пиши в последнем сообщении, после последней команды, а перед командой хватит одной короткой фразы. Если посреди ответа пришёл отчёт агента или системы, сначала допиши ответ до конца и только потом скажи про отчёт.`,
+  en: `Where the user reads your words
+The app shows the user the answer at the end of a turn. Text before a tool call is shortened and hidden. So put results, conclusions, questions, links and files in the last message, after the last command; before a command one short phrase is enough. If a report from an agent or the system comes in the middle of an answer, finish the answer first and only then speak of the report.`,
+};
+
 const LISTED = { skill: 40, agent: 30 };
 const cut = (text: string, most: number) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}…` : text);
 const row = (item: Item) => `- ${item.name}${item.about ? `: ${cut(item.about, 160)}` : ""}`;

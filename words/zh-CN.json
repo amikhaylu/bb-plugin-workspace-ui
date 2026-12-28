@@ -6787,9 +6787,6 @@
 "Automations": "自动化",
 "Wait until I have read it": "等我读完",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "如果您还没读完聊天的消息智能体就已完成，该消息会留在屏幕上，新消息显示在下方。",
-"Keep finished answers open": "不折叠已完成的回答",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "在 {0} 聊天中可以看到聊天过程中写下的全部内容，而不只是最后几句。",
-"{0} and other": "{0} 等",
 "Messages of a chat": "聊天的消息",
 "Unread messages of the chat: {0}": "聊天的未读消息：{0}",
 "The chat's message went up": "聊天的消息已移到上方",
@@ -6855,9 +6852,6 @@
 "No such file": "没有这样的文件",
 "The folder is still empty": "文件夹还是空的",
 "There are a great many files, only the first {0} are here": "文件非常多，这里只显示前 {0} 个",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "左上角新增“聊天 / 文件”切换：聊天的所有文件就在旁边，如同代码编辑器",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "智能体完成时，聊天的消息不再从屏幕上消失，会等您读完",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "在“连接器”页面可一次为所有智能体连接服务，并可登录和开关",
 "{0} tools": {
 "other": "{0} 个工具"
 },
@@ -6920,7 +6914,6 @@
 "Add to a group or a project": "添加到分组或项目",
 "Roles with instructions that a chat can call in to help": "带有说明、可供聊天请来帮忙的角色",
 "Give to all": "给所有智能体",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "技能和现成智能体可以在所有地方、一个分组或单个项目中使用：打开左侧菜单中的“技能”",
 "{0} places": {
 "other": "{0} 处"
 },
@@ -6947,10 +6940,13 @@
 "Work everywhere while the plugin itself is on": "只要插件启用，便处处可用",
 "A new version is out": "新版本已发布",
 "A new version is out, but it needs a newer bb: update bb first": "新版本已发布，但需要更新的 bb：请先更新 bb",
-"Show the words between commands": "显示命令之间的文字",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "聊天在工作过程中写下的内容会留在对话中。关闭后，聊天一写完，bb 就会隐藏这些文字。",
 "New from agents: {0}": "智能体的新消息：{0}",
 "Mark all as read": "全部标为已读",
-"done, not read yet": "已完成，未读"
+"done, not read yet": "已完成，未读",
+"Show only the answer": "只显示回答",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "聊天工作时，你能看到它在做什么。完成后，思考和命令会折叠成一行，回答保留下来。",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "聊天的回答不会再丢失：即使中途有智能体完成工作，它也会留在原位",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "标签页按项目分组：主聊天带有皇冠，它的智能体以小图标排在旁边",
+"This is an agent of": "此智能体所属的对话："
 }
 }

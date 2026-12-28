@@ -6734,9 +6734,6 @@
 "Automations": "自動化",
 "Wait until I have read it": "読み終わるまで待つ",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "チャットのメッセージを読み終える前にエージェントが完了しても、そのメッセージは画面に残ります。新しいものは下に表示されます。",
-"Keep finished answers open": "完了した回答を折りたたまない",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "{0}のチャットで、最後の言葉だけでなく、途中で書かれた内容もすべて表示されます。",
-"{0} and other": "{0}など",
 "Messages of a chat": "チャットのメッセージ",
 "Unread messages of the chat: {0}": "チャットの未読メッセージ: {0}",
 "The chat's message went up": "チャットのメッセージは上にあります",
@@ -6802,9 +6799,6 @@
 "No such file": "該当するファイルがありません",
 "The folder is still empty": "フォルダはまだ空です",
 "There are a great many files, only the first {0} are here": "ファイルが非常に多いため、最初の{0}件だけを表示しています",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "左上に「チャット / ファイル」の切り替えが入りました。コードエディタのように、チャットの横にそのファイルがすべて並びます",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "エージェントが完了しても、チャットのメッセージが画面から消えなくなりました。読み終わるまで待ちます",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "「コネクタ」ページで、サービスをすべてのエージェントにまとめて接続できます。サインインとオン・オフもここで行えます",
 "{0} tools": {
 "other": "ツール{0}個"
 },
@@ -6867,7 +6861,6 @@
 "Add to a group or a project": "グループまたはプロジェクトに追加",
 "Roles with instructions that a chat can call in to help": "チャットが助けに呼べる、指示書つきの役割",
 "Give to all": "全員に渡す",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "スキルと既製エージェントを、すべての場所、グループ、または 1 つのプロジェクトで使えます。左のメニューの「スキル」から",
 "{0} places": {
 "other": "{0} か所"
 },
@@ -6894,10 +6887,13 @@
 "Work everywhere while the plugin itself is on": "プラグインがオンの間、どこでも使えます",
 "A new version is out": "新しいバージョンが公開されました",
 "A new version is out, but it needs a newer bb: update bb first": "新しいバージョンが出ていますが、新しい bb が必要です。先に bb を更新してください",
-"Show the words between commands": "コマンドの間の言葉を表示",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "作業中にチャットが書いた内容が会話に残ります。オフにすると、書き終わった時点で bb がその言葉を隠します。",
 "New from agents: {0}": "エージェントの新着: {0}",
 "Mark all as read": "すべて既読にする",
-"done, not read yet": "完了、未読"
+"done, not read yet": "完了、未読",
+"Show only the answer": "回答だけを表示",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "チャットの作業中は、何をしているかが見えます。終わると、思考とコマンドは1行にまとまり、回答は残ります。",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "チャットの回答が消えなくなりました。途中でエージェントが終わっても、その場に残ります",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "タブはプロジェクトごとにまとまります。メインのチャットには王冠が付き、エージェントは小さなアイコンで隣に並びます",
+"This is an agent of": "このエージェントの親チャット:"
 }
 }

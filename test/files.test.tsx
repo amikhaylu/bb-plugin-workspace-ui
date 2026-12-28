@@ -81,7 +81,7 @@ const names = (ui: { container: HTMLElement }) => [...ui.container.querySelector
 test("the open chat's files stand where the chats were, and a file opens beside the chat", async () => {
   const { ui, header, asked } = await side();
   await waitFor(() => expect(names(ui)).toEqual(["src", "README.md"]));
-  ui.getByText("alpha");
+  expect(ui.getAllByText("alpha").length).toBeGreaterThan(0);
   ui.getByText("Отдельная копия, draft");
   expect(ui.container.querySelector("[data-sidebar-thread-id]")).toBeNull();
   // A copy is compared with the branch it came from.
@@ -130,8 +130,8 @@ test("a folder without git, without a chat or gone says so in plain words", asyn
   expect(plain.ui.queryByRole("button", { name: /^Изменённые/ })).toBeNull();
   cleanup();
   const none = await side({ active: null });
-  none.ui.getByText("Откройте чат, и здесь появятся все файлы его папки.");
-  fireEvent.click(none.ui.getByRole("button", { name: "К чатам" }));
+  // Outside a chat the column never loses the chats and the projects.
+  expect(none.ui.getByRole<HTMLButtonElement>("button", { name: "Файлы" }).disabled).toBe(true);
   expect(none.ui.container.querySelector("[data-sidebar-thread-id]")).not.toBeNull();
   cleanup();
   const gone = await side({ paths: async () => Promise.reject(new Error("gone")) });

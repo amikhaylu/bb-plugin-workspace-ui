@@ -6769,9 +6769,6 @@
 "Automations": "자동화",
 "Wait until I have read it": "다 읽을 때까지 기다리기",
 "When an agent finishes before you have read the chat's message, the message stays on the screen. New ones appear below.": "채팅의 메시지를 다 읽기 전에 에이전트가 끝나도 메시지는 화면에 남아 있습니다. 새 메시지는 아래에 나타납니다.",
-"Keep finished answers open": "완료된 답변을 접지 않기",
-"In {0} chats you see everything the chat wrote along the way, not only its last words.": "{0} 채팅에서 마지막 말뿐 아니라 작업 중에 쓴 내용도 모두 볼 수 있습니다.",
-"{0} and other": "{0} 등",
 "Messages of a chat": "채팅의 메시지",
 "Unread messages of the chat: {0}": "채팅의 읽지 않은 메시지: {0}",
 "The chat's message went up": "채팅의 메시지가 위로 올라갔습니다",
@@ -6837,9 +6834,6 @@
 "No such file": "그런 파일이 없습니다",
 "The folder is still empty": "폴더가 아직 비어 있습니다",
 "There are a great many files, only the first {0} are here": "파일이 매우 많아 처음 {0}개만 표시합니다",
-"A switch at the top left, Chats / Files: all the files of a chat stand beside it, as in a code editor": "왼쪽 위에 ‘채팅 / 파일’ 전환이 생겼습니다. 코드 편집기처럼 채팅 옆에 모든 파일이 보입니다",
-"A chat's message no longer slips off the screen when an agent finishes: it waits until you have read it": "에이전트가 끝나도 채팅의 메시지가 화면에서 사라지지 않고, 다 읽을 때까지 기다립니다",
-"On the Connectors page a service is connected for all agents at once, with a sign-in and a switch": "‘커넥터’ 페이지에서 서비스를 모든 에이전트에 한 번에 연결하고, 로그인하고, 켜고 끌 수 있습니다",
 "{0} tools": {
 "other": "도구 {0}개"
 },
@@ -6902,7 +6896,6 @@
 "Add to a group or a project": "그룹이나 프로젝트에 추가",
 "Roles with instructions that a chat can call in to help": "채팅이 도움을 청할 수 있는, 지침이 있는 역할",
 "Give to all": "모두에게 주기",
-"Skills and ready-made agents can work everywhere, in a group or in one project: open Skills in the menu on the left": "스킬과 준비된 에이전트를 모든 곳, 그룹 또는 한 프로젝트에서 쓸 수 있습니다. 왼쪽 메뉴의 ‘스킬’을 여세요",
 "{0} places": {
 "other": "{0}곳"
 },
@@ -6929,10 +6922,13 @@
 "Work everywhere while the plugin itself is on": "플러그인이 켜져 있는 동안 어디서나 작동합니다",
 "A new version is out": "새 버전이 출시되었습니다",
 "A new version is out, but it needs a newer bb: update bb first": "새 버전이 나왔지만 더 새로운 bb가 필요합니다. 먼저 bb를 업데이트하세요",
-"Show the words between commands": "명령 사이의 말 표시",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "채팅이 작업하면서 쓴 내용이 대화에 그대로 남습니다. 끄면 채팅이 다 쓰는 즉시 bb가 그 내용을 숨깁니다.",
 "New from agents: {0}": "에이전트 새 소식: {0}",
 "Mark all as read": "모두 읽음으로 표시",
-"done, not read yet": "완료, 읽지 않음"
+"done, not read yet": "완료, 읽지 않음",
+"Show only the answer": "답변만 표시",
+"While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "채팅이 일하는 동안에는 무엇을 하는지 보입니다. 끝나면 생각과 명령은 한 줄로 접히고 답변은 남습니다.",
+"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "채팅의 답변이 더는 사라지지 않습니다. 도중에 에이전트가 끝나도 제자리에 남습니다",
+"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "탭이 프로젝트별로 묶입니다. 메인 채팅에는 왕관이 붙고 에이전트는 옆에 작은 아이콘으로 놓입니다",
+"This is an agent of": "이 에이전트가 속한 채팅:"
 }
 }

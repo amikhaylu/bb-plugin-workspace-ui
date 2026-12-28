@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { experimental_Icon as Icon, experimental_ProviderIcon as ProviderIcon, experimental_useProviders as useProviders, experimental_useSidebarThreads as useSidebarThreads, useBbNavigate, useRealtime, useRpc } from "@get-bb/plugin-sdk/app";
 import { button } from "./agent";
-import { arrange } from "./board";
 import { COLORS } from "./colors";
 import { Card, field, link, strong } from "./connectors";
 import { useLang } from "./follow";
@@ -37,11 +36,11 @@ interface Spot {
 function useSpots(): Spot[] {
   const { projects } = useSidebarThreads();
   const { looks } = useLooks();
-  const { board } = useBoard();
+  const { board } = useBoard(projects);
   const lang = useLang();
   return useMemo(() => {
     const own = new Map(dress(projects, looks).map((ws) => [ws.project.id, ws]));
-    const { groups, loose } = arrange(board, projects.map((p) => p.id), projects.find((p) => p.isPersonal)?.id);
+    const { groups, loose } = board;
     const project = (id: string, group?: string): Spot[] => {
       const ws = own.get(id);
       return ws ? [{ place: projectPlace(id), name: nameBeside(ws), about: tr("Только в этом проекте"), icon: <Tile ws={ws} size="size-full rounded-[inherit] text-[length:inherit]" />, said: "project", projectId: id, group }] : [];
@@ -431,6 +430,7 @@ export function SkillsPage({ subPath }: { subPath: string }) {
             <button type="button" onClick={load} className={cx(button, focus)}>{tr("Загрузить ещё раз")}</button>
           </div>
         ) : null}
+        {all || failed ? null : <p role="status" className="px-1 text-sm text-foreground/80">{tr("Загружаю")}…</p>}
         {all ? (
           <>
             {full.map((spot) => (

@@ -30,7 +30,7 @@ export function PlaceEditor({ id, board, save }: { id: string; board: Board; sav
       >
         <option value="">{tr("Без группы")}</option>
         {board.groups.map((g) => (
-          <option key={g.id} value={g.id}>
+          <option key={g.id} value={g.id} translate="no">
             {g.name}
           </option>
         ))}

@@ -6,9 +6,10 @@ import { dirname, join } from "node:path";
 import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-bb/plugin-sdk/testing";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { parseLink } from "../link";
+import { createLibrary } from "../library";
 import plugin from "../server";
 import { copyTree, readHead, sort } from "../shelf";
-import { telling } from "../telling";
+import { telling, WRITING } from "../telling";
 import { toggled, working, type Item } from "../where";
 
 let home = "";
@@ -124,8 +125,9 @@ const start = async () => {
   await plugin(bb);
   const rpc = (method: string, input: unknown = null) => harness.behavior.callRpc(method, input) as Promise<any>;
   await rpc("lang_set", "en");
-  await rpc("board_set", board);
-  const told = async (project: string, more: any = {}) => ((await harness.behavior.resolveAgentConfiguration(makePluginAgentConfigurationContext({ thread: { parentThreadId: null }, origin: { kind: null }, project: { id: project }, ...more } as any))) as any).instructions ?? "";
+  await rpc("board_set", { seen: { groups: [], loose: [] }, next: board });
+  // What every chat is told about writing is another matter.
+  const told = async (project: string, more: any = {}) => String(((await harness.behavior.resolveAgentConfiguration(makePluginAgentConfigurationContext({ thread: { parentThreadId: null }, origin: { kind: null }, project: { id: project }, ...more } as any))) as any).instructions).replace(WRITING.en, "").trim();
   return { bb, harness, rpc, told };
 };
 
@@ -185,7 +187,7 @@ test("what is added for a group reaches its projects' chats and no others", asyn
   // Added again for another place, it stays one; without its group it waits.
   await rpc("library_add", { link: "me/kit", finds: [{ path: "skills/maps", kind: "skill" }], places: ["project:blog"] });
   expect((await rpc("library")).items.filter((i: Item) => i.name === "city-maps").map((i: Item) => i.places)).toEqual([["group:w", "project:blog"]]);
-  await rpc("board_set", { groups: [], loose: ["shop", "blog"] });
+  await rpc("board_set", { seen: board, next: { groups: [], loose: ["shop", "blog"] } });
   expect((await rpc("library")).items.find((i: Item) => i.name === "city-maps").places).toEqual(["project:blog"]);
   await rpc("library_remove", { id: maps.id });
   expect(existsSync(folder)).toBe(false);
@@ -208,4 +210,27 @@ test("a chat adds what it has made, for the place it was told", async () => {
   expect(lost.exitCode).not.toBe(0);
   expect(lost.stderr).toContain("group:Работа");
   await harness.lifecycle.dispose();
+});
+
+test("a collection bigger than one stored value is whole after a restart, and an odd record costs nothing", async () => {
+  const { bb } = createFakePluginHost({ pluginId: "workspace-ui", sdk: { projects: { list: async () => [] }, skills: { list: async () => ({ skills: [] }) } } as any });
+  const one = (i: number) => ({ id: `k${i}`, kind: "agent", name: `helper-${i}`, about: "Слово ".repeat(80), places: ["all"], home: null, readers: [], from: "me/big", path: null });
+  await bb.storage.kv.set("library", [...Array.from({ length: 200 }, (_, i) => one(i)), { id: "odd" }]);
+  await bb.storage.kv.set("library:2", Array.from({ length: 200 }, (_, i) => one(200 + i)));
+  const open = async () => {
+    const lib = createLibrary(bb, () => ({ groups: [], loose: [] }), join(home, "nobody"));
+    await lib.start();
+    return lib;
+  };
+  const count = async () => (await (await open()).list()).items.length;
+  expect(await count()).toBe(400);
+  await (await open()).remove("k7");
+  expect(await count()).toBe(399);
+  await (await open()).place("k8", ["project:shop"]);
+  expect(await count()).toBe(399);
+  // A shorter list leaves no old part behind.
+  const lib = await open();
+  for (let i = 9; i < 300; i++) await lib.remove(`k${i}`);
+  expect(await count()).toBe(108);
+  expect(await bb.storage.kv.get("library:2")).toBeUndefined();
 });
