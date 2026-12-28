@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { stateOf, type Thread } from "./model";
 
 /** Open chats, as in a browser. The strip is drawn once per chat pane, so its
  * state lives here and in localStorage, not in a component. */
@@ -20,6 +21,19 @@ export function visit(tabs: readonly Tab[], id: string, at: number): Tab[] {
     next.splice(next.indexOf(stale), 1);
   }
   return next;
+}
+
+/** Leaving a chat is the last look at it. A tab closed meanwhile stays closed. */
+export const leave = (tabs: readonly Tab[], id: string, at: number): Tab[] => tabs.map((t) => (t.id === id ? { id, at } : t));
+
+/** How long an agent's tab stays after the agent is done and was last seen. */
+export const STAYS = 5 * 60_000;
+/** Whether an agent's tab has served: the agent is done, its answer or failure
+ * was read, and a while has passed. One that works or asks keeps its tab. */
+export function isSpent(agent: Thread, at: number, now: number) {
+  const state = stateOf(agent);
+  if (agent.isUnread || (state !== "done" && state !== "error")) return false;
+  return now - Math.max(at, agent.experimental_statusChangedAt, agent.lastReadAt ?? 0) > STAYS;
 }
 
 /** The tab to show after one closes: its right neighbour, else its left. */

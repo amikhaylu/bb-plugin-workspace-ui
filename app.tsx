@@ -63,7 +63,7 @@ import { useCrew, type Crew } from "./crewdata";
 import { RoleIcon, RoleMark } from "./crew";
 import { roleName, taskOf, type RoleId } from "./roles";
 import { FoundMessages } from "./messages";
-import { besideTab, groupTabs, neighbour, setDrawn, setTabs, useTabs, visit } from "./tabs";
+import { besideTab, groupTabs, isSpent, leave, neighbour, setDrawn, setTabs, useTabs, visit } from "./tabs";
 import type { Look, Looks, rpcContract } from "./server";
 import { ago, buildTree, descendants, groupByPlace, isNew, isNews, needsYou, rank, stateOf, touched, untold, type State, type Place, type Thread, type Tree } from "./model";
 
@@ -457,7 +457,7 @@ const HELP: [string, string][] = [
   ["Группы проектов", "Например, «Личные» и «Работа». Создайте группу через три точки у слова «Проекты», потом перетащите в неё проекты. Порядок тоже меняется перетаскиванием."],
   ["Оформление", "Три точки у проекта или группы: название, цвет и значок. Цвет открытого проекта носят и чат, и вкладки."],
   ["Вид окна", "Три точки у слова «Проекты», потом «Вид окна»: спокойный вид, стекло или как в bb, цвет фона и панели, шрифт."],
-  ["Вкладки", "Чаты, которые вы открывали, стоят вверху, как в браузере. Их не больше 8: новая вкладка сама закрывает ту, куда вы давно не заходили. Цвет значка показывает проект, робот на нём означает агента, точка: чат работает или ждёт вас. Наведите на вкладку, чтобы открыть меню или закрыть её. Закрыть вкладку не значит удалить чат, он остаётся в списке слева. Переключать с клавиатуры: Ctrl+Tab."],
+  ["Вкладки", "Чаты, которые вы открывали, стоят вверху, как в браузере. Их не больше 12: новая вкладка сама закрывает ту, куда вы давно не заходили. Агент без названия, только значком, и через 5 минут после конца работы значок уходит сам. Точка: чат работает или ждёт вас. Наведите на вкладку, чтобы открыть меню или закрыть её. Закрыть вкладку не значит удалить чат, он остаётся в списке слева. Переключать с клавиатуры: Ctrl+Tab."],
   ["Поиск", "Поле вверху ищет и по названиям чатов, и по словам внутри переписки. Нажмите на находку, и чат откроется на этом сообщении."],
   ["Когда нужен новый чат", "Когда начинаете другую задачу или старый чат стал слишком длинным и путается."],
   ["Ветка", "Черновик проекта. Правки лежат в нём отдельно, а основная версия остаётся целой, пока вы сами их туда не добавите."],
@@ -1441,6 +1441,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
   const [selected] = useStored<string>("selected", ALL);
   const navigate = useBbNavigate();
   const tabs = useTabs();
+  const strip = useRef<HTMLDivElement>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
@@ -1448,6 +1449,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
   }, []);
   useEffect(() => {
     setTabs((all) => visit(all, threadId, Date.now()));
+    return () => setTabs((all) => leave(all, threadId, Date.now()));
   }, [threadId]);
   const byId = useMemo(() => new Map(threads.map((t) => [t.id, t])), [threads]);
   const crew = useCrew(useMemo(() => tabs.flatMap((t) => byId.get(t.id) ?? []).filter((t) => t.parentThreadId), [tabs, byId]));
@@ -1457,6 +1459,17 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
     const gone = (id: string) => id !== threadId && (byId.get(id)?.isArchived ?? true);
     if (tabs.some((t) => gone(t.id))) setTabs((all) => all.filter((t) => !gone(t.id)));
   }, [status, byId, tabs, threadId]);
+  // So does an agent that is done. Not under the pointer, where the next icon
+  // would slip into its place, and not while its chat is open in another pane.
+  useEffect(() => {
+    if (status !== "ready" || strip.current?.closest("nav")?.matches(":hover")) return;
+    const open = new Set(Array.from(document.querySelectorAll<HTMLElement>(".ws-tabs [data-tab][aria-current]"), (tab) => tab.dataset.tab));
+    const spent = ({ id, at }: { id: string; at: number }) => {
+      const thread = byId.get(id);
+      return id !== threadId && !open.has(id) && !!thread?.parentThreadId && byId.has(thread.parentThreadId) && isSpent(thread, at, Date.now());
+    };
+    if (tabs.some(spent)) setTabs((all) => all.filter((t) => !spent(t)));
+  }, [status, byId, tabs, threadId, now]);
 
   const places = new Map(dress(projects, looks).map((d) => [d.project.id, d]));
   const ids = tabs.map((t) => t.id).filter((id) => id === threadId || byId.has(id));
@@ -1503,7 +1516,6 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
   };
   const open = byId.get(threadId);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Braces matter: new Chromium returns a promise here, and React would call it as a cleanup.
     strip.current?.querySelector("[aria-current]")?.scrollIntoView?.({ block: "nearest", inline: "nearest" });

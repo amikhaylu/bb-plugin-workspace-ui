@@ -113,13 +113,18 @@ below() { S="ws-below"
   agent-browser --session "$S" eval "$(cat below.js)" | grep -v '"cut"'; sleep 1; ready 'main [data-page-scroll-viewport] [data-timeline-row-id]'; sleep 4
   agent-browser --session "$S" eval "$(cat below.js)"
   agent-browser --session "$S" close >/dev/null 2>&1; }
-# LIVE_ONLY=width (or board, gallery, words, switching, below) runs a single check.
+spent() { S="ws-spent"
+  agent-browser --session "$S" --init-script desktop-shell.js open "$BB/threads/${1:-$BB_THREAD_ID}" >/dev/null 2>&1; ready '[aria-label="Открытые чаты"]'
+  agent-browser --session "$S" eval "$(cat spent.js)" | grep -v '"cut"'; sleep 1; ready '[aria-label="Открытые чаты"]'; sleep 2
+  agent-browser --session "$S" eval "$(cat spent.js)"
+  agent-browser --session "$S" close >/dev/null 2>&1; }
+# LIVE_ONLY=width (or board, gallery, words, switching, below, spent) runs a single check.
 if [ -n "$LIVE_ONLY" ]; then "$LIVE_ONLY" "${1:-$BB_THREAD_ID}"; exit; fi
 # Four even shares side by side, about a minute: more browsers starve on a busy machine.
 T="/threads/${1:-$BB_THREAD_ID}"
 OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugins/workspace-ui/connectors /plugins/workspace-ui/agents /settings/plugins/workspace-ui / /plugins/bb--skills/library) &
   (width; gallery; pages b /settings /settings/appearance "$T" /plugins /plugins/workspace-ui/workspace /plugins/workspace-ui/skills/agents) &
   (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
-  (words; files "${1:-$BB_THREAD_ID}"; below "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results /plugins/workspace-ui/skills) & wait)
+  (words; files "${1:-$BB_THREAD_ID}"; below "${1:-$BB_THREAD_ID}"; spent "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results /plugins/workspace-ui/skills) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 116 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 117 ]

@@ -6383,7 +6383,7 @@
 "Window look": "窗口外观",
 "The three dots beside “Projects”, then “Window look”: quiet, glass or bb’s own, the colors of the background and the panel, the font.": "“项目”旁的三个点，然后选“窗口外观”：简洁、玻璃或 bb 原生样式，背景和面板的颜色，以及字体。",
 "Tabs": "标签页",
-"Chats you opened stay at the top, as in a browser. There are at most 8: a new tab closes the one you have not visited the longest. The icon's color shows the project, a robot means an agent, a dot means the chat is working or waiting for you. Hover over a tab to open its menu or close it. Closing a tab does not delete the chat, it stays in the list on the left. Switch from the keyboard with Ctrl+Tab.": "打开过的聊天会像浏览器一样停留在顶部。最多 8 个：新标签页会关闭最久未访问的那个。图标颜色代表项目，机器人代表智能体，圆点表示聊天正在工作或正在等您。将指针悬停在标签页上可打开菜单或关闭它。关闭标签页不会删除聊天，它仍在左侧列表中。使用键盘按 Ctrl+Tab 切换。",
+"Chats you opened stay at the top, as in a browser. There are at most 12: a new tab closes the one you have not visited the longest. An agent is an icon without a name, and the icon leaves by itself 5 minutes after the work is done. A dot means the chat is working or waiting for you. Hover over a tab to open its menu or close it. Closing a tab does not delete the chat, it stays in the list on the left. Switch from the keyboard with Ctrl+Tab.": "打开过的聊天会像浏览器一样停留在顶部。最多 12 个：新标签页会关闭最久未访问的那个。智能体只显示图标、不显示名称，工作结束 5 分钟后图标会自动消失。圆点表示聊天正在工作或正在等您。将指针悬停在标签页上可打开菜单或关闭它。关闭标签页不会删除聊天，它仍在左侧列表中。使用键盘按 Ctrl+Tab 切换。",
 "Search": "搜索",
 "The field at the top searches chat names and the words inside conversations. Click what it finds, and the chat opens at that message.": "顶部的输入框可搜索聊天名称和对话中的文字。点按搜索结果，聊天会打开到那条消息处。",
 "When to start a new chat": "何时新建聊天",

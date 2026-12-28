@@ -8,7 +8,7 @@ import { COLORS } from "../colors";
 import { keepProjectNames } from "../labels";
 import { modelName } from "../models";
 import { beginProject, chatProject, newestProject, noteWritten, useNewChatHere, usePickNewProject } from "../newproject";
-import { groupTabs, MAX_TABS, neighbour, visit, type Tab } from "../tabs";
+import { groupTabs, isSpent, leave, MAX_TABS, neighbour, STAYS, visit, type Tab } from "../tabs";
 import type { Thread } from "../model";
 
 const thread = (id: string, title: string, more: Partial<Thread> = {}): Thread =>
@@ -403,13 +403,56 @@ test("a tab tells a main chat from an agent, and an agent stands after its main"
   expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("agents");
 });
 
+test("an agent's tab leaves by itself once the agent is done, was read and a while has passed", async () => {
+  const now = Date.now(), long = now - STAYS - 1000;
+  const done = { experimental_statusChangedAt: long, lastReadAt: long };
+  const spent = (more: Partial<Thread>, at = long) => isSpent(agent("a", { ...done, ...more }), at, now);
+  expect(spent({})).toBe(true);
+  expect(spent({ status: "error" })).toBe(true);
+  // Each of these is a reason to stay.
+  expect(spent({ status: "active" })).toBe(false);
+  expect(spent({ hasPendingInteraction: true })).toBe(false);
+  expect(spent({ isUnread: true })).toBe(false);
+  expect(spent({ status: "error", isUnread: true })).toBe(false);
+  expect(spent({ experimental_statusChangedAt: now - 1000 })).toBe(false);
+  expect(spent({ lastReadAt: now - 1000 })).toBe(false);
+  expect(spent({}, now - 1000)).toBe(false);
+  // Leaving a chat counts as a look at it, and never brings a closed tab back.
+  expect(leave([{ id: "a", at: 1 }, { id: "b", at: 2 }], "a", 9)).toEqual([{ id: "a", at: 9 }, { id: "b", at: 2 }]);
+  expect(leave([{ id: "b", at: 2 }], "a", 9)).toEqual([{ id: "b", at: 2 }]);
+
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"], now });
+  try {
+    const app = await loadPluginApp(() => import("../app"));
+    const stored = () => JSON.parse(localStorage.getItem("bb-plugin-workspace-ui:tabs")!).map((t: Tab) => t.id);
+    localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify([["main", 1], ["solo", 1], ["old", 1], ["busy", 1], ["fresh", 1], ["pane", 1]].map(([id, at]) => ({ id, at }))));
+    // The agent open in the other half of the window keeps its tab.
+    const pane = document.body.appendChild(document.createElement("div"));
+    pane.innerHTML = '<nav class="ws-tabs"><i data-tab="pane" aria-current="page"></i></nav>';
+    const threads = [thread("main", "Main"), thread("solo", "Solo", done), agent("old", done), agent("busy", { ...done, status: "active" }), agent("fresh", { ...done, experimental_statusChangedAt: now }), agent("pane", done)];
+    const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "main", projectId: "p1", environment: null }, {
+      sidebarThreads: { status: "ready", threads, projects, sections: [] },
+      rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+    });
+    expect(stored()).toEqual(["main", "solo", "busy", "fresh", "pane"]);
+    act(() => void vi.advanceTimersByTime(STAYS - 60_000));
+    expect(stored()).toContain("fresh");
+    act(() => void vi.advanceTimersByTime(120_000));
+    expect(stored()).toEqual(["main", "solo", "busy", "pane"]);
+    expect(ui.container.querySelector("[data-tab=fresh]")).toBeNull();
+    pane.remove();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 test("in the strip a project is named once, a main chat keeps its title and an agent has one only while it is open", async () => {
   const app = await loadPluginApp(() => import("../app"));
   const threads = [
     thread("main", "Shop"), agent("t1", { displayTitle: "Тестировщик: корзина" }), agent("t2", { displayTitle: "Тестировщик: оплата" }), agent("d", { displayTitle: "Дизайнер: иконки" }),
     thread("solo", "Notes"), thread("far", "Other", { projectId: "p2" }),
   ];
-  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify(["t1", "far", "d", "solo", "main", "t2"].map((id, at) => ({ id, at }))));
+  localStorage.setItem("bb-plugin-workspace-ui:tabs", JSON.stringify(["t1", "far", "d", "solo", "main", "t2"].map((id, at) => ({ id, at: Date.now() + at }))));
   const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "far", projectId: "p2", environment: null }, {
     sidebarThreads: { status: "ready", threads, projects, sections: [] },
     rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }), roles_get: () => ({}), crew_tasks: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, ""])) } as any,
