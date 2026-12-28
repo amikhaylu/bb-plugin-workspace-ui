@@ -344,3 +344,37 @@ test("those who had an older version hear the news, and are asked for a star ano
   expect((await call("star_get")).due).toBe(false);
   await harness.lifecycle.dispose();
 });
+
+test("words between commands are looked for back to the page that has them", async () => {
+  const thought = (id: string, detail: string) => ({ id, kind: "system", operationKind: "reasoning", status: "completed", detail });
+  const page = (n: number) => ({
+    rows: [{ id: `q${n}`, kind: "conversation" }, thought(`t${n}`, "Hm"), thought(`w${n}`, `Слова ${n}`), { id: `c${n}`, kind: "work", status: "completed" }],
+    timelinePage: { olderCursor: n > 1 ? { anchorSeq: n, anchorId: `q${n}` } : null },
+  });
+  const pages: any[] = [];
+  const { bb, harness } = createFakePluginHost({
+    pluginId: "workspace-ui",
+    sdk: {
+      threads: {
+        get: async ({ threadId }: any) => ({ id: threadId, providerId: threadId === "codex" ? "codex" : "claude-code" }),
+        timeline: async (args: any) => (pages.push(args.beforeAnchorId), page(args.beforeAnchorSeq ? args.beforeAnchorSeq - 1 : 4)),
+      },
+    } as any,
+  });
+  await plugin(bb);
+  const call = (threadId: string, rows: string[]) => harness.behavior.callRpc("between", { threadId, rows });
+  const run = (n: number) => ({ ids: [`t${n}`, `w${n}`, `c${n}`], words: [null, `Слова ${n}`, null], open: n === 4 });
+  expect(await call("main", ["w4", "t4"])).toEqual({ off: false, runs: [run(4)] });
+  expect(pages).toEqual([undefined]);
+  expect(await call("main", [])).toEqual({ off: false, runs: [] });
+  expect(pages).toHaveLength(1);
+  expect(await call("main", ["w4", "c2"])).toEqual({ off: false, runs: [run(4), run(2)] });
+  expect(pages).toEqual([undefined, undefined, "q4", "q3"]);
+  // Not in this chat: read to its beginning, once.
+  expect(await call("main", ["elsewhere"])).toEqual({ off: false, runs: [] });
+  expect(pages).toHaveLength(8);
+  expect(await call("codex", ["t4"])).toEqual({ off: true, runs: [] });
+  expect(pages).toHaveLength(8);
+  await expect(call("main", Array.from({ length: 101 }, (_, i) => `t${i}`))).rejects.toThrow();
+  await harness.lifecycle.dispose();
+});

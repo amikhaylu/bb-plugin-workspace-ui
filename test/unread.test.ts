@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { turned } from "../folding";
-import { cssText, reportOf } from "../keep";
+import { reportOf } from "../keep";
+import { cssText } from "../plain";
 import { isReport, isSeen, leftOut, needed, Reader, spare, type Asked, type Said } from "../unread";
 
 const say = (id: string, messageSeq: number): Said => ({ id, messageSeq, preview: id });

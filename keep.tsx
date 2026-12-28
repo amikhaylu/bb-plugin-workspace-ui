@@ -12,7 +12,8 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { useLang } from "./follow";
 import { tr } from "./lang";
-import { plain } from "./plain";
+import { Between } from "./between";
+import { cssText, plain } from "./plain";
 import { useStored } from "./store";
 import { cx, focus } from "./ui";
 import { isReport, isSeen, isTall, leftOut, NOTHING, Reader, spare, type Left, type Spot } from "./unread";
@@ -73,9 +74,11 @@ const paneOf = (from: Element | null): ParentNode => from?.closest("[data-split-
 /** Draws nothing: it stands beside the conversation and watches it. */
 export function KeepUnread({ threadId }: ExperimentalThreadRailProps) {
   const [on] = useStored("keep-unread", true);
+  const [words] = useStored("words-between", true);
   return (
     <>
       <Glimpses threadId={threadId} />
+      {words ? <Between key={`words:${threadId}`} threadId={threadId} /> : null}
       {on ? <Watch key={threadId} threadId={threadId} /> : null}
     </>
   );
@@ -100,8 +103,6 @@ function Glimpses({ threadId }: { threadId: string }) {
   );
   return rules.length > 0 ? <style>{rules.join("\n")}</style> : null;
 }
-/** Any text as the inside of a CSS string. */
-export const cssText = (text: string) => text.replace(/["\\<\n\r\f]/g, (c) => `\\${c.codePointAt(0)!.toString(16)} `);
 
 interface Hold {
   id: string;

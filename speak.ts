@@ -21,6 +21,8 @@ const STEPS = "[data-timeline-row-id]";
 /** What an agent answered is told in a message, though the words around its
  * name are bb's: "Bob completed:". */
 const REPORT = "[data-timeline-items] [role=button] > .relative.my-1.pl-3 p, [data-timeline-row-id] .truncate > [data-markdown-preview] > p:only-child";
+/** A line that is still being thought or written. */
+const THINKING = '[data-motion="shine"]:only-child';
 const HEADING = "Child thread updates:";
 const REPORTED = new Set(["completed:", "failed:", "interrupted:"]);
 
@@ -315,7 +317,9 @@ export function speakOn(doc: Document, speaker: Speaker, missed?: (text: string)
     const own = hints.get(element);
     const kept = own?.get(name);
     if (kept?.now === value) return;
-    const said = /[A-Za-z]{2}/.test(value) ? (work(element, name, value) ?? value.split("\n").map((line) => speaker.say(line, true) ?? line).join("\n")) : value;
+    // What a chat is thinking is a line that repeats itself in its hint.
+    const thought = name === "title" && !!element.firstElementChild?.matches(THINKING);
+    const said = /[A-Za-z]{2}/.test(value) ? (work(element, name, value) ?? value.split("\n").map((line) => speaker.say(line, !thought) ?? line).join("\n")) : value;
     if (said === value) {
       own?.delete(name);
       if (/[A-Za-z]{2}/.test(value)) missed?.(tidy(value));

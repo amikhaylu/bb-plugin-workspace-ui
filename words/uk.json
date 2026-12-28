@@ -7411,6 +7411,8 @@
 "From bb and its plugins": "Від bb і його плагінів",
 "Work everywhere while the plugin itself is on": "Працюють усюди, поки ввімкнено сам плагін",
 "A new version is out": "Вийшла нова версія",
-"A new version is out, but it needs a newer bb: update bb first": "Вийшла нова версія, але для неї спершу оновіть сам bb"
+"A new version is out, but it needs a newer bb: update bb first": "Вийшла нова версія, але для неї спершу оновіть сам bb",
+"Show the words between commands": "Показувати слова між командами",
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Те, що чат пише під час роботи, залишається в розмові. Без цього bb ховає ці слова, щойно чат їх допише."
 }
 }

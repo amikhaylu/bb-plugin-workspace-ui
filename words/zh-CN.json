@@ -6946,6 +6946,8 @@
 "From bb and its plugins": "来自 bb 及其插件",
 "Work everywhere while the plugin itself is on": "只要插件启用，便处处可用",
 "A new version is out": "新版本已发布",
-"A new version is out, but it needs a newer bb: update bb first": "新版本已发布，但需要更新的 bb：请先更新 bb"
+"A new version is out, but it needs a newer bb: update bb first": "新版本已发布，但需要更新的 bb：请先更新 bb",
+"Show the words between commands": "显示命令之间的文字",
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "聊天在工作过程中写下的内容会留在对话中。关闭后，聊天一写完，bb 就会隐藏这些文字。"
 }
 }

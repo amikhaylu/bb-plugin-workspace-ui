@@ -6893,6 +6893,8 @@
 "From bb and its plugins": "bb とそのプラグインから",
 "Work everywhere while the plugin itself is on": "プラグインがオンの間、どこでも使えます",
 "A new version is out": "新しいバージョンが公開されました",
-"A new version is out, but it needs a newer bb: update bb first": "新しいバージョンが出ていますが、新しい bb が必要です。先に bb を更新してください"
+"A new version is out, but it needs a newer bb: update bb first": "新しいバージョンが出ていますが、新しい bb が必要です。先に bb を更新してください",
+"Show the words between commands": "コマンドの間の言葉を表示",
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "作業中にチャットが書いた内容が会話に残ります。オフにすると、書き終わった時点で bb がその言葉を隠します。"
 }
 }

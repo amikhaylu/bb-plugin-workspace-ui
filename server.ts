@@ -19,6 +19,7 @@ import { createNumbers } from "./release";
 import { oneLine } from "./shelf";
 import { ALL, groupPlace, projectPlace } from "./where";
 import { readSteps, type Pulse, type StepEvent } from "./pulse";
+import { runsOf, type Row, type Run } from "./midway";
 
 /** What the windows speak; prompts and command output follow it. */
 const langSchema = z.string().regex(LANG);
@@ -101,6 +102,12 @@ export const rpcContract = defineRpcContract({
   /** How many agents of the last week run on each model, by "provider/model". */
   router_used: { input: z.null(), output: z.record(z.string(), z.number()) },
   crew_pulse: { input: z.object({ threadIds: threadIds.max(60), events: z.number().int().min(4).max(100) }), output: z.record(z.string(), pulseSchema) },
+  /** What the chat wrote between its commands, around these rows of bb. Off:
+   * the chat is run by an agent whose thoughts are only thoughts. */
+  between: {
+    input: z.object({ threadId: z.string().min(1).max(200), rows: z.array(z.string().max(500)).max(100) }),
+    output: z.object({ off: z.boolean(), runs: z.array(z.object({ ids: z.array(z.string()), words: z.array(z.string().nullable()), open: z.boolean() })) }),
+  },
   font_get: {
     input: z.null(),
     output: z.object({ latin: z.string(), cyrillic: z.string() }),
@@ -361,6 +368,20 @@ export default async function plugin(bb: BbPluginApi) {
       todos: items.length > 0 ? { done: items.filter((i) => i.status === "completed").length, total: items.length, now: items.find((i) => i.status === "in_progress")?.text ?? null } : null,
     };
   };
+  /** Reads back from the end of the chat until all the rows are found. */
+  const between = async (threadId: string, rows: readonly string[]) => {
+    if ((await bb.sdk.threads.get({ threadId })).providerId !== "claude-code") return { off: true, runs: [] };
+    const left = new Set(rows);
+    const found = new Set<Run>();
+    if (left.size === 0) return { off: false, runs: [] };
+    let page = await bb.sdk.threads.timeline({ threadId, deferContent: true });
+    for (let n = 1; ; n++) {
+      for (const run of runsOf(page.rows as readonly Row[], n === 1)) for (const id of run.ids) if (left.delete(id)) found.add(run);
+      const older = page.timelinePage.olderCursor;
+      if (left.size === 0 || !older || n === 60) return { off: false, runs: [...found] };
+      page = await bb.sdk.threads.timeline({ threadId, deferContent: true, beforeAnchorSeq: older.anchorSeq, beforeAnchorId: older.anchorId });
+    }
+  };
   // Asked for a star after three days of use, or now by those who had the
   // plugin before it learned to ask.
   const veteran = Object.keys(await read()).length > 0;
@@ -483,6 +504,7 @@ export default async function plugin(bb: BbPluginApi) {
       }
       return used;
     },
+    between: ({ threadId, rows }) => between(threadId, rows),
     crew_pulse: ({ threadIds, events }) => each(threadIds, (id) => pulse(id, events)),
     looks_get: () => read(),
     looks_set: ({ projectId, look }) => {

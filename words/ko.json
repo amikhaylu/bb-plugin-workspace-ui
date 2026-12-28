@@ -6928,6 +6928,8 @@
 "From bb and its plugins": "bb와 플러그인에서 제공",
 "Work everywhere while the plugin itself is on": "플러그인이 켜져 있는 동안 어디서나 작동합니다",
 "A new version is out": "새 버전이 출시되었습니다",
-"A new version is out, but it needs a newer bb: update bb first": "새 버전이 나왔지만 더 새로운 bb가 필요합니다. 먼저 bb를 업데이트하세요"
+"A new version is out, but it needs a newer bb: update bb first": "새 버전이 나왔지만 더 새로운 bb가 필요합니다. 먼저 bb를 업데이트하세요",
+"Show the words between commands": "명령 사이의 말 표시",
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "채팅이 작업하면서 쓴 내용이 대화에 그대로 남습니다. 끄면 채팅이 다 쓰는 즉시 bb가 그 내용을 숨깁니다."
 }
 }

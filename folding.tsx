@@ -27,6 +27,7 @@ export function WordsInSight() {
   const sdk = useSdk();
   const { providers } = useProviders();
   const [keep, setKeep] = useStored("keep-unread", true);
+  const [words, setWords] = useStored("words-between", true);
   const [shown, setShown] = useState<Shown | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -60,6 +61,7 @@ export function WordsInSight() {
   return (
     <div className="-mx-2 grid gap-1 @min-[820px]:grid-cols-2">
       <Toggle on={keep} set={setKeep} name={tr("Ждать, пока я прочитаю")} about={tr("Если агент закончил, а сообщение чата ещё не прочитано, оно остаётся на экране. Новое появляется ниже.")} />
+      <Toggle on={words} set={setWords} name={tr("Показывать слова между командами")} about={tr("То, что чат пишет по ходу работы, остаётся в переписке. Без этого bb прячет эти слова, как только чат их допишет.")} />
       {shown !== null && folding.length > 0 ? (
         <Toggle on={open} set={(on) => void turn(on)} disabled={busy} name={tr("Не сворачивать готовые ответы")} about={tr("В чатах {0} видно всё, что чат написал по ходу работы, а не только последние слова.", namesOf(folding.map((p) => p.displayName)))} />
       ) : null}

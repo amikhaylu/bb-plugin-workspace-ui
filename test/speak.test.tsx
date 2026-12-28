@@ -224,3 +224,11 @@ test("news of agents: bb's word after a name is said, names of chats and reports
   stop = undefined;
   expect(document.body.innerHTML).toBe(was);
 });
+
+test("a chat's thoughts are its own, also in the hint of their line", async () => {
+  const thought = (text: string) => `<span title="${text}"><span data-motion="shine">${text}</span></span>`;
+  document.body.innerHTML = thought("Updated the table") + thought("Settings") + '<b title="Updated the table">x</b>';
+  stop = speakOn(document, speaker);
+  await settle();
+  expect(Array.from(document.querySelectorAll("[title]"), (e) => e.getAttribute("title"))).toEqual(["Updated the table", "Настройки", "Обновлено the table"]);
+});

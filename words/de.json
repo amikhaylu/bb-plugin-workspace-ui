@@ -7094,6 +7094,8 @@
 "From bb and its plugins": "Von bb und seinen Plugins",
 "Work everywhere while the plugin itself is on": "Funktionieren überall, solange das Plugin eingeschaltet ist",
 "A new version is out": "Eine neue Version ist da",
-"A new version is out, but it needs a newer bb: update bb first": "Eine neue Version ist da, braucht aber ein neueres bb: Aktualisiere zuerst bb"
+"A new version is out, but it needs a newer bb: update bb first": "Eine neue Version ist da, braucht aber ein neueres bb: Aktualisiere zuerst bb",
+"Show the words between commands": "Worte zwischen den Befehlen zeigen",
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Was der Chat während der Arbeit schreibt, bleibt in der Unterhaltung. Ohne das blendet bb diese Worte aus, sobald der Chat sie fertig geschrieben hat."
 }
 }
