@@ -34,6 +34,7 @@ import { HELPER_TITLE } from "./helper";
 import { colorOf, LookEditor } from "./look";
 import { readScene, SCENE, SceneEditor, useSceneVars, type Scene } from "./scene";
 import { Corner } from "./corner";
+import { useRead, useReadAgents } from "./seen";
 import { lampsOf } from "./star";
 import { LanguageHint } from "./tongue";
 import { useOnest } from "./fonts";
@@ -62,7 +63,7 @@ import { roleName, taskOf, type RoleId } from "./roles";
 import { FoundMessages } from "./messages";
 import { besideTab, groupTabs, neighbour, setDrawn, setTabs, useTabs, visit } from "./tabs";
 import type { Look, Looks, rpcContract } from "./server";
-import { ago, buildTree, descendants, groupByPlace, isNews, needsYou, rank, stateOf, touched, type State, type Place, type Thread, type Tree } from "./model";
+import { ago, buildTree, descendants, groupByPlace, isNew, isNews, needsYou, rank, stateOf, touched, untold, type State, type Place, type Thread, type Tree } from "./model";
 
 const ALL = "all";
 // A plain object: the SDK itself is not there when bb installs from Git.
@@ -208,7 +209,7 @@ function Row(props: {
     : { "data-sidebar-thread-shortcut-target": "", "data-sidebar-thread-id": thread.id };
   const own = stateOf(thread);
   const [state, words]: [State, string] = agent
-    ? [own === "fresh" ? "done" : own, tr(AGENT_WORD[own])]
+    ? [own, tr(AGENT_WORD[own])]
     : chatStatus(thread, props.agents ?? [], shared.now);
   const extra = rowStatus?.label ?? (hasUnsubmittedDraft ? tr("черновик") : null);
   // One line for every chat; the open one says more, and the user may ask for more of all.
@@ -283,6 +284,7 @@ function agentSummary(agents: readonly Thread[]): [State, string] {
   if (count("question") > 0) return ["question", tr("Вопрос у агента: {0}", count("question"))];
   if (count("working") > 0) return ["working", `${plural(count("working"), "агент работает", "агента работают", "агентов работают")}`];
   if (count("error") > 0) return ["error", tr("{0}, с ошибкой: {1}", total, count("error"))];
+  if (count("fresh") > 0) return ["fresh", tr("Новое у агентов: {0}", count("fresh"))];
   return ["done", agents.length === 1 ? tr("1 агент закончил") : tr("{0} закончили", total)];
 }
 
@@ -301,7 +303,7 @@ function Chat({ thread, tree, shared }: { thread: Thread; tree: Tree; shared: Sh
   const [peek, setPeek] = useState(false);
   useEffect(() => setPeek(false), [here]);
   const open = here ? shared.opened.includes(key) : peek;
-  const always = (t: Thread) => stateOf(t) === "question" || t.id === shared.activeThreadId;
+  const always = (t: Thread) => stateOf(t) === "question" || isNew(t) || t.id === shared.activeThreadId;
   const works = (t: Thread) => stateOf(t) === "working";
   // A hundred agents would bury the projects: the rest are on their own page.
   const shown = here || open ? agents.filter((t, i) => always(t) || (i < SOME && (open || works(t)))) : [];
@@ -710,7 +712,7 @@ function ProjectChats({ ws, shut, shared }: { ws: Workspace; shut: boolean; shar
   const { roots } = ws.tree;
   const team = (t: Thread) => [t, ...descendants(ws.tree, t.id)];
   const here = (t: Thread) => team(t).some((x) => x.id === shared.activeThreadId);
-  const alive = (t: Thread) => team(t).some((x) => ["question", "working"].includes(stateOf(x))) || stateOf(t) === "fresh";
+  const alive = (t: Thread) => team(t).some((x) => ["question", "working", "fresh"].includes(stateOf(x)));
   const shown = roots.filter((t, i) => here(t) || (!shut && (all || i < FEW || alive(t))));
   const rest = roots.length - shown.length;
   return (
@@ -969,6 +971,7 @@ function Workspaces(props: PluginThreadListProps) {
   const [editing, setEditing] = useState(false);
   const [dressing, setDressing] = useState<string | null>(null);
   const sdk = useSdk();
+  const read = useRead();
   const [fresh, setFresh] = useState<string | null>(null);
   const query = queryStore.use();
   const topped = tops.use() > 0;
@@ -1029,7 +1032,12 @@ function Workspaces(props: PluginThreadListProps) {
         threads: own,
         tree,
         waiting: own.filter((t) => needsYou(t, !roots.has(t.id)) && t.id !== activeThreadId),
-        news: tree.roots.filter((t) => isNews(t, descendants(tree, t.id)) && t.id !== activeThreadId),
+        news: tree.roots
+          .flatMap((t) => {
+            const agents = descendants(tree, t.id);
+            return [...(isNews(t, agents) ? [t] : []), ...untold(agents)];
+          })
+          .filter((t) => t.id !== activeThreadId),
         working: own.filter((t) => stateOf(t) === "working").length,
       };
     });
@@ -1112,6 +1120,7 @@ function Workspaces(props: PluginThreadListProps) {
 
   const names = new Map(workspaces.map((ws) => [ws.project.id, ws.name]));
   const needle = query.trim().toLocaleLowerCase();
+  const unread = threads.filter((t) => t.isUnread && !t.isHidden && !t.isArchived);
   const found = needle
     ? visible.filter((t) => `${t.displayTitle} ${(t.parentThreadId && crew.who(t) && roleName(crew.who(t)!)) || ""} ${t.environment?.branchName ?? ""} ${names.get(t.projectId) ?? ""}`.toLocaleLowerCase().includes(needle))
     : null;
@@ -1191,9 +1200,10 @@ function Workspaces(props: PluginThreadListProps) {
   /** A row shown away from its project says whose it is. */
   const away = (t: Thread) => {
     const ws = byProject.get(t.projectId);
-    return <Row key={t.id} thread={t} shared={shared} copy note={ws?.name} mark={ws ? <Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /> : undefined} />;
+    return <Row key={t.id} thread={t} shared={shared} agents={ws && descendants(ws.tree, t.id)} copy note={ws?.name} mark={ws ? <Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /> : undefined} />;
   };
   const look: Deed[] = [
+    ...(unread.length > 0 ? [{ icon: "Check", words: tr("Отметить всё прочитанным"), run: () => read(unread) } as const] : []),
     { icon: "SlidersHorizontal", words: tr("Вид окна"), run: () => setTuning(true) },
     { icon: "Info", words: tr("Как здесь всё устроено"), run: () => setHelp(true) },
   ];
@@ -1255,7 +1265,14 @@ function Workspaces(props: PluginThreadListProps) {
             : inbox.map(([title, items]) =>
                 items.length > 0 ? (
                   <section key={title} className="ws-glass mb-2 rounded-xl p-1">
-                    <h2 className="flex h-8 items-center px-2 text-sm font-semibold text-foreground">{title}</h2>
+                    <h2 className="flex h-8 items-center px-2 text-sm font-semibold text-foreground">
+                      <span className="min-w-0 flex-1 truncate">{title}</span>
+                      {title === tr("Новые ответы") ? (
+                        <button type="button" aria-label={tr("Отметить всё прочитанным")} title={tr("Отметить всё прочитанным")} onClick={() => read(unread)} className={cx(iconButton, "-mr-1 size-7")}>
+                          <Icon name="Check" className="size-4" />
+                        </button>
+                      ) : null}
+                    </h2>
                     {items.map(({ t }) => away(t))}
                   </section>
                 ) : null,
@@ -1386,6 +1403,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
   const lang = useLang();
   useDoor(threadId);
   const { threads, projects, status } = useSidebarThreads();
+  useReadAgents(threads, threadId);
   const { looks } = useLooks();
   const helper = useHelper();
   const [selected] = useStored<string>("selected", ALL);
@@ -1430,10 +1448,9 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
   /** What a tab is and does: a main chat, an agent, or a plain chat. */
   const about = (thread: Thread): { role: string; who?: RoleId; agents: number; state: State; words: string } => {
     if (thread.parentThreadId && byId.has(thread.parentThreadId)) {
-      const own = stateOf(thread);
-      const state = own === "fresh" ? "done" : own;
+      const state = stateOf(thread);
       const who = crew.who(thread) ?? "worker";
-      return { role: roleName(who), who, agents: 0, state, words: tr(AGENT_WORD[own]) };
+      return { role: roleName(who), who, agents: 0, state, words: tr(AGENT_WORD[state]) };
     }
     const tree = trees.get(thread.projectId);
     const agents = tree ? descendants(tree, thread.id) : [];

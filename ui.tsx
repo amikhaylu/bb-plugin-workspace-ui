@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentProps, type CSS
 import { experimental_Icon as Icon, useRealtime, useRpc, type PluginSidebarProject } from "@get-bb/plugin-sdk/app";
 import { EMPTY, type Board } from "./board";
 import { COLORS } from "./colors";
-import { ago, stateOf, touched, type State, type Thread } from "./model";
+import { ago, isNew, stateOf, touched, type State, type Thread } from "./model";
 import type { Look, Looks, rpcContract } from "./server";
 
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
@@ -179,14 +179,16 @@ export function chatStatus(thread: Thread, agents: readonly Thread[], now: numbe
   if (state === "error") return [state, tr("Ошибка, {0}", when)];
   const busy = agents.filter((t) => stateOf(t) === "working").length;
   if (busy > 0) return ["working", tr("Ждёт своих агентов")];
-  return state === "fresh" ? [state, tr("Новый ответ, {0}", when)] : [state, tr("Ответил {0}", when)];
+  if (state === "fresh") return [state, tr("Новый ответ, {0}", when)];
+  const fresh = agents.filter(isNew).length;
+  return fresh > 0 ? ["fresh", tr("Новое у агентов: {0}", fresh)] : [state, tr("Ответил {0}", when)];
 }
 
 export const AGENT_WORD: Record<State, string> = {
   question: "есть вопрос",
   error: "ошибка",
   working: "работает",
-  fresh: "готово",
+  fresh: "готово, не прочитано",
   done: "готово",
 };
 

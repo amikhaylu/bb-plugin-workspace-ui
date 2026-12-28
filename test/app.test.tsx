@@ -76,7 +76,9 @@ test("finished agents fold away and never ask for the user", async () => {
   const ui = await show([thread("main", "Main"), agent("a", { indicator: "unread-success", isUnread: true }), agent("b")]);
   expect(rows(ui.container)).toEqual(["main"]);
   expect(ui.queryByText("Ждёт вас")).toBeNull();
-  fireEvent.click(ui.getByText("2 агента закончили"));
+  // The agent's answer nobody has seen is news of its chat, not a question.
+  ui.getByText("Новые ответы");
+  fireEvent.click(ui.getByRole("button", { name: "Новое у агентов: 1" }));
   expect(rows(ui.container)).toHaveLength(3);
   expect(ui.getByText("Вся команда").closest("button")!.title).toMatch(/Писать им не нужно/);
 });

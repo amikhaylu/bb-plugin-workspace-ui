@@ -7154,6 +7154,9 @@
 "A new version is out": "Yeni sürüm çıktı",
 "A new version is out, but it needs a newer bb: update bb first": "Yeni sürüm çıktı, ancak daha yeni bir bb gerekiyor: önce bb’yi güncelleyin",
 "Show the words between commands": "Komutlar arasındaki sözleri göster",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Sohbetin çalışırken yazdıkları konuşmada kalır. Bu kapalıyken bb, sohbet yazmayı bitirir bitirmez bu sözleri gizler."
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "Sohbetin çalışırken yazdıkları konuşmada kalır. Bu kapalıyken bb, sohbet yazmayı bitirir bitirmez bu sözleri gizler.",
+"New from agents: {0}": "Ajanlardan yeni: {0}",
+"Mark all as read": "Tümünü okundu işaretle",
+"done, not read yet": "bitti, henüz okunmadı"
 }
 }

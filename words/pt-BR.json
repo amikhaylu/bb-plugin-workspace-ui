@@ -7230,6 +7230,9 @@
 "A new version is out": "Uma nova versão foi lançada",
 "A new version is out, but it needs a newer bb: update bb first": "Saiu uma nova versão, mas ela precisa de um bb mais novo: atualize o bb primeiro",
 "Show the words between commands": "Mostrar as palavras entre comandos",
-"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "O que o chat escreve enquanto trabalha fica na conversa. Sem isso, o bb oculta essas palavras assim que o chat termina de escrevê-las."
+"What the chat writes while it works stays in the conversation. Without this, bb hides those words as soon as the chat has finished writing them.": "O que o chat escreve enquanto trabalha fica na conversa. Sem isso, o bb oculta essas palavras assim que o chat termina de escrevê-las.",
+"New from agents: {0}": "Novidades dos agentes: {0}",
+"Mark all as read": "Marcar tudo como lido",
+"done, not read yet": "pronto, ainda não lido"
 }
 }

@@ -5,7 +5,7 @@ import { experimental_useSidebarThreads as useSidebarThreads } from "@get-bb/plu
 import { arrange, flat } from "./board";
 import { useLang } from "./follow";
 import { tr } from "./lang";
-import { buildTree, descendants, isNews, needsYou, stateOf, touched, type State, type Thread } from "./model";
+import { buildTree, descendants, isNews, needsYou, stateOf, touched, untold, type State, type Thread } from "./model";
 import { chatStatus, dress, useBoard, useHelper, useLooks, type Dressed } from "./ui";
 
 export type Lane = "waits" | "works" | "news" | "done";
@@ -26,7 +26,8 @@ export interface Item {
   agents: Thread[];
   /** Agents at work now. */
   busy: number;
-  /** The chat to open: an agent's question is answered in the agent's own. */
+  /** The chat to open: an agent's question is answered in the agent's own, and
+   * so is read an answer the main chat was not told of. */
   target: Thread;
 }
 
@@ -42,7 +43,10 @@ export function itemsOf(threads: readonly Thread[], list: readonly Dressed[], he
       if (needsYou(thread, false)) return { ...base, lane: "waits", state, words };
       const asking = agents.find((t) => needsYou(t, true));
       if (asking) return { ...base, lane: "waits", state: "question", words: tr("Вопрос у агента"), target: asking };
-      return { ...base, state, words, lane: state === "working" ? "works" : isNews(thread, agents) ? "news" : "done" };
+      if (state === "working") return { ...base, state, words, lane: "works" };
+      if (isNews(thread, agents)) return { ...base, state, words, lane: "news" };
+      const own = untold(agents)[0];
+      return own ? { ...base, state, words, lane: "news", target: own } : { ...base, state, words, lane: "done" };
     });
   });
   return items.sort((a, b) => touched(b.thread) - touched(a.thread));

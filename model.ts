@@ -18,7 +18,9 @@ export function stateOf(t: Thread): State {
   if (isWorking(t)) return "working";
   if (t.status === "error" || t.indicator === "unread-error" || t.queuedWork === "failed")
     return "error";
-  return t.indicator === "unread-success" ? "fresh" : "done";
+  // bb gives the "unread" indicator to main chats only, yet lights the dot on
+  // its icon for an agent's chat as well: that one is known by isUnread.
+  return t.indicator === "unread-success" || (t.isUnread && t.status === "idle") ? "fresh" : "done";
 }
 
 /** Whether the chat stands still until the user acts: an open question, or a
@@ -28,10 +30,25 @@ export function needsYou(t: Thread, isAgent: boolean) {
   return stateOf(t) === "question" || (!isAgent && t.indicator === "unread-error" && !isWorking(t));
 }
 
-/** An answer the user has not opened yet. A chat whose agents still work has
- * only reported on the way, so it is not news. */
+/** An agent's chat that keeps the dot on bb's icon lit. */
+export const isNew = (t: Thread) => t.isUnread && (stateOf(t) === "fresh" || stateOf(t) === "error");
+/** Whether the main chat was told how the agent ended: then reading the main
+ * chat is enough. Not so for what the user has marked as unread by hand, which
+ * has no reading time at all. */
+export const isTold = (t: Thread) => t.lastReadAt !== null && (t.parentNotifications === "auto" || (t.parentNotifications === "stuck" && t.status === "error"));
+
+/** An answer the user has not opened yet, the chat's own or its agents'. A chat
+ * whose agents still work has only reported on the way, so it is not news. */
 export function isNews(t: Thread, agents: readonly Thread[]) {
-  return stateOf(t) === "fresh" && !agents.some((a) => stateOf(a) === "working");
+  if ([t, ...agents].some((a) => stateOf(a) === "working") || needsYou(t, false)) return false;
+  return stateOf(t) === "fresh" || agents.some((a) => isNew(a) && isTold(a));
+}
+/** Agents whose own chat has to be opened. */
+export const untold = (agents: readonly Thread[]) => agents.filter((a) => isNew(a) && !isTold(a));
+
+/** The agents that are read together with their main chat. */
+export function readWith(main: Thread, agents: readonly Thread[]): Thread[] {
+  return main.isUnread ? [] : agents.filter((a) => isNew(a) && isTold(a));
 }
 
 export interface Tree {

@@ -194,7 +194,7 @@ function DoneRow({ thread, crew, now, open, toggle, from }: CardProps) {
         </span>
         {from ? <span title={from} className="hidden w-44 shrink-0 truncate text-xs text-foreground/75 @min-[720px]:block">{from}</span> : null}
         {by ? <span title={model ?? undefined} className={cx("hidden shrink-0 truncate text-xs text-foreground/75 @min-[560px]:block", from ? "w-24" : "max-w-32")}>{by}</span> : null}
-        <Sign state={own === "fresh" ? "done" : own} words={tr(AGENT_WORD[own])} time={ago(touched(thread), now)} />
+        <Sign state={own} words={tr(AGENT_WORD[own])} time={ago(touched(thread), now)} />
       </button>
       {open ? <AgentDetails thread={thread} role={role} task={crew.task(thread)} setRole={(next) => crew.setRole(thread, next)} /> : null}
     </li>
