@@ -103,9 +103,9 @@ test("a ready-made look is one click, and the examples switch things", async () 
   expect(stored("scene")).toEqual(LOOKS.find(([name]) => name === "Океан")![1]);
   expect(ui.getByRole("button", { name: "Океан" }).getAttribute("aria-pressed")).toBe("true");
   // Transparency is the user's own: a ready colour leaves it as it was.
-  fireEvent.change(ui.getByRole("slider", { name: /Прозрачность/ }), { target: { value: "90" } });
+  fireEvent.change(ui.getByRole("slider", { name: /Прозрачность/ }), { target: { value: "60" } });
   fireEvent.click(ui.getByRole("button", { name: "Океан" }));
-  expect(stored("scene")).toMatchObject({ cards: 10 });
+  expect(stored("scene")).toMatchObject({ cards: 40 });
   expect(ui.getByRole("button", { name: "Океан" }).getAttribute("aria-pressed")).toBe("true");
   // Colours that blend are there for the glass only, and bb's own look has none.
   expect(ui.queryByText("Переливы")).toBeNull();

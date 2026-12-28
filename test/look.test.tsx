@@ -90,13 +90,15 @@ test("only emoji become icons", () => {
 test("the backdrop and the panel are tuned apart, and go back to the usual", async () => {
   const { ui } = await panel();
   const css = (name: string) => document.documentElement.style.getPropertyValue(name);
-  expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel-turn"), css("--ws-fill")]).toEqual(["var(--ws-tint)", "1", "1", "1"]);
+  expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel-turn"), css("--ws-fill")]).toEqual(["var(--ws-tint)", "1", "1", "0.333"]);
   const dots = ui.getByRole("button", { name: "Группы, вид и подсказки" });
   fireEvent.click(dots);
   fireEvent.click(ui.getByRole("menuitem", { name: "Вид окна" }));
   // Plates are the usual until the slider moves, then solid or an outline.
   const clear = () => ui.getByRole("slider", { name: /Прозрачность/ }) as HTMLInputElement;
-  expect([clear().value, css("--ws-fill")]).toEqual(["70", "1"]);
+  expect([clear().value, css("--ws-fill")]).toEqual(["90", "0.333"]);
+  fireEvent.change(clear(), { target: { value: "70" } });
+  expect(css("--ws-fill")).toBe("1");
   fireEvent.change(clear(), { target: { value: "100" } });
   expect(css("--ws-fill")).toBe("0");
   fireEvent.click(ui.getByRole("radio", { name: /^Стекло/ }));
@@ -110,7 +112,7 @@ test("the backdrop and the panel are tuned apart, and go back to the usual", asy
   expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel"), css("--ws-panel-k")]).toEqual(["#0e7490", "1", "#ff0000", "0"]);
   fireEvent.click(ui.getByRole("button", { name: "Общее" }));
   fireEvent.click(ui.getByText("Сбросить всё"));
-  expect([css("--ws-back"), css("--ws-panel"), css("--ws-panel-k"), css("--ws-fill")]).toEqual(["var(--ws-tint)", "var(--ws-tint)", "1", "1"]);
+  expect([css("--ws-back"), css("--ws-panel"), css("--ws-panel-k"), css("--ws-fill")]).toEqual(["var(--ws-tint)", "var(--ws-tint)", "1", "0.333"]);
   fireEvent.keyDown(ui.getByText("Сбросить всё"), { key: "Escape" });
   expect(ui.queryByText("Сбросить всё")).toBeNull();
   expect(document.activeElement).toBe(dots);

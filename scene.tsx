@@ -22,7 +22,7 @@ export interface Scene {
   cards: number;
 }
 const SIDE: Side = { color: null, power: 70, play: 50 };
-export const SCENE: Scene = { back: SIDE, panel: SIDE, cards: 30 };
+export const SCENE: Scene = { back: SIDE, panel: SIDE, cards: 10 };
 
 const share = (value: unknown, usual: number) => (typeof value === "number" && value >= 0 && value <= 100 ? value : usual);
 const side = (raw: Partial<Side> | undefined): Side => ({
@@ -33,10 +33,12 @@ const side = (raw: Partial<Side> | undefined): Side => ({
 /** What was stored, with anything odd put back to the usual. */
 export const readScene = (raw: Partial<Scene> | null): Scene => ({ back: side(raw?.back), panel: side(raw?.panel), cards: share(raw?.cards, SCENE.cards) });
 
-/** How much of its colour a plate has: 1 is the usual, 0 leaves only its edge. */
-const fill = (cards: number) => (cards <= SCENE.cards ? cards / SCENE.cards : 1 + (1.2 * (cards - SCENE.cards)) / (100 - SCENE.cards));
+/** How much of its colour a plate has: 0 leaves only its edge, 1 is the look the
+ * stylesheets are written for. That one sits here on the scale, whatever the default is. */
+const FULL = 30;
+const fill = (cards: number) => (cards <= FULL ? cards / FULL : 1 + (1.2 * (cards - FULL)) / (100 - FULL));
 
-/** The stylesheets multiply by these: 1 is the usual look. */
+/** The stylesheets multiply by these. */
 export function sceneVars(scene: Scene): Record<string, string> {
   const one = (name: string, s: Side) => ({
     [`--ws-${name}`]: s.color ?? "var(--ws-tint)",
