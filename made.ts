@@ -67,16 +67,29 @@ export function filesIn(command: string, cwd: string | null): string[] {
   const shell = /^\S*sh\s+-\w*c\s+(["'])([\s\S]*)\1$/.exec(command.trim());
   if (shell) return filesIn(shell[1] === "'" ? shell[2]!.replaceAll("'\\''", "'") : shell[2]!.replace(/\\(["\\$`])/g, "$1"), cwd);
   let folder = cwd;
+  /** Folders outside the brackets: what `cd` does inside them stays there. */
+  const outside: (string | null)[] = [];
+  /** `echo` only says its words, until it writes them somewhere. */
+  let says = false;
   /** The command that begins here is `cd`, and its folder comes next. */
   let word: "first" | "folder" | "any" = "first";
   const lies = (path: string) => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : isAbsolute(path) ? path : folder && join(folder, path));
-  return [...command.matchAll(/"([^"\n]+)"|'([^'\n]+)'|((?:\\.|[^\s"'`;|&<>()=])+)|([\n;|&()]+)/g)].flatMap((m) => {
-    if (m[4]) return (word = "first"), [];
+  return [...command.matchAll(/"([^"\n]+)"|'([^'\n]+)'|((?:\\.|[^\s"'`;|&<>()=])+)|([\n;|&()]+)|(>)/g)].flatMap((m) => {
+    if (m[5]) return (says = false), [];
+    if (m[4]) {
+      for (const sign of m[4]) {
+        if (sign === "(") outside.push(folder);
+        if (sign === ")" && outside.length > 0) folder = outside.pop()!;
+      }
+      says = false;
+      return (word = "first"), [];
+    }
     const said = m[1] ?? m[2] ?? m[3]!.replace(/\\(.)/g, "$1");
     const was = word;
     word = was === "first" && said === "cd" ? "folder" : "any";
+    if (was === "first") says = said === "echo" || said === "printf";
     if (was === "folder") return (folder = said.includes("$") || said === "-" ? null : lies(said)), [];
-    if (!kindOf(said)) return [];
+    if (says || !kindOf(said)) return [];
     const whole = said.includes("$") ? null : lies(said);
     return [whole ? plain(whole) : basename(said)];
   });
@@ -128,7 +141,7 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
   const files = new Map<string, { path: string; at: number; kind: Kind }>();
 
   /** Reads on from where the last look ended. */
-  const read = async (threadId: string, still: string | null): Promise<Read> => {
+  const read = async (threadId: string, still: string | null, workspace: string | null): Promise<Read> => {
     const known: Read = told.get(threadId) ?? { seq: 0, all: [], worked: new Set(), still: null };
     if (still && known.still === still) return known;
     for (;;) {
@@ -139,8 +152,9 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
         // What the user has not allowed was not done.
         const done = item?.approvalStatus !== "denied";
         const work = (path: unknown) => typeof path === "string" && known.worked.add(isAbsolute(path) ? plain(path) : basename(path));
+        const changed = (path: unknown) => work(typeof path === "string" && workspace && !isAbsolute(path) ? join(workspace, path) : path);
         if (done && item?.type === "commandExecution" && typeof item.command === "string") filesIn(item.command, typeof item.cwd === "string" && item.cwd ? item.cwd : null).forEach(work);
-        if (done && item?.type === "fileChange" && Array.isArray(item.changes)) for (const change of item.changes as { path?: unknown; movePath?: unknown }[]) [change?.path, change?.movePath].forEach(work);
+        if (done && item?.type === "fileChange" && Array.isArray(item.changes)) for (const change of item.changes as { path?: unknown; movePath?: unknown }[]) [change?.path, change?.movePath].forEach(changed);
         if (item?.type === "agentMessage" && typeof item.text === "string") for (const mention of mentions(item.text)) known.all.push({ ...mention, at: event.createdAt });
       }
       told.set(threadId, known);
@@ -150,8 +164,8 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
       }
     }
   };
-  const readOnce = (threadId: string, still: string | null) => {
-    const going = reading.get(threadId) ?? read(threadId, still).finally(() => reading.delete(threadId));
+  const readOnce = (threadId: string, still: string | null, workspace: string | null) => {
+    const going = reading.get(threadId) ?? read(threadId, still, workspace).finally(() => reading.delete(threadId));
     reading.set(threadId, going);
     return going;
   };
@@ -173,7 +187,7 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
       threads.map((t) =>
         queue(async () => {
           const home: Home = { created: t.createdAt, workspace: (t as { environmentPath?: string | null }).environmentPath ?? null, storage: join(bb.server.experimental_dataDir, "thread-storage", basename(t.id)) };
-          const { all, worked } = await readOnce(t.id, stillOf(t)).catch(() => NOTHING);
+          const { all, worked } = await readOnce(t.id, stillOf(t), home.workspace).catch(() => NOTHING);
           return { id: t.id, family: familyOf(t.id), home, all, worked };
         }),
       ),

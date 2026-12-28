@@ -10,7 +10,7 @@ import type { rpcContract } from "./server";
 
 const tasks = new Map<string, string>();
 const asked = new Set<string>();
-const pulses = new Map<string, { at: number; pulse: Pulse }>();
+const pulses = new Map<string, { at: number; from: number; pulse: Pulse }>();
 let own: Record<string, RoleId> = {};
 
 /** Two bells: a new step of an agent must not redraw the whole list. */
@@ -117,9 +117,11 @@ export function usePulses(agents: readonly Thread[]): (thread: Thread) => Pulse 
     const ask = () => {
       const stale = ids.split(",").filter((id) => Date.now() - (pulses.get(id)?.at ?? 0) > AGAIN - 1000);
       if (document.visibilityState !== "visible" || stale.length === 0) return;
+      const from = Date.now();
       rpc.call("crew_pulse", { threadIds: stale, events: 30 }).then(
         (found) => {
-          for (const [id, pulse] of Object.entries(found)) pulses.set(id, { at: Date.now(), pulse });
+          // An answer slower than the next one brings what is past already.
+          for (const [id, pulse] of Object.entries(found)) if (from >= (pulses.get(id)?.from ?? 0)) pulses.set(id, { at: Date.now(), from, pulse });
           beat.ring();
         },
         () => undefined,

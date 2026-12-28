@@ -243,3 +243,35 @@ test("under a finished agent stands what it reports", async () => {
   expect(rules).toContain('content:"Нашёл две ошибки"');
   expect(rules).not.toContain("Мой вопрос");
 });
+
+test("the restored message is on screen but the new reply below it is not", async () => {
+  const {ui,outline,view,again}=await chat();
+  await again(500);
+  // bb places the metadata above the words inside the final timeline row.
+  const final=row();
+  final.dataset.timelineRowId="said-3";
+  final.innerHTML='<div data-ws-kept="said-2">'+TEXT+'</div><p>Новые слова</p>';
+  const rect=(top:number,bottom:number)=>({top,bottom,height:bottom-top} as DOMRect);
+  final.getBoundingClientRect=()=>rect(0,670);
+  final.firstElementChild!.getBoundingClientRect=()=>rect(0,610);
+  final.lastElementChild!.getBoundingClientRect=()=>rect(610,670);
+  view.visibleMessageIds=["said-3"];
+  view.atLatest=false;
+  outline.user=[...outline.user,report("r",8)];
+  outline.assistant=[...outline.assistant,said("said-3",10)];
+  await again(1000);
+  expect(ui.container.querySelector<HTMLButtonElement>("button.ws-unread")?.title).toBe("said-3");
+});
+
+test("a report while the user is away must leave a way back to unread text even when the visible row is only work", async () => {
+  const {ui,outline,view,again}=await chat();
+  await again(500);
+  // User's wheel cancels automatic holding. A command now fills the viewport.
+  await hand();
+  spot.top=-500;
+  view.visibleMessageIds=[];
+  view.atLatest=false;
+  outline.user=[...outline.user,report("r",8)];
+  await again(1500);
+  expect(ui.container.querySelector<HTMLButtonElement>("button.ws-unread")?.title).toBe("said-2");
+});

@@ -12,8 +12,8 @@ const kept: Board = {
 test("a window that has not read the groups yet does not wipe them", () => {
   const seen = arrange(EMPTY, ["shop", "blog", "trip", "me"]);
   const made = merge(kept, seen, addGroup(seen, "n", "Личные"));
-  expect(made.groups.map((g) => [g.id, g.projects])).toEqual([["n", []], ["w", ["shop", "blog"]], ["h", ["trip"]]]);
-  expect(made.groups[1]!.look).toEqual({ color: 2 });
+  expect(made.groups.map((g) => [g.id, g.projects])).toEqual([["w", ["shop", "blog"]], ["h", ["trip"]], ["n", []]]);
+  expect(made.groups[0]!.look).toEqual({ color: 2 });
   expect(made.loose).toEqual(["me"]);
 });
 

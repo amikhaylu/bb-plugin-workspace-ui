@@ -2,6 +2,7 @@
  * projects, and how much of the models' limits is left. */
 import { useEffect, useState } from "react";
 import { experimental_Icon as Icon, useBbNavigate, useRpc, type PluginHomepageSectionProps } from "@get-bb/plugin-sdk/app";
+import { AddProject, useAddProject } from "./addproject";
 import { useCalmPage } from "./corner";
 import { useLang } from "./follow";
 import { LANES, laneName, useItems, type Item, type Lane } from "./items";
@@ -107,6 +108,7 @@ function Row({ item: { thread, target, ws, state, words }, now }: { item: Item; 
 
 function Projects({ items, list }: { items: Item[]; list: Dressed[] }) {
   const navigate = useBbNavigate();
+  const adding = useAddProject();
   const agents = items.flatMap((i) => i.agents).filter((t) => stateOf(t) === "working").length;
   return (
     <section aria-label={tr("Проекты")} className="ws-glass rounded-2xl p-2">
@@ -150,6 +152,7 @@ function Projects({ items, list }: { items: Item[]; list: Dressed[] }) {
           );
         })}
       </ul>
+      <AddProject adding={adding} className="px-1" />
       <button type="button" onClick={() => navigate.toPluginPanel("agents")} className={cx(quiet, "flex w-full items-center gap-2 px-3 py-2 text-left", focus)}>
         <Icon name="Bot" className="size-4" />
         <span className="flex-1">{agents > 0 ? tr("Сейчас {0}", plural(agents, "агент работает", "агента работают", "агентов работают")) : tr("Сейчас агенты не работают")}</span>

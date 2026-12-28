@@ -46,6 +46,10 @@ function put(threadId: string, next: Left) {
 /** A message as bb draws it, or as kept.tsx does once bb has folded it. */
 const rowOf = (pane: ParentNode, id: string) => pane.querySelector<HTMLElement>(`[data-timeline-row-id="${CSS.escape(id)}"]`) ?? pane.querySelector<HTMLElement>(`[${KEPT}="${CSS.escape(id)}"]`);
 
+/** Answers put back above a message stand in its row, and are not its words. */
+const olderIn = (row: HTMLElement) => Array.from(row.querySelectorAll<HTMLElement>(`[${KEPT}]`));
+const lettersOf = (row: HTMLElement | null) => row && (row.textContent?.length ?? 0) - olderIn(row).reduce((sum, el) => sum + (el.textContent?.length ?? 0), 0);
+
 interface Place extends Spot {
   box: HTMLElement;
   row: HTMLElement;
@@ -56,7 +60,8 @@ function placeOf(pane: ParentNode, id: string): Place | null {
   if (!row || !box) return null;
   const edge = box.getBoundingClientRect();
   const foot = box.querySelector("[data-scroll-footer]")?.getBoundingClientRect().top ?? edge.bottom;
-  const { top, bottom } = row.getBoundingClientRect();
+  const { top: above, bottom } = row.getBoundingClientRect();
+  const top = Math.max(above, ...olderIn(row).map((el) => el.getBoundingClientRect()).flatMap((r) => (r.height > 0 ? r.bottom : [])));
   return { box, row, top: top - edge.top, bottom: bottom - edge.top, room: foot - edge.top - NOTE };
 }
 
@@ -164,7 +169,7 @@ function Watch({ threadId }: { threadId: string }) {
           return at ? isSeen(at) : view.visibleMessageIds.includes(id);
         }),
       );
-      reader.current.look(said, inSight, Date.now(), present, (id) => rowOf(pane, id)?.textContent?.length);
+      reader.current.look(said, inSight, Date.now(), present, (id) => lettersOf(rowOf(pane, id)) ?? undefined);
 
       const last = asked.at(-1);
       const was = (known.current ??= { asked: last?.id, follows: view.atLatest, hold: null });

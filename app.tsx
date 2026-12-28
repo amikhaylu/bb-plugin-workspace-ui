@@ -48,7 +48,8 @@ import { SkillsPage } from "./skills";
 import { groupPlace, pageOf, projectPlace } from "./where";
 import { ResultsPage, ResultsTab, useHasResults } from "./results";
 import { addGroup, flat, moveGroup, moveProject, removeGroup, renameGroup, dressGroup, step, type Board, type Group } from "./board";
-import { useNewChatHere, usePickNewProject } from "./newproject";
+import { chatProject, useNewChatHere, usePickNewProject } from "./newproject";
+import { AddProject, Bound, Lost, useAddProject } from "./addproject";
 import { showFolders } from "./folders";
 import { modelName, useModel } from "./models";
 import { AGENT_WORD, Crown, DOT, HelperMark, Menu, Sign, StateMark, TONE, Tile, chatStatus, cx, dress, focus, groupStyle, iconButton, nameBeside, useBoard, useHelper, useLooks, type Deed, type Dressed } from "./ui";
@@ -1019,9 +1020,14 @@ function Workspaces(props: PluginThreadListProps) {
     if (unpinned) rpc.call("looks_pin", { projectIds: unpinned.split(",") }).catch(() => undefined);
   }, [rpc, unpinned]);
   const navigate = useBbNavigate();
-  usePickNewProject(projects.map((p) => p.id), status === "ready", () => !activeThreadId && document.querySelector("[data-promptbox]") !== null, (id) =>
-    navigate.toCompose({ projectId: id, focusPrompt: true }),
-  );
+  usePickNewProject(projects.map((p) => p.id), status === "ready", () => !activeThreadId && document.querySelector("[data-promptbox]") !== null, (id) => {
+    if (selected !== ALL) setSelected(id);
+    navigate.toCompose({ projectId: id, focusPrompt: true });
+  });
+  const adding = useAddProject((id) => {
+    if (selected !== ALL) setSelected(id);
+    onNavigate();
+  });
 
   const workspaces = useMemo<Workspace[]>(() => {
     const faces = new Map(dress(projects, looks).map((d) => [d.project.id, d]));
@@ -1090,7 +1096,7 @@ function Workspaces(props: PluginThreadListProps) {
   const openChat = activeThreadId === helper.id ? undefined : threads.find((t) => t.id === activeThreadId);
   const worn = activeThreadId ? workspaces.find((ws) => ws.project.id === openChat?.projectId) : current;
   // The project picked in the panel is where the user is; "Все" leaves the open chat's.
-  useNewChatHere((current ?? worn)?.project.id, (projectId) => navigate.toCompose({ projectId, focusPrompt: true }));
+  useNewChatHere(() => current?.project.id ?? chatProject(worn?.project, projects, threads), (projectId) => navigate.toCompose({ projectId, focusPrompt: true }));
   useGlass(material, worn?.color ?? COLORS[0]!);
   useChatLook(chatLook, material);
   useSceneVars(scene);
@@ -1306,6 +1312,7 @@ function Workspaces(props: PluginThreadListProps) {
                 <Icon name="ChevronDown" className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", switching && "rotate-180")} />
               </button>
             </h2>
+            {current ? null : <AddProject adding={adding} small />}
             <Menu
               label={current ? tr("Действия: {0}", current.name) : tr("Группы, вид и подсказки")}
               button={dots}
@@ -1330,6 +1337,7 @@ function Workspaces(props: PluginThreadListProps) {
               }
             />
           </nav>
+          {adding.lost ? <Lost /> : null}
           {switching ? (
             <Switcher board={board} workspaces={workspaces} current={current} pick={pick} close={closeSwitcher} />
           ) : null}
@@ -1479,12 +1487,15 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
     const [state, words] = chatStatus(thread, agents, now);
     return { role: agents.length > 0 ? tr("Главный чат, агентов: {0}", agents.length) : tr("Чат"), agents: agents.length, state, words };
   };
-  const here = selected === ALL || !projects.some((p) => p.id === selected) ? (projectId ?? undefined) : selected;
+  const toNewChat = () => {
+    const picked = projects.find((p) => p.id === selected)?.id;
+    navigate.toCompose({ projectId: picked ?? chatProject(projects.find((p) => p.id === projectId), projects, threads), focusPrompt: true });
+  };
   const close = (id: string) => {
     if (id === threadId) {
       const next = neighbour(order, id);
       if (next) navigate.toThread(next);
-      else navigate.toCompose({ projectId: here, focusPrompt: true });
+      else toNewChat();
     }
     setTabs((all) => all.filter((t) => t.id !== id));
   };
@@ -1650,7 +1661,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
         type="button"
         aria-label={tr("Новый чат")}
         title={tr("Новый чат")}
-        onClick={() => navigate.toCompose({ projectId: here, focusPrompt: true })}
+        onClick={toNewChat}
         className={cx(iconButton, "ml-1 text-foreground/75")}
       >
         <Icon name="Plus" className="size-4" />
@@ -1707,6 +1718,7 @@ export default definePluginApp((app) => {
   });
   app.slots.experimental_threadRail({ id: "unread", component: KeepUnread });
   app.slots.experimental_messageMetadata({ id: "kept", component: Kept });
+  app.composer.customize({ id: "bound", scopes: ["new-thread"], banners: [{ id: "bound", chrome: "bare", component: Bound }] });
   app.composer.customize({ id: "team", scopes: ["thread"], banners: [{ id: "team", chrome: "bare", component: Team }] });
   app.slots.settingsSection({ id: "look", component: Settings });
   // The panel and the start page already say most of what the board does, so it

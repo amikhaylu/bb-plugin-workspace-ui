@@ -79,7 +79,7 @@ export const setDrawn = (ids: readonly string[]) => {
   drawn = ids;
 };
 /** The tab `by` steps from this one, round the ends; from no tab, the first or last. */
-export function besideTab(id: string | null, by: 1 | -1, ids: readonly string[] = drawn): string | null {
+export function besideTab(id: string | null, by: 1 | -1, ids: readonly string[] = drawn.filter((one) => one === id || snapshot().some((t) => t.id === one))): string | null {
   const at = id ? ids.indexOf(id) : -1;
   const next = at < 0 ? (by > 0 ? 0 : ids.length - 1) : (at + by + ids.length) % ids.length;
   return ids[next] === id ? null : (ids[next] ?? null);

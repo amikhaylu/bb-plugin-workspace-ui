@@ -6929,6 +6929,12 @@
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "채팅이 일하는 동안에는 무엇을 하는지 보입니다. 끝나면 생각과 명령은 한 줄로 접히고 답변은 남습니다.",
 "A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "채팅의 답변이 더는 사라지지 않습니다. 도중에 에이전트가 끝나도 제자리에 남습니다",
 "Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "탭이 프로젝트별로 묶입니다. 메인 채팅에는 왕관이 붙고 에이전트는 옆에 작은 아이콘으로 놓입니다",
-"This is an agent of": "이 에이전트가 속한 채팅:"
+"This is an agent of": "이 에이전트가 속한 채팅:",
+"New project": "새 프로젝트",
+"Choose a folder on your computer; it becomes a project": "컴퓨터에서 폴더를 고르면 프로젝트가 됩니다",
+"Choose a folder in the window that opened": "열린 창에서 폴더를 고르세요",
+"The message will go to “{0}”, not to the new project": "메시지가 새 프로젝트가 아니라 ‘{0}’(으)로 갑니다",
+"Write in “{0}”": "‘{0}’에 쓰기",
+"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "프로젝트를 바로 여기서 만드세요. ‘프로젝트’ 옆의 더하기입니다. 첫 메시지는 ‘개인’이 아니라 그 프로젝트로 갑니다"
 }
 }

@@ -99,16 +99,17 @@ export function merge(kept: Board, seen: Board, next: Board): Board {
   };
   const inside = (id: string) => {
     const [a, b, c] = [seen, next, kept].map((board) => (id === LOOSE ? board.loose : (board.groups.find((g) => g.id === id)?.projects ?? [])));
-    // The order is the window's own only if it has changed it.
-    return [...new Set(same(a, b) ? [...c!, ...b!] : [...b!, ...c!])].filter((p) => place(p) === id);
+    return [...new Set([...follow(a!, b!, c!), ...b!])].filter((p) => place(p) === id);
   };
-  const groups = [
+  const mine = new Map(next.groups.map((g) => [g.id, g]));
+  const order = follow(seen.groups.map((g) => g.id), next.groups.map((g) => g.id), kept.groups.map((g) => g.id));
+  const groups = [...new Set([...order, ...stay])]
     // A group another window has removed since does not come back.
-    ...next.groups.filter((g) => there.has(g.id) || !had.has(g.id)),
-    ...kept.groups.filter((g) => !stay.has(g.id) && !had.has(g.id)),
-  ].map((g) => {
-    const [old, now] = [had.get(g.id), there.get(g.id) ?? g];
-    const look = old && same(old.look, g.look) ? now.look : g.look;
+    .filter((id) => (stay.has(id) ? there.has(id) || !had.has(id) : !had.has(id)))
+    .map((id) => {
+    const g = mine.get(id) ?? there.get(id)!;
+    const [old, now] = [had.get(id), there.get(id) ?? g];
+    const look = old ? mixed(old.look, g.look, now.look) : g.look;
     return { id: g.id, name: old?.name === g.name ? now.name : g.name, projects: inside(g.id), ...(look ? { look } : {}) };
   });
   const homes = new Set([LOOSE, ...groups.map((g) => g.id)]);
@@ -116,6 +117,28 @@ export function merge(kept: Board, seen: Board, next: Board): Board {
   return { groups, loose: [...lost, ...inside(LOOSE)] };
 }
 const LOOSE = "";
+
+/** The list as it is kept, with the window's own change from `was` to `now`
+ * done to it: what the window has moved or added stands ahead of what it put it
+ * ahead of. A window that has turned over more than one has its whole order. */
+function follow(was: readonly string[], now: readonly string[], kept: readonly string[]): string[] {
+  const stayed = [was.filter((x) => now.includes(x)), now.filter((x) => was.includes(x))] as const;
+  const without = (x?: string) => same(stayed[0].filter((y) => y !== x), stayed[1].filter((y) => y !== x));
+  const moved = without() ? undefined : stayed[0].find(without);
+  if (moved === undefined && !without()) return [...new Set([...now, ...kept])];
+  const own = now.filter((x) => x === moved || !was.includes(x));
+  const list = kept.filter((x) => !own.includes(x));
+  for (const x of [...own].reverse()) {
+    const next = now.slice(now.indexOf(x) + 1).find((y) => list.includes(y));
+    list.splice(next === undefined ? list.length : list.indexOf(next), 0, x);
+  }
+  return list;
+}
+/** Each part of a look by itself: what the window has not touched stays. */
+function mixed(was: Look = {}, now: Look = {}, kept: Look = {}): Look | undefined {
+  const look = Object.fromEntries((["color", "emoji", "name"] as const).map((key) => [key, same(was[key], now[key]) ? kept[key] : now[key]]).filter(([, value]) => value !== undefined)) as Look;
+  return Object.keys(look).length > 0 ? look : undefined;
+}
 
 export const MOST_GROUPS = 100;
 export const MOST_PROJECTS = 500;

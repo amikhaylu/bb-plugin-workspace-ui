@@ -7153,6 +7153,12 @@
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Sohbet çalışırken ne yaptığını görürsün. Bitince düşünceler ve komutlar tek satırda toplanır, yanıt kalır.",
 "A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Sohbetin yanıtı artık kaybolmuyor: ortasında bir ajan işini bitirse bile yerinde kalıyor",
 "Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Sekmeler projeye göre gruplanır: ana sohbetin tacı vardır, ajanları yanında küçük simgeler olarak durur",
-"This is an agent of": "Bu ajanın sohbeti:"
+"This is an agent of": "Bu ajanın sohbeti:",
+"New project": "Yeni proje",
+"Choose a folder on your computer; it becomes a project": "Bilgisayarınızdan bir klasör seçin, proje olsun",
+"Choose a folder in the window that opened": "Açılan pencerede bir klasör seçin",
+"The message will go to “{0}”, not to the new project": "Mesaj yeni projeye değil, “{0}” içine gidecek",
+"Write in “{0}”": "“{0}” içine yaz",
+"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Projeyi doğrudan burada oluşturun: Projeler’in yanındaki artı. İlk mesajınız Kişisel’e değil, ona gider"
 }
 }

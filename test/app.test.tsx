@@ -7,7 +7,7 @@ import { arrange, EMPTY, moveGroup, moveProject, removeGroup, step, type Board }
 import { COLORS } from "../colors";
 import { keepProjectNames } from "../labels";
 import { modelName } from "../models";
-import { useNewChatHere, usePickNewProject } from "../newproject";
+import { beginProject, chatProject, newestProject, noteWritten, useNewChatHere, usePickNewProject } from "../newproject";
 import { groupTabs, MAX_TABS, neighbour, visit, type Tab } from "../tabs";
 import type { Thread } from "../model";
 
@@ -580,7 +580,7 @@ test("the conversation look can be switched off and leaves nothing behind", asyn
 
 test("a new chat opens in the project the user is in, by click and by keys", async () => {
   const go = vi.fn();
-  const Probe = ({ at }: { at?: string }) => (useNewChatHere(at, go), null);
+  const Probe = ({ at }: { at?: string }) => (useNewChatHere(() => at, go), null);
   const nav = document.createElement("div");
   nav.dataset.bbPlugin = "navigation";
   nav.innerHTML = '<button aria-label="Новый чат (⌘ N)" aria-keyshortcuts="Meta+N"><i></i></button><button aria-label="Главная"></button>';
@@ -601,6 +601,58 @@ test("a new chat opens in the project the user is in, by click and by keys", asy
   await tick();
   expect(go).toHaveBeenCalledTimes(2);
   nav.remove();
+});
+
+test("what has been begun is not lost on the way to a new chat", () => {
+  const all = [{ id: "a", isPersonal: false }, { id: "new", isPersonal: false }, { id: "me", isPersonal: true }];
+  const [a, , me] = all;
+  const chats = [{ projectId: "a" }, { projectId: "me" }];
+  // Nothing begun: a new chat stays where the open one is.
+  expect(chatProject(me, all, chats)).toBe("me");
+  beginProject("new");
+  expect(chatProject(me, all, chats)).toBe("new");
+  expect(chatProject(undefined, all, chats)).toBe("new");
+  expect(chatProject(a, all, chats)).toBe("a");
+  // The first chat of the project is there: from now on it is like the others.
+  expect(newestProject(all, [...chats, { projectId: "new" }])).toBeUndefined();
+  expect(chatProject(me, all, chats)).toBe("me");
+  noteWritten("a", "Половина мысли");
+  expect(chatProject(me, all, chats)).toBe("a");
+  noteWritten("a", " ");
+  expect(chatProject(me, all, chats)).toBe("me");
+});
+
+test("a folder becomes a project, and the message is written in it", async () => {
+  const made: any[] = [];
+  const sdk = {
+    hosts: { list: async () => [{ id: "h", status: "connected" }], pickFolder: async () => ({ path: "/work/Мой сайт/" }) },
+    projects: { create: async (args: any) => (made.push(args), { id: "p2" }) },
+  };
+  const app = await loadPluginApp(() => import("../app"));
+  const ui = renderSlot(app.threadLists[0]!, { activeThreadId: null, activeProjectId: null, isCompactViewport: false, onNavigate: vi.fn(), experimental_scrollElement: document.createElement("div") }, {
+    sidebarThreads: { status: "ready", threads: [thread("solo", "Solo")], projects, sections: [] }, sdk,
+    rpc: { looks_get: () => ({}), looks_pin: () => ({}), board_get: () => EMPTY, helper_get: () => ({ threadId: null }), font_get: () => ({ latin: "", cyrillic: "" }), status: () => ({}) } as any,
+  } as any);
+  fireEvent.click(ui.getByRole("button", { name: "Новый проект" }));
+  await waitFor(() => expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("p2"));
+  expect(made).toEqual([{ name: "Мой сайт", source: { type: "local_path", hostId: "h", path: "/work/Мой сайт/" } }]);
+  beginProject("");
+});
+
+test("a message that would go past the project just added says so", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const bound = app.composerCustomizations.find((c) => c.id === "bound")!.banners![0]!;
+  const all = [...projects, { id: "me", name: "Personal", isPersonal: true, href: "", settingsHref: "" }];
+  const draw = (projectId: string) =>
+    renderSlot(bound as any, {} as any, { composer: { scope: { kind: "new-thread", projectId } }, sidebarThreads: { status: "ready", threads: [], projects: all, sections: [] }, rpc: { looks_get: () => ({}) } } as any);
+  expect(draw("me").container.textContent).toBe("");
+  beginProject("p2");
+  expect(draw("p2").container.textContent).toBe("");
+  const ui = draw("me");
+  expect(ui.container.textContent).toContain("Сообщение уйдёт в «Личное», а не в новый проект");
+  fireEvent.click(ui.getByRole("button", { name: "Писать в «beta»" }));
+  expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("p2");
+  beginProject("");
 });
 
 const place = (id: string, label: string, more: object = {}) => ({

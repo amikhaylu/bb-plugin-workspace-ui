@@ -63,6 +63,9 @@ interface Part {
   busy: boolean;
 }
 const kept = new Map<string, { at: number; version: string; files: Found[] }>();
+/** The questions are numbered: an answer that comes after a newer one is old. */
+let asked = 0;
+const told = new Map<string, number>();
 const heard = new Set<() => void>();
 let rung = 0;
 const ring = () => {
@@ -74,7 +77,7 @@ const hear = (one: () => void) => {
   return () => void heard.delete(one);
 };
 /** For tests: another window starts knowing nothing. */
-export const forgetResults = () => kept.clear();
+export const forgetResults = () => (kept.clear(), told.clear());
 
 const REST = 10_000;
 const AGAIN = 20_000;
@@ -82,12 +85,32 @@ const AGAIN = 20_000;
 const PART = 100;
 
 /** Chats in portions by age: a new chat or a new message touches one portion,
- * and what the others have made is not looked for again. */
+ * and what the others have made is not looked for again. A main chat and its
+ * agents go together, for it names what they have made. */
 export function partsOf(threads: readonly Thread[]): Part[] {
-  const old = [...threads].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1));
+  const byId = new Map(threads.map((t) => [t.id, t]));
+  const mainOf = (t: Thread) => {
+    const seen = new Set([t.id]);
+    for (let up = byId.get(t.parentThreadId ?? ""); up && !seen.has(up.id); up = byId.get(t.parentThreadId ?? "")) (seen.add(up.id), (t = up));
+    return t.id;
+  };
+  const families = new Map<string, Thread[]>();
+  for (const t of [...threads].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))) {
+    const main = mainOf(t);
+    families.set(main, [...(families.get(main) ?? []), t]);
+  }
+  const portions: Thread[][] = [[]];
+  for (const family of families.values()) {
+    if (portions.at(-1)!.length + family.length > PART) portions.push([]);
+    // One work of more chats than may be asked about at once is asked in pieces.
+    for (let i = 0; i < family.length; i += PART) {
+      if (i > 0) portions.push([]);
+      portions.at(-1)!.push(...family.slice(i, i + PART));
+    }
+  }
   const parts: Part[] = [];
-  for (let i = 0; i < old.length; i += PART) {
-    const own = old.slice(i, i + PART);
+  for (const own of portions) {
+    if (own.length === 0) continue;
     parts.unshift({ key: own.map((t) => t.id).join(), version: own.map((t) => `${t.latestAttentionAt}${t.status}`).join(), busy: own.some(isWorking) });
   }
   return parts;
@@ -124,8 +147,11 @@ export function useResults(threads: readonly Thread[]): Found[] | undefined {
       for (const part of now.current) {
         const last = kept.get(part.key);
         if (!here || (last && last.version === part.version && !(again && part.busy))) continue;
+        const number = ++asked;
         try {
           const files = await rpc.call("results", { threadIds: part.key.split(",") });
+          if (number < (told.get(part.key) ?? 0)) continue;
+          told.set(part.key, number);
           kept.set(part.key, { at: Date.now(), version: part.version, files });
           ring();
         } catch {
@@ -138,17 +164,21 @@ export function useResults(threads: readonly Thread[]): Found[] | undefined {
     const rest = Math.max(0, ...now.current.map((p) => kept.get(p.key)).map((last) => (last ? last.at + REST - Date.now() : 0)));
     const soon = setTimeout(() => void ask(false), first ? 0 : rest);
     const timer = now.current.some((p) => p.busy) ? setInterval(() => void ask(true), AGAIN) : undefined;
+    // A window out of sight asks nothing, and makes up for it when it is back.
+    const back = () => void ask(false);
+    document.addEventListener("visibilitychange", back);
     return () => {
       here = false;
+      document.removeEventListener("visibilitychange", back);
       clearTimeout(soon);
       clearInterval(timer);
     };
   }, [rpc, sign]);
   const portions = parts.map((p) => kept.get(p.key)?.files).filter((files) => files !== undefined);
-  const told = useRef<{ portions: Found[][]; all: Found[] }>(undefined);
-  if (!told.current || told.current.portions.length !== portions.length || portions.some((f, i) => told.current!.portions[i] !== f)) told.current = { portions, all: portions.length ? joined(portions) : [] };
+  const list = useRef<{ portions: Found[][]; all: Found[] }>(undefined);
+  if (!list.current || list.current.portions.length !== portions.length || portions.some((f, i) => list.current!.portions[i] !== f)) list.current = { portions, all: portions.length ? joined(portions) : [] };
   if (threads.length === 0) return NONE;
-  return portions.length ? told.current.all : undefined;
+  return portions.length ? list.current.all : undefined;
 }
 const NONE: Found[] = [];
 

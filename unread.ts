@@ -91,7 +91,12 @@ export function pushed(said: readonly Said[], reports: readonly Said[]): Readonl
 export function leftOut(unread: readonly Said[], visible: readonly Said[], moved: ReadonlySet<string>, atLatest: boolean, topOf: (id: string) => number | undefined = () => undefined): Left {
   const inSight = new Set(visible.map((m) => m.id));
   const away = unread.filter((m) => !inSight.has(m.id));
-  if (visible.length === 0 || away.length === 0) return NOTHING;
+  if (away.length === 0) return NOTHING;
+  if (visible.length === 0) {
+    // Commands alone are in sight: only what is drawn can tell where it is.
+    const drawn = away.flatMap((m) => ({ m, at: topOf(m.id) })).filter((x) => x.at !== undefined);
+    return { above: drawn.filter((x) => x.at! < 0 && moved.has(x.m.id)).map((x) => x.m), below: atLatest ? [] : drawn.filter((x) => x.at! >= 0).map((x) => x.m) };
+  }
   const top = Math.min(...visible.map((m) => m.messageSeq));
   const isUp = (m: Said) => (topOf(m.id) ?? m.messageSeq - top) < 0;
   return {

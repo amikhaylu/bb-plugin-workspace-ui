@@ -3,10 +3,10 @@ The sidebar lists your projects instead of one long run of chats. All of bb can 
 ## What you get
 
 - **One calm column.** Search through titles and messages, new chat, agents, results, skills, and below them your projects with their chats.
-- **Projects and groups.** Groups such as Work and Home, in your order. Each has its own name, color and icon.
+- **Projects and groups.** The plus adds a folder as a project. Groups such as Work and Home, in your order, each with its own name, color and icon.
 - **Signs instead of words.** A blinking dot means work in progress, a blue dot a new answer, a question mark that a chat waits for you, an exclamation mark an error.
-- **Start page.** Under the composer: what waits for you, running work, new answers, the latest results, your projects and what is left of your model limits.
-- **Board.** Opens from the start page. A column for each project, a card for each chat.
+- **Start page.** What waits for you, running work, new answers, the latest results, your projects and what is left of your model limits.
+- **Board.** A column for each project, a card for each chat.
 - **Tabs.** Open chats in the header, grouped by project. Ctrl+Tab switches.
 - **Team of the chat.** Above the message field you see which agents work for this chat, who each one is (backend developer, tester, designer), its model and what it does right now. A tab beside the chat shows the steps and the last answer of each, with search and filters for a hundred agents.
 - **Agents page.** The teams of all chats on one page. Correct an agent's role or model, stop it, or archive finished ones.

@@ -3,7 +3,7 @@
  * own: nothing is written into the user's repositories. What the user keeps
  * elsewhere on the computer is shown and may be given further, never moved. */
 import { createHash, randomBytes } from "node:crypto";
-import { copyFile, mkdir, readdir, readFile, rename, rm, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rm, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join } from "node:path";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
@@ -27,8 +27,9 @@ export const itemSchema = z.object({
   from: z.string().nullable(),
 });
 export const findSchema = z.object({ path: z.string().max(1000), kind: kindSchema, name: z.string(), about: z.string() });
-/** `path`: where the user keeps the file; null for what is kept here. */
-const entrySchema = itemSchema.extend({ path: z.string().nullable() });
+/** `path`: where the user keeps the file; null for what is kept here, in the
+ * folder `dir`, or in one named after the id. */
+const entrySchema = itemSchema.extend({ path: z.string().nullable(), dir: z.string().regex(/^k_[\da-f]+\.[\da-f]+$/).optional().catch(undefined) });
 type Entry = z.infer<typeof entrySchema>;
 
 const FRESH = 30_000;
@@ -40,11 +41,14 @@ const idOf = (path: string) => `f_${createHash("sha256").update(path).digest("he
 export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedir()) {
   const root = () => bb.storage.experimental_directory();
   let kept: Entry[] = [];
-  const fileOf = (e: Entry) => e.path ?? join(root(), "library", e.id, e.kind === "skill" ? "SKILL.md" : "agent.md");
+  const folderFor = (e: Pick<Entry, "id" | "dir">) => join(root(), "library", e.dir ?? e.id);
+  const fileOf = (e: Entry) => e.path ?? join(folderFor(e), e.kind === "skill" ? "SKILL.md" : "agent.md");
   /** bb takes 256 KB of one value at most. A bigger collection lies in parts,
    * and `library` names them. It is written last and the old parts go after
    * it, so whatever fails, the list is the old one or the new one whole. */
   let lying: string[] = [];
+  /** Parts that could not be read this time stay in the list for the next. */
+  let missing: string[] = [];
   const drop = (names: readonly string[]) => Promise.all(names.map((name) => bb.storage.kv.delete(name).catch(() => undefined)));
   const write = async (all: readonly Entry[]) => {
     const parts: Entry[][] = [[]];
@@ -58,10 +62,10 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
       size += more;
       parts.at(-1)!.push(e);
     }
-    const names = parts.length > 1 ? parts.map(() => `library:${randomBytes(6).toString("hex")}`) : [];
+    const names = parts.length > 1 || missing.length > 0 ? parts.map(() => `library:${randomBytes(6).toString("hex")}`) : [];
     try {
       for (const [n, name] of names.entries()) await bb.storage.kv.set(name, parts[n]);
-      await bb.storage.kv.set("library", names.length > 0 ? { parts: names } : parts[0]);
+      await bb.storage.kv.set("library", names.length > 0 ? { parts: [...names, ...missing] } : parts[0]);
     } catch (error) {
       await drop(names);
       throw error;
@@ -70,20 +74,27 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
     lying = names;
     await drop(old);
   };
+  /** Folders a change has made, and those nothing needs once it is written. */
+  let brought: string[] = [];
+  let spent: string[] = [];
+  const clear = (folders: readonly string[]) => Promise.all(folders.map((folder) => rm(folder, { recursive: true, force: true }).catch(() => undefined)));
   let queue: Promise<unknown> = Promise.resolve();
   const change = <T>(deed: () => Promise<T>): Promise<T> => {
     const next = queue.then(async () => {
       const before = kept;
+      [brought, spent] = [[], []];
       // What was done before something failed is kept too.
       try {
         return await deed();
       } finally {
         if (kept !== before) {
           // The window shows what will be there after a restart, and no more.
-          await write(kept).catch((error: unknown) => {
+          await write(kept).catch(async (error: unknown) => {
             kept = before;
+            await clear(brought);
             throw error;
           });
+          await clear(spent);
           bb.realtime.publish("library", null);
         }
       }
@@ -176,29 +187,30 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
   const put = async (find: Pick<Entry, "kind" | "name" | "about" | "from">, places: readonly string[], bring: (to: string) => Promise<unknown>) => {
     const known = kept.find((e) => e.path === null && e.kind === find.kind && (find.from ? e.from === find.from : e.from === null && e.name === find.name));
     const id = known?.id ?? `k_${randomBytes(8).toString("hex")}`;
-    const to = join(root(), "library", id);
-    const fresh = `${to}.new`;
-    await rm(fresh, { recursive: true, force: true });
+    // A new version lies beside the old one until the list is written.
+    const dir = known ? `${id}.${randomBytes(4).toString("hex")}` : undefined;
+    const to = folderFor({ id, dir });
     try {
-      await bring(fresh);
+      await bring(to);
     } catch (error) {
-      await rm(fresh, { recursive: true, force: true });
+      await clear([to]);
       throw error;
     }
-    await rm(to, { recursive: true, force: true });
-    await rename(fresh, to);
+    brought.push(to);
+    if (known) spent.push(folderFor(known));
     const all = [...new Set([...(known?.places ?? []), ...places])];
-    const next: Entry = { id, kind: find.kind, name: oneLine(find.name, 80), about: oneLine(find.about, 1024), places: all.includes(ALL) ? [ALL] : all, home: null, readers: [], from: find.from, path: null };
+    const next: Entry = { id, kind: find.kind, name: oneLine(find.name, 80), about: oneLine(find.about, 1024), places: all.includes(ALL) ? [ALL] : all, home: null, readers: [], from: find.from, path: null, ...(dir ? { dir } : {}) };
     kept = known ? kept.map((e) => (e === known ? next : e)) : [...kept, next];
     return next;
   };
 
-  const strip = ({ path: _, ...item }: Entry): Item => item;
+  const strip = ({ path: _, dir: __, ...item }: Entry): Item => item;
   const lib = {
     async start() {
       const head = await bb.storage.kv.get("library");
-      const names = Array.isArray(head) ? [] : (z.object({ parts: z.array(z.string()) }).safeParse(head).data?.parts ?? []);
-      const parts = Array.isArray(head) ? [head] : await Promise.all(names.map((name) => bb.storage.kv.get(name)));
+      // Only the parts written here: what else a damaged list names is not the library's.
+      const names = Array.isArray(head) ? [] : (z.object({ parts: z.array(z.unknown()) }).safeParse(head).data?.parts ?? []).filter((name): name is string => typeof name === "string" && /^library:./.test(name));
+      const parts = Array.isArray(head) ? [head] : await Promise.all(names.map((name) => Promise.resolve().then(() => bb.storage.kv.get(name)).catch(() => (missing.push(name), undefined))));
       // A part that cannot be read is left where it is.
       lying = names.filter((_, n) => Array.isArray(parts[n]));
       // One record of another shape does not cost the others.
@@ -226,14 +238,13 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
       });
     },
     async remove(id: string) {
-      const gone = await change(async () => {
-        const entry = kept.find((e) => e.id === id);
+      return change(async () => {
+        const gone = kept.find((e) => e.id === id);
         kept = kept.filter((e) => e.id !== id);
-        return entry;
+        // Its files go only once the list is written: a removal that failed loses nothing.
+        if (gone?.path === null) spent.push(folderFor(gone));
+        return null;
       });
-      // Only once the list is written: a removal that failed must lose nothing.
-      if (gone && gone.path === null) await rm(join(root(), "library", gone.id), { recursive: true, force: true });
-      return null;
     },
     /** A group that is gone gives nothing to anyone. */
     async regroup(groups: readonly string[]) {

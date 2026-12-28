@@ -1,7 +1,7 @@
 /** The left column as an editor's: instead of the chats, the files of the open
  * chat's folder. A click opens a file in bb's own editor on the right, and the
  * chat stays between them. */
-import { memo, useCallback, useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { experimental_Icon as Icon, useBbNavigate, useRpc, useSdk } from "@get-bb/plugin-sdk/app";
 import { z } from "zod";
 import { useLang } from "./follow";
@@ -71,6 +71,8 @@ interface Folder {
 function useFolder(environmentId: string | null, base: string | null, stamp: string, busy: boolean) {
   const sdk = useSdk();
   const [all, setAll] = useState<{ id: string; folder: Folder | null } | null>(null);
+  const wanted = useRef(environmentId);
+  wanted.current = environmentId;
   const load = useCallback(() => {
     if (!environmentId) return;
     const changes = (target: object) => sdk.plugins.callRpc({ pluginId: "bb--git", method: "files", input: { environmentId, target, ignoreWhitespace: false } as never, outputSchema: changedSchema });
@@ -82,7 +84,8 @@ function useFolder(environmentId: string | null, base: string | null, stamp: str
         .catch(() => null),
     ]).then(
       ([{ paths, truncated }, git]) =>
-        setAll({
+        // The folder of a chat left meanwhile must not take the place of this one's.
+        wanted.current === environmentId && setAll({
           id: environmentId,
           folder: {
             paths: paths.map((p) => p.path),
@@ -90,7 +93,7 @@ function useFolder(environmentId: string | null, base: string | null, stamp: str
             changed: git?.files?.map((f) => ({ path: f.path, mark: markOf(f.changeKind, f.origin), added: f.additions, removed: f.deletions })) ?? null,
           },
         }),
-      () => setAll((had) => (had?.id === environmentId && had.folder ? had : { id: environmentId, folder: null })),
+      () => wanted.current === environmentId && setAll((had) => (had?.id === environmentId && had.folder ? had : { id: environmentId, folder: null })),
     );
   }, [sdk, environmentId, base]);
   useEffect(load, [load, stamp]);

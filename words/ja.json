@@ -6894,6 +6894,12 @@
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "チャットの作業中は、何をしているかが見えます。終わると、思考とコマンドは1行にまとまり、回答は残ります。",
 "A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "チャットの回答が消えなくなりました。途中でエージェントが終わっても、その場に残ります",
 "Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "タブはプロジェクトごとにまとまります。メインのチャットには王冠が付き、エージェントは小さなアイコンで隣に並びます",
-"This is an agent of": "このエージェントの親チャット:"
+"This is an agent of": "このエージェントの親チャット:",
+"New project": "新しいプロジェクト",
+"Choose a folder on your computer; it becomes a project": "パソコンのフォルダを選ぶとプロジェクトになります",
+"Choose a folder in the window that opened": "開いたウィンドウでフォルダを選んでください",
+"The message will go to “{0}”, not to the new project": "メッセージは新しいプロジェクトではなく「{0}」に送られます",
+"Write in “{0}”": "「{0}」に書く",
+"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "プロジェクトをここで作れます。「プロジェクト」の横のプラスです。最初のメッセージは「個人」ではなく、そのプロジェクトに入ります"
 }
 }

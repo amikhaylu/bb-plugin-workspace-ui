@@ -7412,6 +7412,12 @@
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Поки чат працює, видно, що він робить. Коли закінчив, думки й команди складаються в один рядок, а відповідь лишається.",
 "A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Відповідь чату більше не губиться: вона лишається на місці, навіть якщо посеред неї закінчив агент",
 "Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Вкладки зібрані за проєктами: головний чат із короною, а його агенти поруч маленькими значками",
-"This is an agent of": "Це агент чату"
+"This is an agent of": "Це агент чату",
+"New project": "Новий проєкт",
+"Choose a folder on your computer; it becomes a project": "Виберіть папку на комп’ютері, вона стане проєктом",
+"Choose a folder in the window that opened": "Виберіть папку у вікні, що відкрилося",
+"The message will go to “{0}”, not to the new project": "Повідомлення піде в «{0}», а не в новий проєкт",
+"Write in “{0}”": "Писати в «{0}»",
+"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Новий проєкт створюється просто тут: плюс біля слова «Проєкти». Перше повідомлення піде в нього, а не в «Особисте»"
 }
 }

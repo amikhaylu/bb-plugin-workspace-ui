@@ -7247,6 +7247,12 @@
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Mentre una chat lavora, vedi cosa fa. Quando ha finito, pensieri e comandi si raccolgono in una riga e la risposta resta.",
 "A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "La risposta di una chat non si perde più: resta al suo posto anche se un agente finisce nel mezzo",
 "Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Le schede sono raggruppate per progetto: la chat principale ha una corona e i suoi agenti le stanno accanto come piccole icone",
-"This is an agent of": "È un agente della chat"
+"This is an agent of": "È un agente della chat",
+"New project": "Nuovo progetto",
+"Choose a folder on your computer; it becomes a project": "Scegli una cartella del computer: diventerà un progetto",
+"Choose a folder in the window that opened": "Scegli una cartella nella finestra aperta",
+"The message will go to “{0}”, not to the new project": "Il messaggio andrà in «{0}», non nel nuovo progetto",
+"Write in “{0}”": "Scrivi in «{0}»",
+"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Crea un progetto proprio qui: il più accanto a Progetti. Il primo messaggio finisce lì, non in Personale"
 }
 }

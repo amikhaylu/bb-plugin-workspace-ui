@@ -2,6 +2,41 @@ import { useEffect, useRef } from "react";
 
 const WAIT = 10 * 60_000;
 
+/** What the user has begun in this window and not yet sent: a project just
+ * added and still without a chat, and the project of a message being written. */
+const begun = { added: "", written: "" };
+/** Kept for this window, also when it is loaded anew. */
+const ADDED = "bb-plugin-workspace-ui:added";
+try {
+  begun.added = sessionStorage.getItem(ADDED) ?? "";
+} catch {
+  // Private mode: until the window is loaded anew.
+}
+export function beginProject(id: string) {
+  begun.added = id;
+  try {
+    sessionStorage.setItem(ADDED, id);
+  } catch {
+    // The same.
+  }
+}
+export function noteWritten(projectId: string | null, text: string) {
+  begun.written = projectId && text.trim() ? projectId : "";
+}
+/** The project just added, until it gets its first chat. */
+export function newestProject(projects: readonly { id: string }[], threads: readonly { projectId: string }[]) {
+  const id = begun.added;
+  if (id && threads.some((t) => t.projectId === id)) beginProject("");
+  return projects.find((p) => p.id === begun.added)?.id;
+}
+
+/** Where a new chat goes. A chat of the personal space has no project, so
+ * coming from it takes nothing away from what the user has begun. */
+export function chatProject(here: { id: string; isPersonal: boolean } | undefined, projects: readonly { id: string }[], threads: readonly { projectId: string }[]) {
+  if (here && !here.isPersonal) return here.id;
+  return projects.find((p) => p.id === begun.written)?.id ?? newestProject(projects, threads) ?? here?.id;
+}
+
 /** bb's new-chat screen adds a project from its picker but leaves the old
  * choice in place. This picks the added one. Only a project asked for in this
  * window counts: one added elsewhere must not move a message being written. */
@@ -29,9 +64,10 @@ export function usePickNewProject(ids: readonly string[], ready: boolean, compos
     const before = known.current;
     known.current = new Set(ids);
     const added = before && ids.find((id) => !before.has(id));
-    if (!added || !composing() || Date.now() - asked.current > WAIT) return;
+    if (!added || Date.now() - asked.current > WAIT) return;
     asked.current = 0;
-    pick(added);
+    beginProject(added);
+    if (composing()) pick(added);
   }, [key, ready]);
 }
 
@@ -52,13 +88,13 @@ function pressed(e: KeyboardEvent, keys: string) {
 
 /** bb opens a new chat in the project used last. Here it opens in the project
  * the user is in; with none, bb decides. `go` runs after bb's own turn. */
-export function useNewChatHere(project: string | undefined, go: (projectId: string) => void) {
+export function useNewChatHere(project: () => string | undefined, go: (projectId: string) => void) {
   const now = useRef({ project, go });
   now.current = { project, go };
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const here = () => {
-      const { project } = now.current;
+      const project = now.current.project();
       if (!project) return;
       clearTimeout(timer);
       timer = setTimeout(() => now.current.go(project));

@@ -31,7 +31,7 @@ const lookSchema = z.object({
 });
 const looksSchema = z.record(z.string(), lookSchema);
 const keptLook = z.preprocess(
-  (one) => (one && typeof one === "object" ? Object.fromEntries(Object.entries(one).filter(([key, value]) => key in lookSchema.shape && lookSchema.shape[key as keyof typeof lookSchema.shape].safeParse(value).success)) : {}),
+  (one) => (one && typeof one === "object" ? Object.fromEntries(Object.entries(one).filter(([key, value]) => Object.hasOwn(lookSchema.shape, key) && lookSchema.shape[key as keyof typeof lookSchema.shape].safeParse(value).success)) : {}),
   lookSchema,
 );
 const boardSchema = z.object({

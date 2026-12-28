@@ -27,7 +27,7 @@ Needs bb 0.52 or newer. bb and the plugin can speak your language: see below.
 | Part | What it does |
 |---|---|
 | 🗂 **One calm column** | Search, new chat, agents, results and skills, and below them your projects. Connectors, plugins, automations and the rest of bb are one click away under More. |
-| 🗃 **Projects and groups** | Groups such as Work and Home, in your order. Each has its own name, color and icon. |
+| 🗃 **Projects and groups** | The plus adds a folder as a project. Groups such as Work and Home, in your order, each with its own name, color and icon. |
 | 📋 **Board** | Opens from the start page. A column for each project, a card for each chat. There is a list view too. |
 | 🔖 **Tabs** | Up to twelve open chats in the header, grouped by project. Ctrl+Tab switches between them. |
 | 🏠 **Start page** | What waits for you, running work, new answers, the latest results and what is left of your model limits. |

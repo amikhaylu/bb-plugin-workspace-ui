@@ -25,6 +25,9 @@ const NOTE = 400;
 export const isTyped = (row: Line) => row.kind === "conversation" && row.role === "user" && row.initiator === "user";
 const isWords = (row: Line | undefined) => row?.kind === "conversation" && row.role === "assistant";
 const isThought = (row: Line) => row.operationKind === "reasoning";
+/** What bb itself notes between the rows, such as a new connection: nobody has
+ * said or done anything there. */
+const isNotice = (row: Line) => row.kind === "system";
 /** bb hands an agent the results of its own tools as messages too: those are
  * steps of its work, and what it said before them was a note. */
 const OWN_STEPS = new Set(["tool-result-delivered", "environment-directory-updated"]);
@@ -41,8 +44,8 @@ export function foldedBefore(rows: readonly Line[], id: string): Answer[] {
   if (isWords(list.at(-1))) return [];
   return list.flatMap((row, i) => {
     const text = row.text ?? "";
-    const next = list[i + 1];
-    const stopped = next?.kind === "conversation" && next.role === "user" && !OWN_STEPS.has(next.systemMessageKind ?? "");
+    const next = list.slice(i + 1).find((later) => !isNotice(later));
+    const stopped = !next || (next.kind === "conversation" && next.role === "user" && !OWN_STEPS.has(next.systemMessageKind ?? ""));
     return isWords(row) && text.trim() && (stopped || text.length >= NOTE) ? [{ id: row.id, text }] : [];
   });
 }

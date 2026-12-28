@@ -6947,6 +6947,12 @@
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "聊天工作时，你能看到它在做什么。完成后，思考和命令会折叠成一行，回答保留下来。",
 "A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "聊天的回答不会再丢失：即使中途有智能体完成工作，它也会留在原位",
 "Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "标签页按项目分组：主聊天带有皇冠，它的智能体以小图标排在旁边",
-"This is an agent of": "此智能体所属的对话："
+"This is an agent of": "此智能体所属的对话：",
+"New project": "新建项目",
+"Choose a folder on your computer; it becomes a project": "选择电脑上的一个文件夹，它就会成为项目",
+"Choose a folder in the window that opened": "请在打开的窗口中选择文件夹",
+"The message will go to “{0}”, not to the new project": "消息会发到“{0}”，而不是新项目",
+"Write in “{0}”": "写到“{0}”",
+"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "可以直接在这里新建项目：点“项目”旁边的加号。第一条消息会进入该项目，而不是“个人”"
 }
 }
