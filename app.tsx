@@ -1466,7 +1466,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
     group[1] = groupTabs(group[1], mainOf).flatMap(([main, own]) => [...own.filter((id) => id === main), ...own.filter((id) => id !== main)]);
   const order = groups.flatMap(([, own]) => own);
   useEffect(() => setDrawn(order));
-  const trees = new Map(groups.map(([group]) => [group, buildTree(threads.filter((t) => t.projectId === group && !t.isArchived))]));
+  const trees = new Map(groups.map(([group]) => [group, buildTree(threads.filter((t) => t.projectId === group && !t.isArchived && !t.isHidden))]));
   /** What a tab is and does: a main chat, an agent, or a plain chat. */
   const about = (thread: Thread): { role: string; who?: RoleId; agents: number; state: State; words: string } => {
     if (thread.parentThreadId && byId.has(thread.parentThreadId)) {

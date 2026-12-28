@@ -75,7 +75,7 @@ export function Team() {
         {/* The rows below say the same, so the faces give way first. */}
         <span className={cx("hidden shrink-0", results > 0 ? "@min-[640px]:flex" : "@min-[420px]:flex")}><Faces agents={agents} crew={crew} /></span>
         {asking > 0 ? <span className={cx("ml-auto flex min-w-0 items-center gap-1.5 text-[13px] font-medium", TONE.question)}><StateMark state="question" /><span className="truncate">{tr("Вопрос у агента: {0}", asking)}</span></span> : null}
-        <span className={cx("min-w-0 truncate text-[13px] text-foreground/75", asking === 0 && "ml-auto")}>{working > 0 ? tr("{0} в работе, всего {1}", working, agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
+        <span className={cx("min-w-0 truncate text-[13px] text-foreground/75", asking === 0 && "ml-auto")}>{working > 0 ? tr("{0} в работе, всего {1}", working, agents.length) : asking > 0 ? agentsWords(agents.length) : tr("{0}, все закончили", agentsWords(agents.length))}</span>
         <Icon name={busy ? "ChevronDown" : "ChevronRight"} className={cx("size-3.5 shrink-0 text-foreground/75 transition-transform duration-150 motion-reduce:transition-none", busy && open && "rotate-180")} />
       </button>
       {results > 0 ? (

@@ -1,4 +1,5 @@
 import { createFakePluginHost, makePluginAgentConfigurationContext } from "@get-bb/plugin-sdk/testing";
+import { addGroup, type Board } from "../board";
 import { WRITING } from "../telling";
 import { expect, test, vi } from "vitest";
 import { NEWS } from "../news";
@@ -356,5 +357,17 @@ test("one odd record does not cost the user the other colours, names and groups"
   await harness.behavior.callRpc("looks_set", { projectId: "new", look: { color: 1 } });
   expect(await bb.storage.kv.get("looks")).toMatchObject({ shop, new: { color: 1 } });
   expect(await harness.behavior.callRpc("board_get", null)).toEqual({ groups: [{ id: "w", name: "Работа", projects: ["shop"] }, { id: "x", name: "Д".repeat(60), projects: ["odd"] }], loose: ["worse"] });
+  await harness.lifecycle.dispose();
+});
+
+test("two windows together do not go over the limit, and nothing is lost by it", async () => {
+  const { bb, harness } = createFakePluginHost({ pluginId: "workspace-ui" });
+  const full: Board = { groups: Array.from({ length: 99 }, (_, i) => ({ id: `g${i}`, name: `Г${i}`, projects: [] })), loose: ["shop"] };
+  await bb.storage.kv.set("board", full);
+  await plugin(bb);
+  const set = (id: string) => harness.behavior.callRpc("board_set", { seen: full, next: addGroup(full, id, id) });
+  await set("one");
+  await expect(set("two")).rejects.toThrow("too many");
+  expect(((await harness.behavior.callRpc("board_get", null)) as Board).groups).toHaveLength(100);
   await harness.lifecycle.dispose();
 });

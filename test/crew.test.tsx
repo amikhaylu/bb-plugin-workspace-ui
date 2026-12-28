@@ -156,3 +156,9 @@ test("the card in the chat opens the whole team beside it, or its page where the
   fireEvent.click(await ui.findByText("Вся команда: 2 агента"));
   expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("agents");
 });
+
+test("a team with a question is not one that has finished", async () => {
+  const ui = await card([thread("main", "Main"), agent("a", "Дизайнер: иконки", { hasPendingInteraction: true })]);
+  expect(ui.container.textContent).toContain("Вопрос у агента: 1");
+  expect(ui.container.textContent).not.toContain("все закончили");
+});

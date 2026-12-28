@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { setPick } from "../follow";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { arrange, EMPTY, moveGroup, moveProject, removeGroup, step, type Board } from "../board";
@@ -672,4 +672,38 @@ test("the three dots work from the keyboard", async () => {
   fireEvent.click(dots);
   fireEvent.pointerDown(document.body);
   expect(ui.queryByRole("menu")).toBeNull();
+});
+
+test("groups that were on their way do not wipe what the user is typing", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  let read!: (board: Board) => void;
+  let write!: () => void;
+  const ui = renderSlot(
+    app.threadLists[0]!,
+    { activeThreadId: null, activeProjectId: null, isCompactViewport: false, onNavigate: vi.fn(), experimental_scrollElement: Object.assign(document.createElement("div"), { scrollTo: vi.fn() }) as never },
+    {
+      sidebarThreads: { status: "ready", threads: [], projects, sections: [] },
+      rpc: {
+        looks_get: () => ({}), looks_pin: () => ({}), helper_get: () => ({ threadId: null }), font_get: () => ({ latin: "", cyrillic: "" }),
+        board_get: () => new Promise<Board>((done) => (read = done)),
+        board_set: ({ next }: { next: Board }) => new Promise<Board>((done) => (write = () => done(next))),
+      } as any,
+    },
+  );
+  choose(ui, LIST, "Новая группа проектов");
+  const field = () => ui.getByLabelText<HTMLInputElement>("Название группы");
+  fireEvent.change(field(), { target: { value: "Мои клиенты" } });
+  await act(async () => read(EMPTY));
+  expect(field().value).toBe("Мои клиенты");
+  await act(async () => write());
+  expect(field().value).toBe("Мои клиенты");
+});
+
+test("the header counts only the agents its page shows", async () => {
+  const app = await loadPluginApp(() => import("../app"));
+  const ui = renderSlot(app.threadHeaderTitles[0]!, { threadId: "main", projectId: "p1", environment: null }, {
+    sidebarThreads: { status: "ready", threads: [thread("main", "Main"), agent("a"), agent("inner", { isHidden: true })], projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }) } as any,
+  });
+  expect(ui.getByRole("button", { name: "Агенты этого чата: 1" })).toBeTruthy();
 });

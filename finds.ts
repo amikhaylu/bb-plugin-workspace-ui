@@ -27,14 +27,6 @@ export interface Mention {
   passing?: true;
 }
 
-/** Names of the files a command is about. */
-export function namesIn(command: string): string[] {
-  return [...command.matchAll(/"([^"\n]+)"|'([^'\n]+)'|((?:\\.|[^\s"'`;|&<>()=])+)/g)].flatMap((m) => {
-    const path = m[1] ?? m[2] ?? m[3]!.replace(/\\(.)/g, "$1");
-    return kindOf(path) ? [path.split("/").pop()!] : [];
-  });
-}
-
 /** In passing an agent writes `README.md` about any file of the project. */
 const IN_PASSING = new Set(["md", "csv", "html", "htm"]);
 

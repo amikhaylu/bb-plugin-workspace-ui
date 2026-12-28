@@ -41,8 +41,11 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
   const root = () => bb.storage.experimental_directory();
   let kept: Entry[] = [];
   const fileOf = (e: Entry) => e.path ?? join(root(), "library", e.id, e.kind === "skill" ? "SKILL.md" : "agent.md");
-  /** bb takes 256 KB of one value at most, and a collection may be bigger. */
-  const partOf = (n: number) => (n === 0 ? "library" : `library:${n + 1}`);
+  /** bb takes 256 KB of one value at most. A bigger collection lies in parts,
+   * and `library` names them. It is written last and the old parts go after
+   * it, so whatever fails, the list is the old one or the new one whole. */
+  let lying: string[] = [];
+  const drop = (names: readonly string[]) => Promise.all(names.map((name) => bb.storage.kv.delete(name).catch(() => undefined)));
   const write = async (all: readonly Entry[]) => {
     const parts: Entry[][] = [[]];
     let size = 0;
@@ -55,8 +58,17 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
       size += more;
       parts.at(-1)!.push(e);
     }
-    for (const [n, part] of parts.entries()) await bb.storage.kv.set(partOf(n), part);
-    for (let n = parts.length; (await bb.storage.kv.get(partOf(n))) !== undefined; n++) await bb.storage.kv.delete(partOf(n));
+    const names = parts.length > 1 ? parts.map(() => `library:${randomBytes(6).toString("hex")}`) : [];
+    try {
+      for (const [n, name] of names.entries()) await bb.storage.kv.set(name, parts[n]);
+      await bb.storage.kv.set("library", names.length > 0 ? { parts: names } : parts[0]);
+    } catch (error) {
+      await drop(names);
+      throw error;
+    }
+    const old = lying;
+    lying = names;
+    await drop(old);
   };
   let queue: Promise<unknown> = Promise.resolve();
   const change = <T>(deed: () => Promise<T>): Promise<T> => {
@@ -184,14 +196,13 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
   const strip = ({ path: _, ...item }: Entry): Item => item;
   const lib = {
     async start() {
-      const all: unknown[] = [];
-      for (let n = 0; ; n++) {
-        const part = await bb.storage.kv.get(partOf(n));
-        if (!Array.isArray(part)) break;
-        all.push(...part);
-      }
+      const head = await bb.storage.kv.get("library");
+      const names = Array.isArray(head) ? [] : (z.object({ parts: z.array(z.string()) }).safeParse(head).data?.parts ?? []);
+      const parts = Array.isArray(head) ? [head] : await Promise.all(names.map((name) => bb.storage.kv.get(name)));
+      // A part that cannot be read is left where it is.
+      lying = names.filter((_, n) => Array.isArray(parts[n]));
       // One record of another shape does not cost the others.
-      kept = all.flatMap((e) => entrySchema.safeParse(e).data ?? []);
+      kept = parts.flatMap((part) => (Array.isArray(part) ? part : [])).flatMap((e) => entrySchema.safeParse(e).data ?? []);
       await rm(join(root(), "looking"), { recursive: true, force: true }).catch(() => undefined);
     },
     async list(): Promise<{ items: Item[]; plugins: Brought[] }> {
@@ -214,13 +225,16 @@ export function createLibrary(bb: BbPluginApi, board: () => Board, home = homedi
         return null;
       });
     },
-    remove: (id: string) =>
-      change(async () => {
-        const gone = kept.find((e) => e.id === id);
+    async remove(id: string) {
+      const gone = await change(async () => {
+        const entry = kept.find((e) => e.id === id);
         kept = kept.filter((e) => e.id !== id);
-        if (gone && gone.path === null) await rm(join(root(), "library", gone.id), { recursive: true, force: true });
-        return null;
-      }),
+        return entry;
+      });
+      // Only once the list is written: a removal that failed must lose nothing.
+      if (gone && gone.path === null) await rm(join(root(), "library", gone.id), { recursive: true, force: true });
+      return null;
+    },
     /** A group that is gone gives nothing to anyone. */
     async regroup(groups: readonly string[]) {
       const dead = (p: string) => p.startsWith("group:") && !groups.some((g) => groupPlace(g) === p);

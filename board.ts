@@ -92,9 +92,10 @@ export function merge(kept: Board, seen: Board, next: Board): Board {
   const [was, want, lies] = [placesOf(seen), placesOf(next), placesOf(kept)];
   /** The group a project is in after all, LOOSE for none. */
   const place = (id: string) => {
-    const now = lies.get(id);
-    const to = want.get(id);
-    return now !== undefined && (to === undefined || to === was.get(id)) ? now : to;
+    const [from, to, now] = [was.get(id), want.get(id), lies.get(id)];
+    // What is left of a group taken apart was not moved by anybody.
+    const fell = to === LOOSE && !!from && !stay.has(from);
+    return now !== undefined && (to === undefined || to === from || fell) ? now : to;
   };
   const inside = (id: string) => {
     const [a, b, c] = [seen, next, kept].map((board) => (id === LOOSE ? board.loose : (board.groups.find((g) => g.id === id)?.projects ?? [])));
@@ -115,5 +116,18 @@ export function merge(kept: Board, seen: Board, next: Board): Board {
   return { groups, loose: [...lost, ...inside(LOOSE)] };
 }
 const LOOSE = "";
+
+export const MOST_GROUPS = 100;
+export const MOST_PROJECTS = 500;
+/** A board as the windows may take it: everything once, and no more than there
+ * may be. A project left out joins the ungrouped by itself. */
+export function tidy({ groups, loose }: Board): Board {
+  const [ids, projects] = [new Set<string>(), new Set<string>()];
+  const once = (all: readonly string[], seen: Set<string>) => all.filter((id) => !seen.has(id) && seen.add(id));
+  return {
+    groups: groups.filter((g) => once([g.id], ids).length > 0).slice(0, MOST_GROUPS).map((g) => ({ ...g, projects: once(g.projects, projects).slice(0, MOST_PROJECTS) })),
+    loose: once(loose, projects).slice(0, MOST_PROJECTS),
+  };
+}
 const placesOf = (board: Board) => new Map([...board.groups.flatMap((g) => g.projects.map((p) => [p, g.id] as const)), ...board.loose.map((p) => [p, LOOSE] as const)]);
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);

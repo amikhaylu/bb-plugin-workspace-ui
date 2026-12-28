@@ -10,38 +10,60 @@ import type { Look, Looks, rpcContract } from "./server";
 export const cx = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(" ");
 
 /** Something the server keeps for all windows. A request that did not get
- * through is made again: nothing at all must not pass for the answer. */
+ * through is made again: nothing at all must not pass for the answer. `put`
+ * shows the user's own change at once, and an answer that was on its way
+ * before it is kept does not take it back. */
 function useKept<T>(ask: () => Promise<T>, channel: string, empty: T) {
   const [value, setValue] = useState(empty);
   const [turn, setTurn] = useState(0);
   const load = useCallback(() => setTurn((n) => n + 1), []);
+  const changes = useRef({ made: 0, saving: 0, missed: false });
+  const put = useCallback(
+    (next: T | ((now: T) => T), kept: Promise<T>) => {
+      const all = changes.current;
+      const mine = ++all.made;
+      all.saving++;
+      setValue(next);
+      const over = (then: () => void) => {
+        all.saving--;
+        if (mine === all.made) then();
+        if (all.saving === 0 && all.missed) (all.missed = false), load();
+      };
+      kept.then((made) => over(() => setValue(() => made)), () => over(load));
+    },
+    [load],
+  );
   useEffect(() => {
     let here = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const go = (wait: number) =>
+    const go = (wait: number) => {
+      const { made } = changes.current;
       void ask().then(
-        (found) => here && setValue(found),
+        (found) => {
+          if (!here) return;
+          if (changes.current.saving > 0) changes.current.missed = true;
+          else if (made !== changes.current.made) load();
+          else setValue(() => found);
+        },
         () => here && (timer = setTimeout(() => go(Math.min(wait * 2, 60_000)), wait)),
       );
+    };
     go(1_000);
     return () => {
       here = false;
       clearTimeout(timer);
     };
-  }, [ask, turn]);
+  }, [ask, turn, load]);
   useRealtime(channel, load);
-  return { value, setValue, load };
+  return { value, put };
 }
 
 export function useLooks() {
   const rpc = useRpc<typeof rpcContract>();
-  const { value: looks, setValue, load } = useKept<Looks>(useCallback(() => rpc.call("looks_get", null), [rpc]), "looks", NO_LOOKS);
+  const { value: looks, put } = useKept<Looks>(useCallback(() => rpc.call("looks_get", null), [rpc]), "looks", NO_LOOKS);
   const save = useCallback(
-    (projectId: string, look: Look) => {
-      setValue((now) => ({ ...now, [projectId]: look }));
-      rpc.call("looks_set", { projectId, look }).then(setValue, load);
-    },
-    [rpc, setValue, load],
+    (projectId: string, look: Look) => put((now) => ({ ...now, [projectId]: look }), rpc.call("looks_set", { projectId, look })),
+    [rpc, put],
   );
   return { looks, save };
 }
@@ -50,21 +72,18 @@ const NO_LOOKS: Looks = {};
 /** The user's order and groups of projects, shared by all windows. */
 export function useBoard(projects: readonly PluginSidebarProject[]) {
   const rpc = useRpc<typeof rpcContract>();
-  const { value: kept, setValue, load } = useKept<Board>(useCallback(() => rpc.call("board_get", null), [rpc]), "board", EMPTY);
+  const { value: kept, put } = useKept<Board>(useCallback(() => rpc.call("board_get", null), [rpc]), "board", EMPTY);
   const board = useMemo(() => arrange(kept, dress(projects, NO_LOOKS).map((d) => d.project.id), projects.find((p) => p.isPersonal)?.id), [kept, projects]);
   const seen = useRef(board);
   seen.current = board;
-  const last = useRef(0);
   const save = useCallback(
     (next: Board) => {
-      const mine = ++last.current;
       const before = seen.current;
       seen.current = next;
-      setValue(next);
       // The server puts the change to what other windows have done meanwhile.
-      rpc.call("board_set", { seen: before, next }).then((made) => mine === last.current && setValue(made), load);
+      put(next, rpc.call("board_set", { seen: before, next }));
     },
-    [rpc, setValue, load],
+    [rpc, put],
   );
   return { board, save };
 }
@@ -72,12 +91,12 @@ export function useBoard(projects: readonly PluginSidebarProject[]) {
 /** The one chat that looks after all projects. */
 export function useHelper() {
   const rpc = useRpc<typeof rpcContract>();
-  const { value: id, setValue } = useKept<string | null>(useCallback(() => rpc.call("helper_get", null).then((r) => r.threadId), [rpc]), "helper", null);
+  const { value: id, put } = useKept<string | null>(useCallback(() => rpc.call("helper_get", null).then((r) => r.threadId), [rpc]), "helper", null);
   const open = useCallback(async () => {
     const { threadId } = await rpc.call("helper_open", null);
-    setValue(threadId);
+    put(threadId, Promise.resolve(threadId));
     return threadId;
-  }, [rpc, setValue]);
+  }, [rpc, put]);
   return { id, open };
 }
 

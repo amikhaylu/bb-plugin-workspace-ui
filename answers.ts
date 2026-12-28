@@ -10,6 +10,7 @@ export interface Line {
   role?: string | undefined;
   initiator?: string | null | undefined;
   operationKind?: string | undefined;
+  systemMessageKind?: string | null | undefined;
   text?: string | null | undefined;
 }
 export interface Answer {
@@ -20,8 +21,13 @@ export interface Answer {
 /** Letters of a note; anything longer is an answer, wherever it stands. */
 const NOTE = 400;
 
+/** Written by the user, not by bb or an agent. */
+export const isTyped = (row: Line) => row.kind === "conversation" && row.role === "user" && row.initiator === "user";
 const isWords = (row: Line | undefined) => row?.kind === "conversation" && row.role === "assistant";
 const isThought = (row: Line) => row.operationKind === "reasoning";
+/** bb hands an agent the results of its own tools as messages too: those are
+ * steps of its work, and what it said before them was a note. */
+const OWN_STEPS = new Set(["tool-result-delivered", "environment-directory-updated"]);
 
 /** `rows`: what stood in the turn before the message `id`, in order. Tells the
  * answers among them that bb hides and that no other message has above it. */
@@ -29,14 +35,14 @@ export function foldedBefore(rows: readonly Line[], id: string): Answer[] {
   const own = rows.findIndex((row) => row.id === id);
   const before = (own < 0 ? rows : rows.slice(0, own)).filter((row) => !isThought(row));
   // After a message of the user bb begins to count anew.
-  const typed = before.map((row) => row.kind === "conversation" && row.role === "user" && row.initiator === "user").lastIndexOf(true);
+  const typed = before.map(isTyped).lastIndexOf(true);
   const list = before.slice(typed + 1);
   // Of two messages in a row bb hides neither, and the first has its own past.
   if (isWords(list.at(-1))) return [];
   return list.flatMap((row, i) => {
     const text = row.text ?? "";
     const next = list[i + 1];
-    const stopped = next?.kind === "conversation" && next.role === "user";
+    const stopped = next?.kind === "conversation" && next.role === "user" && !OWN_STEPS.has(next.systemMessageKind ?? "");
     return isWords(row) && text.trim() && (stopped || text.length >= NOTE) ? [{ id: row.id, text }] : [];
   });
 }

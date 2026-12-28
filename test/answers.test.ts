@@ -29,3 +29,10 @@ test("what bb leaves in sight is not taken twice", () => {
   // The message itself and what came after it.
   expect(ids([say("a"), report, say("end"), work, say("c"), report])).toEqual(["a"]);
 });
+
+test("words before a result of the agent's own tool are a note, not an answer", () => {
+  const result: Line = { ...report, systemMessageKind: "tool-result-delivered" };
+  const note: Line = { id: "n", kind: "conversation", role: "assistant", text: "Сейчас проверю файлы." };
+  expect(foldedBefore([note, result, { id: "c", kind: "work" }], "last")).toEqual([]);
+  expect(foldedBefore([note, { ...report, systemMessageKind: "child-completed" }, { id: "c", kind: "work" }], "last").map((a) => a.id)).toEqual(["n"]);
+});

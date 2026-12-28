@@ -3,7 +3,7 @@ import { NEWS } from "./news";
 import { cliCommand, defineCli, defineRpcContract, PluginCliError, type BbPluginApi } from "@get-bb/plugin-sdk";
 import { z } from "zod";
 import onest from "./onest.json";
-import { EMPTY, merge, type Board } from "./board";
+import { EMPTY, merge, MOST_GROUPS, MOST_PROJECTS, tidy, type Board } from "./board";
 import { COLORS } from "./colors";
 import { WRITING } from "./telling";
 import { keyOf, menu, NOTHING_CHANGED, RULES, type CatalogProvider, type RouterSettings } from "./router";
@@ -35,8 +35,8 @@ const keptLook = z.preprocess(
   lookSchema,
 );
 const boardSchema = z.object({
-  groups: z.array(z.object({ id: z.string().min(1).max(64), name: z.string().min(1).max(60), projects: z.array(z.string().max(200)).max(500), look: lookSchema.optional() })).max(100),
-  loose: z.array(z.string().max(200)).max(500),
+  groups: z.array(z.object({ id: z.string().min(1).max(64), name: z.string().min(1).max(60), projects: z.array(z.string().max(200)).max(MOST_PROJECTS), look: lookSchema.optional() })).max(MOST_GROUPS),
+  loose: z.array(z.string().max(200)).max(MOST_PROJECTS),
 });
 /** The board as an older version may have left it: a group that breaks a rule
  * of today is put right, and the others do not suffer for it. */
@@ -282,7 +282,7 @@ export default async function plugin(bb: BbPluginApi) {
     return rows.filter((p) => p.models.length > 0);
   };
   const kept = keptBoard.safeParse(await bb.storage.kv.get("board"));
-  let board: Board = kept.success ? kept.data : EMPTY;
+  let board: Board = kept.success ? tidy(kept.data) : EMPTY;
   const library = createLibrary(bb, () => board);
   await library.start();
   /** "all", "project", "group" or "group:Name", said on the command line. */
@@ -546,6 +546,9 @@ export default async function plugin(bb: BbPluginApi) {
     board_set: ({ seen, next }) => {
       const done = queue.then(async () => {
         const made = merge(board, seen, next);
+        // Each window may add up to the limit: what goes over it together is not
+        // written, and the window reads again how things stand.
+        if (made.groups.length > MOST_GROUPS || [made.loose, ...made.groups.map((g) => g.projects)].some((all) => all.length > MOST_PROJECTS)) throw new Error("There are too many groups or projects");
         await bb.storage.kv.set("board", made);
         board = made;
         bb.realtime.publish("board", null);

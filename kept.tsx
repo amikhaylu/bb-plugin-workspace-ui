@@ -8,17 +8,20 @@ import {
   useSdk,
   type ExperimentalMessageMetadataProps,
 } from "@get-bb/plugin-sdk/app";
-import { foldedBefore, type Answer, type Line } from "./answers";
+import { foldedBefore, isTyped, type Answer, type Line } from "./answers";
 
 export const KEPT = "data-ws-kept";
 const PANE = ":is([data-split-pane-id],main)";
 const row = (id: string) => `[data-timeline-row-id="${CSS.escape(id)}"]`;
 /** The line "Worked for" of a turn. */
 const lineOf = (threadId: string, turnId: string) => row(`${threadId}:${turnId}:turn`);
-/** bb draws the line a moment after it has told that the turn is over. */
-const SOON = 400;
-/** Pages of one turn, two hundred rows each. */
-const PAGES = 5;
+/** bb draws the line a moment after it has told that the turn is over, and on a
+ * busy computer that moment is long. */
+const SOON = [400, 1500, 5000, 15_000];
+/** Pages of one turn, two hundred rows each: a turn of a whole day has thirty. */
+const PAGES = 60;
+/** A request that did not get through is made again this many times. */
+const TRIES = 6;
 
 type Sdk = ReturnType<typeof useSdk>;
 async function read(sdk: Sdk, threadId: string, turnId: string, id: string, seq: number): Promise<Answer[]> {
@@ -27,7 +30,8 @@ async function read(sdk: Sdk, threadId: string, turnId: string, id: string, seq:
   for (let n = 0; n < PAGES; n++) {
     const page = await sdk.threads.timelineTurnSummaryDetails({ threadId, turnId, sourceSeqStart: 1, sourceSeqEnd: Math.max(1, seq - 1), deferContent: true, ...(beforeCursor ? { beforeCursor } : {}) });
     rows.unshift(...(page.rows as readonly Line[]));
-    if (!page.olderCursor) break;
+    // What stood before the user's own message does not matter here.
+    if (!page.olderCursor || page.rows.some((row) => isTyped(row as Line))) break;
     beforeCursor = page.olderCursor;
   }
   return foldedBefore(rows, id);
@@ -37,7 +41,7 @@ async function read(sdk: Sdk, threadId: string, turnId: string, id: string, seq:
 const known = new Map<string, Answer[]>();
 
 export function Kept({ message }: ExperimentalMessageMetadataProps) {
-  return message.role === "assistant" && message.turnId ? <Earlier threadId={message.threadId} turnId={message.turnId} id={message.id} seq={message.messageSeq} /> : null;
+  return message.role === "assistant" && message.turnId ? <Earlier key={message.id} threadId={message.threadId} turnId={message.turnId} id={message.id} seq={message.messageSeq} /> : null;
 }
 
 function Earlier({ threadId, turnId, id, seq }: { threadId: string; turnId: string; id: string; seq: number }) {
@@ -56,22 +60,27 @@ function Earlier({ threadId, turnId, id, seq }: { threadId: string; turnId: stri
     if (folded) return;
     const look = () => document.querySelector(lineOf(threadId, turnId)) !== null && setFolded(true);
     look();
-    const timer = setTimeout(look, SOON);
-    return () => clearTimeout(timer);
-  }, [items, folded, threadId, turnId]);
+    const timers = SOON.map((wait) => setTimeout(look, wait));
+    return () => timers.forEach(clearTimeout);
+  }, [items, folded, threadId, turnId, thread?.status]);
 
   useEffect(() => {
     if ((!folded && !coming) || known.has(id)) return;
     let here = true;
-    read(sdk, threadId, turnId, id, seq).then(
-      (found) => {
-        if (folded) known.set(id, found);
-        if (here) setAnswers(found);
-      },
-      // It stays where bb has put it.
-      () => undefined,
-    );
-    return () => void (here = false);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const go = (tries: number) =>
+      void read(sdk, threadId, turnId, id, seq).then(
+        (found) => {
+          if (folded) known.set(id, found);
+          if (here) setAnswers(found);
+        },
+        () => here && tries < TRIES && (timer = setTimeout(() => go(tries + 1), 1000 * 2 ** tries)),
+      );
+    go(0);
+    return () => {
+      here = false;
+      clearTimeout(timer);
+    };
     // The number of a message changes with every word: only the start and the end of it are waited for.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sdk, threadId, turnId, id, folded, coming]);

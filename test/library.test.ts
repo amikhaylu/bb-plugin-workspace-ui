@@ -212,25 +212,83 @@ test("a chat adds what it has made, for the place it was told", async () => {
   await harness.lifecycle.dispose();
 });
 
-test("a collection bigger than one stored value is whole after a restart, and an odd record costs nothing", async () => {
-  const { bb } = createFakePluginHost({ pluginId: "workspace-ui", sdk: { projects: { list: async () => [] }, skills: { list: async () => ({ skills: [] }) } } as any });
-  const one = (i: number) => ({ id: `k${i}`, kind: "agent", name: `helper-${i}`, about: "Слово ".repeat(80), places: ["all"], home: null, readers: [], from: "me/big", path: null });
-  await bb.storage.kv.set("library", [...Array.from({ length: 200 }, (_, i) => one(i)), { id: "odd" }]);
-  await bb.storage.kv.set("library:2", Array.from({ length: 200 }, (_, i) => one(200 + i)));
+const one = (i: number) => ({ id: `k${i}`, kind: "agent", name: `helper-${i}`, about: "Слово ".repeat(80), places: ["all"], home: null, readers: [], from: "me/big", path: null });
+/** The collection over a store that can be made to fail, opened as often as wanted. */
+function shelf(folder: string) {
+  const values = new Map<string, unknown>();
+  let broken = (_: string) => false;
+  const kv = {
+    get: async (key: string) => structuredClone(values.get(key)),
+    set: async (key: string, value: unknown) => {
+      if (broken(key)) throw new Error("disk full");
+      if (Buffer.byteLength(JSON.stringify(value)) > 262_144) throw new Error("too big");
+      values.set(key, structuredClone(value));
+    },
+    delete: async (key: string) => void values.delete(key),
+  };
+  const host = { storage: { kv, experimental_directory: () => folder }, realtime: { publish: () => undefined }, sdk: { projects: { list: async () => [] }, skills: { list: async () => ({ skills: [] }) } } };
   const open = async () => {
-    const lib = createLibrary(bb, () => ({ groups: [], loose: [] }), join(home, "nobody"));
+    const lib = createLibrary(host as any, () => ({ groups: [], loose: [] }), join(home, "nobody"));
     await lib.start();
     return lib;
   };
-  const count = async () => (await (await open()).list()).items.length;
-  expect(await count()).toBe(400);
-  await (await open()).remove("k7");
-  expect(await count()).toBe(399);
-  await (await open()).place("k8", ["project:shop"]);
-  expect(await count()).toBe(399);
-  // A shorter list leaves no old part behind.
+  const ids = async (lib?: Awaited<ReturnType<typeof open>>) => (await (lib ?? (await open())).list()).items.map((i) => i.id);
+  return { values, open, ids, breakAt: (when: typeof broken) => void (broken = when) };
+}
+
+test("a collection bigger than one stored value is whole after a restart, and an odd record costs nothing", async () => {
+  const { values, open, ids } = shelf(join(home, "big"));
+  values.set("library", [...Array.from({ length: 200 }, (_, i) => one(i)), { id: "odd" }]);
+  expect(await ids()).toHaveLength(200);
+  values.set("library:a", Array.from({ length: 200 }, (_, i) => one(i)));
+  values.set("library:b", Array.from({ length: 200 }, (_, i) => one(200 + i)));
+  values.set("library", { parts: ["library:a", "library:b"] });
   const lib = await open();
+  expect(await ids(lib)).toHaveLength(400);
+  await lib.place("k8", ["project:shop"]);
+  await lib.remove("k7");
+  expect(new Set(await ids())).toEqual(new Set(Array.from({ length: 400 }, (_, i) => `k${i}`).filter((id) => id !== "k7")));
+  // Old parts go, and a list that fits is one value again.
+  expect([...values.keys()].sort()).toEqual(["library", ...(values.get("library") as { parts: string[] }).parts].sort());
+  expect(values.has("library:a")).toBe(false);
   for (let i = 9; i < 300; i++) await lib.remove(`k${i}`);
-  expect(await count()).toBe(108);
-  expect(await bb.storage.kv.get("library:2")).toBeUndefined();
+  expect(await ids()).toHaveLength(108);
+  expect([...values.keys()]).toEqual(["library"]);
+});
+
+test("a write that fails half way leaves the list as it was", async () => {
+  const { values, open, ids, breakAt } = shelf(join(home, "half"));
+  values.set("library:a", Array.from({ length: 200 }, (_, i) => one(i)));
+  values.set("library:b", Array.from({ length: 200 }, (_, i) => one(200 + i)));
+  values.set("library", { parts: ["library:a", "library:b"] });
+  const [lib, before] = [await open(), await ids()];
+  for (const fails of [() => { let n = 0; return (key: string) => key !== "library" && ++n === 2; }, () => (key: string) => key === "library"]) {
+    breakAt(fails());
+    await expect(lib.place("k0", ["project:shop"])).rejects.toThrow("disk full");
+    expect([await ids(lib), await ids(), values.size]).toEqual([before, before, 3]);
+  }
+});
+
+test("a part that cannot be read takes no others with it", async () => {
+  const { values, open, ids } = shelf(join(home, "torn"));
+  values.set("library:a", [one(1)]);
+  values.set("library:b", { broken: true });
+  values.set("library:c", [one(3)]);
+  values.set("library", { parts: ["library:a", "library:b", "library:c"] });
+  await (await open()).place("k1", ["project:shop"]);
+  expect((await ids()).sort()).toEqual(["k1", "k3"]);
+  expect(values.get("library:b")).toEqual({ broken: true });
+});
+
+test("what could not be removed still has its files", async () => {
+  await put("sample.md", head("proof", "Tests things"));
+  const { open, breakAt } = shelf(join(home, "gone"));
+  const lib = await open();
+  const { id } = await lib.addFile(join(home, "sample.md"), ["all"]);
+  breakAt(() => true);
+  await expect(lib.remove(id)).rejects.toThrow("disk full");
+  expect(await (await open()).read("agent", "proof", "shop")).toMatchObject({ text: head("proof", "Tests things") });
+  breakAt(() => false);
+  await lib.remove(id);
+  expect(existsSync(join(home, "gone/library", id))).toBe(false);
 });

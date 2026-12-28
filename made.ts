@@ -8,7 +8,7 @@ import { homedir, tmpdir } from "node:os";
 import { basename, isAbsolute, join, normalize, relative } from "node:path";
 import { Readable } from "node:stream";
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
-import { ending, mentions, namesIn, type Kind, type Mention } from "./finds";
+import { ending, kindOf, mentions, type Kind, type Mention } from "./finds";
 
 export interface Found {
   id: string;
@@ -27,7 +27,7 @@ type Told = Mention & { at: number };
 interface Read {
   seq: number;
   all: Told[];
-  /** Names of the files its commands and changes were about. */
+  /** The files its commands and changes were about, see `filesIn`. */
   worked: Set<string>;
   /** How the chat stood when it was read to the end: it has said nothing since. */
   still: string | null;
@@ -53,8 +53,33 @@ export function spots(mention: Mention, home: Home): string[] {
 /** A file elsewhere on the computer, only named in passing, is not the chat's:
  * it is taken when the agent gives it as a link or has worked on it. */
 export function isOwn(mention: Mention, path: string, home: Home, worked: ReadonlySet<string>): boolean {
-  const inside = [home.workspace, home.storage].some((root) => root && !relative(root, path).startsWith(".."));
-  return inside || !mention.passing || worked.has(basename(path));
+  const real = plain(path);
+  const inside = [home.workspace, home.storage].some((root) => root && !relative(plain(root), real).startsWith(".."));
+  return inside || !mention.passing || worked.has(real) || worked.has(basename(real));
+}
+/** macOS says /private/tmp where people say /tmp. */
+const plain = (path: string) => normalize(path).replace(/^\/private(?=\/(tmp|var)\/)/, "");
+
+/** The files a command is about: with their whole path, or by name alone where
+ * the folder is not known, as after `cd "$OUT"`. */
+export function filesIn(command: string, cwd: string | null): string[] {
+  // Codex runs everything as /bin/zsh -lc "the command itself".
+  const shell = /^\S*sh\s+-\w*c\s+(["'])([\s\S]*)\1$/.exec(command.trim());
+  if (shell) return filesIn(shell[1] === "'" ? shell[2]!.replaceAll("'\\''", "'") : shell[2]!.replace(/\\(["\\$`])/g, "$1"), cwd);
+  let folder = cwd;
+  /** The command that begins here is `cd`, and its folder comes next. */
+  let word: "first" | "folder" | "any" = "first";
+  const lies = (path: string) => (path.startsWith("~/") ? join(homedir(), path.slice(2)) : isAbsolute(path) ? path : folder && join(folder, path));
+  return [...command.matchAll(/"([^"\n]+)"|'([^'\n]+)'|((?:\\.|[^\s"'`;|&<>()=])+)|([\n;|&()]+)/g)].flatMap((m) => {
+    if (m[4]) return (word = "first"), [];
+    const said = m[1] ?? m[2] ?? m[3]!.replace(/\\(.)/g, "$1");
+    const was = word;
+    word = was === "first" && said === "cd" ? "folder" : "any";
+    if (was === "folder") return (folder = said.includes("$") || said === "-" ? null : lies(said)), [];
+    if (!kindOf(said)) return [];
+    const whole = said.includes("$") ? null : lies(said);
+    return [whole ? plain(whole) : basename(said)];
+  });
 }
 
 /** Files the user gave are not results. */
@@ -110,9 +135,12 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
       const events = await bb.sdk.threads.events.list({ threadId, limit: 100, order: "asc", types: ["item/completed"], ...(known.seq ? { afterSeq: known.seq } : {}) });
       for (const event of events) {
         known.seq = Math.max(known.seq, event.seq);
-        const item = (event.data as { item?: { type?: string; text?: unknown; command?: unknown; changes?: unknown } } | null)?.item;
-        if (item?.type === "commandExecution" && typeof item.command === "string") for (const name of namesIn(item.command)) known.worked.add(name);
-        if (item?.type === "fileChange" && Array.isArray(item.changes)) for (const change of item.changes as { path?: unknown }[]) if (typeof change?.path === "string") known.worked.add(basename(change.path));
+        const item = (event.data as { item?: { type?: string; text?: unknown; command?: unknown; cwd?: unknown; changes?: unknown; approvalStatus?: unknown } } | null)?.item;
+        // What the user has not allowed was not done.
+        const done = item?.approvalStatus !== "denied";
+        const work = (path: unknown) => typeof path === "string" && known.worked.add(isAbsolute(path) ? plain(path) : basename(path));
+        if (done && item?.type === "commandExecution" && typeof item.command === "string") filesIn(item.command, typeof item.cwd === "string" && item.cwd ? item.cwd : null).forEach(work);
+        if (done && item?.type === "fileChange" && Array.isArray(item.changes)) for (const change of item.changes as { path?: unknown; movePath?: unknown }[]) [change?.path, change?.movePath].forEach(work);
         if (item?.type === "agentMessage" && typeof item.text === "string") for (const mention of mentions(item.text)) known.all.push({ ...mention, at: event.createdAt });
       }
       told.set(threadId, known);
@@ -134,12 +162,19 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
     // A chat put away in the archive has not lost its files.
     const threads = (await Promise.all([false, true].map((archived) => bb.sdk.threads.list({ threadIds: ids, archived, limit: ids.length })))).flat();
     const queue = lane(6);
+    /** The main chat above a chat: together with its agents it is one work. */
+    const parents = new Map(threads.map((t) => [t.id, t.parentThreadId ?? null]));
+    const familyOf = (id: string) => {
+      const seen = new Set<string>();
+      for (let up = parents.get(id); up && !seen.has(up); up = parents.get(id)) (seen.add(up), (id = up));
+      return id;
+    };
     const said = await Promise.all(
       threads.map((t) =>
         queue(async () => {
           const home: Home = { created: t.createdAt, workspace: (t as { environmentPath?: string | null }).environmentPath ?? null, storage: join(bb.server.experimental_dataDir, "thread-storage", basename(t.id)) };
           const { all, worked } = await readOnce(t.id, stillOf(t)).catch(() => NOTHING);
-          return { id: t.id, home, all, worked };
+          return { id: t.id, family: familyOf(t.id), home, all, worked };
         }),
       ),
     );
@@ -152,9 +187,14 @@ export function createResults(bb: Pick<BbPluginApi, "sdk" | "http" | "server">, 
     };
     const found = new Map<string, Found>();
     // A main chat names what its agents have made.
-    const worked = new Set(said.flatMap((s) => [...s.worked]));
-    const all = said.flatMap(({ id, home, all }) => all.map((mention) => ({ id, home, mention }))).sort((a, b) => a.mention.at - b.mention.at);
-    for (const { id, home, mention } of all) {
+    const works = new Map<string, Set<string>>();
+    for (const { family, worked } of said) {
+      const all = works.get(family) ?? new Set();
+      works.set(family, all);
+      for (const file of worked) all.add(file);
+    }
+    const all = said.flatMap(({ id, family, home, all }) => all.map((mention) => ({ id, home, mention, worked: works.get(family)! }))).sort((a, b) => a.mention.at - b.mention.at);
+    for (const { id, home, mention, worked } of all) {
       for (const path of spots(mention, home)) {
         if (!isOwn(mention, path, home, worked)) continue;
         const file = await look(path);
