@@ -6567,7 +6567,6 @@
 "Searches chat names and the words inside conversations": "搜索聊天名称和对话中的文字",
 "What to adjust": "要调整的内容",
 "In the “Same as bb” look bb picks the panel’s color itself.": "在“与 bb 相同”外观中，面板颜色由 bb 自行选取。",
-"Card opacity": "卡片不透明度",
 "Clear": "清除",
 "Solid": "纯色",
 "Background, sidebar and switches go back to how they were after installing": "背景、边栏和开关将恢复为安装后的样子",
@@ -6945,14 +6944,16 @@
 "done, not read yet": "已完成，未读",
 "Show only the answer": "只显示回答",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "聊天工作时，你能看到它在做什么。完成后，思考和命令会折叠成一行，回答保留下来。",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "聊天的回答不会再丢失：即使中途有智能体完成工作，它也会留在原位",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "标签页按项目分组：主聊天带有皇冠，它的智能体以小图标排在旁边",
 "This is an agent of": "此智能体所属的对话：",
 "New project": "新建项目",
 "Choose a folder on your computer; it becomes a project": "选择电脑上的一个文件夹，它就会成为项目",
 "Choose a folder in the window that opened": "请在打开的窗口中选择文件夹",
 "The message will go to “{0}”, not to the new project": "消息会发到“{0}”，而不是新项目",
 "Write in “{0}”": "写到“{0}”",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "可以直接在这里新建项目：点“项目”旁边的加号。第一条消息会进入该项目，而不是“个人”"
+"Transparency": "透明度",
+"See-through": "透明",
+"Opaque": "不透明",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "透明度现在可以调节：“窗口外观”里的滑块可让分组变得不透明、轻盈，或只留轮廓",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "项目分组更醒目：无论浅色还是深色，每组都有自己的标题栏、颜色和边框"
 }
 }

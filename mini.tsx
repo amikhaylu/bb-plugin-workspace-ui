@@ -21,9 +21,9 @@ function MiniAir({ scene, plain, className }: { scene: Scene; plain?: boolean; c
       className={cx("flex gap-1.5 overflow-hidden rounded-lg p-1.5 ring-1 ring-foreground/8", className)}
       style={{ ...sceneVars(scene), background: `color-mix(in oklab, ${hold("var(--ws-panel)")} ${plain ? "0%" : own("panel", 3.5)}, color-mix(in oklab, var(--foreground) 4%, var(--background)))` } as CSSProperties}
     >
-      <span className="flex w-[32%] flex-col justify-center gap-2 px-0.5">
+      <span className="flex w-[32%] flex-col justify-center self-center overflow-hidden rounded-[7px] pb-1 [--share:13%] dark:[--share:20%]" style={{ "--soft": "oklch(from var(--ws-tint) .62 max(c, .13) h)", background: "color-mix(in oklab, var(--soft) calc(var(--share) * var(--ws-fill, 1)), transparent)", boxShadow: "inset 0 0 0 1px color-mix(in oklab, var(--soft) 44%, transparent)" } as CSSProperties}>
         {[70, 55, 62].map((width, i) => (
-          <span key={i} className="flex items-center gap-1">
+          <span key={i} className="flex items-center gap-1 px-1.5 py-1" style={i === 0 ? { background: "color-mix(in oklab, var(--soft) calc(22% * min(1, var(--ws-fill, 1))), transparent)" } : undefined}>
             <span className="size-2 shrink-0 rounded-[3px]" style={{ background: "var(--ws-tint)" }} />
             {line(`${width}%`)}
           </span>
@@ -54,7 +54,7 @@ export function MiniWindow({ scene, tint, className, material = "glass" }: { sce
     >
       <span className="flex w-[32%] flex-col gap-1">
         {[70, 90, 55].map((width, i) => (
-          <span key={i} className="flex max-h-9 flex-1 items-center gap-1 rounded-[5px] px-1" style={{ background: `color-mix(in oklab, var(--background) calc(56% + 30% * var(--ws-cards, .3)), transparent)` }}>
+          <span key={i} className="flex max-h-9 flex-1 items-center gap-1 rounded-[5px] px-1" style={{ background: `color-mix(in oklab, var(--background) calc(57% + 5% * min(1, var(--ws-fill, 1)) + 28% * max(0, var(--ws-fill, 1) - 1)), transparent)` }}>
             <span className="size-2 shrink-0 rounded-[3px]" style={{ background: panel }} />
             {line(`${width}%`)}
           </span>

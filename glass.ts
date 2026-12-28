@@ -180,13 +180,17 @@ const FLAT = `
 /* A group is mixed into the sheet it lies on, so it is darker than any sheet;
  * its name stands on a cap, and its projects are parted by a hairline. */
 .ws-side { --ws-base: var(--ws-side, var(--sidebar, var(--background))); --ws-sheet: var(--ws-base); }
-.ws-side .ws-set { --ws-soft: var(--foreground); --ws-base: color-mix(in oklab, var(--foreground) 4%, var(--ws-sheet)); }
-.ws-side .ws-group { --ws-base: color-mix(in oklab, var(--ws-soft) 13%, var(--ws-sheet)); }
-.dark .ws-side .ws-group { --ws-base: color-mix(in oklab, var(--ws-soft) 20%, var(--ws-sheet)); }
+.ws-side .ws-set { --ws-soft: var(--foreground); --ws-base: color-mix(in oklab, var(--foreground) calc(4% * var(--ws-fill, 1)), var(--ws-sheet)); }
+.ws-side .ws-group { --ws-base: color-mix(in oklab, var(--ws-soft) calc(13% * var(--ws-fill, 1)), var(--ws-sheet)); }
+.dark .ws-side .ws-group { --ws-base: color-mix(in oklab, var(--ws-soft) calc(20% * var(--ws-fill, 1) - 11% * max(0, var(--ws-fill, 1) - 1)), var(--ws-sheet)); }
 .ws-side :is(.ws-group, .ws-set), .dark .ws-side :is(.ws-group, .ws-set) { padding: 0 0 4px; background: var(--ws-base); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ws-soft) var(--ws-edge), transparent); }
 .ws-side .ws-group { --ws-edge: 44%; } .ws-side .ws-set { --ws-edge: 16%; }
-.ws-side .ws-group-head { margin-bottom: 2px; padding: 2px 0; border-radius: 16px 16px 0 0; background: color-mix(in oklab, var(--ws-soft) calc(var(--ws-edge) / 2), transparent); }
+.ws-side .ws-group-head { --ws-chip-k: 9%; margin-bottom: 2px; border-radius: 16px 16px 0 0; background: color-mix(in oklab, var(--ws-soft) calc(var(--ws-edge) / 2 * min(1, var(--ws-fill, 1))), transparent); }
+.dark .ws-side .ws-group-head { --ws-chip-k: 24%; }
 .ws-side .ws-group-head button { color: var(--foreground); }
+/* The name fills its cap, so do its light under the mouse and its focus ring. */
+.ws-side .ws-group-head > button { height: 36px; border-radius: inherit; }
+.ws-side .ws-group-head > .ws-active { height: 32px; width: calc(100% - 4px); margin: 2px; padding-inline: 10px; border-radius: 14px; }
 .ws-side :is(.ws-group, .ws-set):has(> .ws-group-head:last-child) { padding-bottom: 0; }
 .ws-side .ws-group-head:last-child { margin-bottom: 0; border-radius: 16px; }
 .ws-side :is(.ws-group, .ws-set) > input { width: calc(100% - 8px); margin: 4px; }
@@ -196,10 +200,14 @@ const FLAT = `
 /* What is open is a sheet with an edge in the project's colour; in the dark it
  * is the plate under it, lit. */
 .ws-active { background: var(--background); box-shadow: 0 0 0 1px color-mix(in oklab, var(--ws-tint, var(--foreground)) 45%, transparent), 0 1px 3px rgb(0 0 0 / .1); }
-.dark .ws-active { background: color-mix(in oklab, white 13%, var(--ws-base, var(--background))); box-shadow: 0 0 0 1px color-mix(in oklab, white 22%, transparent); }`;
+.dark .ws-active { background: color-mix(in oklab, white 13%, var(--ws-base, var(--background))); box-shadow: 0 0 0 1px color-mix(in oklab, white 22%, transparent); }
+/* The buttons that come up on a line lie on the line's own colour. */
+.ws-side .ws-closer { background: color-mix(in srgb, var(--foreground) 5%, var(--ws-base)); }
+.ws-side .ws-active .ws-closer, .ws-side .ws-active ~ .ws-closer { background: var(--background); }
+.dark .ws-side .ws-active .ws-closer, .dark .ws-side .ws-active ~ .ws-closer { background: color-mix(in oklab, white 13%, var(--ws-base)); }`;
 
 const MATERIAL = `
-.ws-set { background: color-mix(in oklab, var(--background) 35%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent); }
+.ws-set { background: color-mix(in oklab, var(--background) calc(35% * var(--ws-fill, 1)), transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 22%, transparent); }
 .ws-loose { width: fit-content; height: 26px; margin-bottom: 6px; padding-inline: 8px; border-radius: 8px; background: color-mix(in oklab, var(--background) 74%, transparent); }
 .dark .ws-loose { background: color-mix(in oklab, color-mix(in oklab, white 10%, var(--background)) 80%, transparent); }
 .ws-field { background: color-mix(in oklab, var(--background) 74%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--foreground) 9%, transparent); }
@@ -208,14 +216,14 @@ const MATERIAL = `
  * at any setting. */
 .ws-glass {
   --ws-hold: max(0, var(--ws-panel-k, 1) - 1);
-  background: color-mix(in oklab, var(--background) calc(56% + 20% * var(--ws-cards, .3) + 34% * var(--ws-hold)), transparent);
+  background: color-mix(in oklab, var(--background) calc(57% + 5% * min(1, var(--ws-fill, 1)) + 28% * max(0, var(--ws-fill, 1) - 1) + 34% * var(--ws-hold)), transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, white 45%, transparent),
     inset 0 1px 0 color-mix(in oklab, white 75%, transparent),
     0 1px 2px rgb(0 0 0 / .05), 0 6px 18px -8px rgb(0 0 0 / .16);
 }
 .dark .ws-glass {
-  background: color-mix(in oklab, color-mix(in oklab, white 9%, var(--background)) calc(72% + 26% * var(--ws-cards, .3) + 20% * var(--ws-hold)), transparent);
+  background: color-mix(in oklab, color-mix(in oklab, white 9%, var(--background)) calc(62% + 18% * var(--ws-fill, 1) + 20% * var(--ws-hold)), transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in oklab, white 9%, transparent),
     inset 0 1px 0 color-mix(in oklab, white 14%, transparent),
@@ -231,8 +239,9 @@ const MATERIAL = `
 /** macOS "Reduce transparency": the cards turn solid with the window. */
 const SOLID = `
 @media (prefers-reduced-transparency: reduce) {
-  .ws-glass, .ws-glass.ws-bar { background: var(--background); backdrop-filter: none; }
-  .dark .ws-glass, .dark .ws-glass.ws-bar { background: color-mix(in oklab, white 7%, var(--background)); }
+  .ws-group { --ws-fill: 1; }
+  .ws-glass, .ws-glass.ws-bar, .ws-group .ws-glass { background: var(--background); backdrop-filter: none; }
+  .dark .ws-glass, .dark .ws-glass.ws-bar, .dark .ws-group .ws-glass { background: color-mix(in oklab, white 7%, var(--background)); }
 }`;
 
 /** An open list lies over the chats, so it is never see-through. */
@@ -260,11 +269,11 @@ const MENU = `
 /* An emoji lies on a chip of its own: a dark one would drown in a dark plate. */
 .dark { --ws-chip: color-mix(in oklab, white 34%, var(--background)); }
 /* A group of projects stands out by its whole plate, not by its icon alone. */
-.ws-group { --ws-soft: oklch(from var(--ws-group) .62 max(c, .13) h); background: color-mix(in oklab, var(--ws-soft) 21%, var(--background)); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ws-soft) 46%, transparent); }
-.dark .ws-group { background: color-mix(in oklab, var(--ws-soft) 24%, var(--background)); }
+.ws-group { --ws-soft: oklch(from var(--ws-group) .62 max(c, .13) h); --ws-body: calc(40% + 60% * var(--ws-fill, 1)); background: color-mix(in oklab, color-mix(in oklab, var(--ws-soft) calc(21% * max(1, var(--ws-fill, 1))), var(--background)) var(--ws-body), transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ws-soft) 46%, transparent); }
+.dark .ws-group { background: color-mix(in oklab, color-mix(in oklab, var(--ws-soft) calc(24% + 10% * max(0, var(--ws-fill, 1) - 1)), var(--background)) var(--ws-body), transparent); }
 /* Cards on a coloured plate are solid, and their small print is not faded. */
-.ws-group .ws-glass { background: color-mix(in oklab, var(--background) 92%, transparent); }
-.dark .ws-group .ws-glass { background: color-mix(in oklab, white 8%, var(--background)); }
+.ws-group .ws-glass { background: color-mix(in oklab, var(--background) calc(50% + 42% * var(--ws-fill, 1)), transparent); }
+.dark .ws-group .ws-glass { background: color-mix(in oklab, color-mix(in oklab, white 8%, var(--background)) calc(50% + 50% * var(--ws-fill, 1)), transparent); }
 .ws-group :is([class*="text-foreground/7"], [class*="text-foreground/8"]) { color: color-mix(in oklab, var(--foreground) 92%, transparent); }
 /* One plate is enough: columns of a coloured group lie straight on it. */
 .ws-group .ws-lane, .dark .ws-group .ws-lane { background: none; box-shadow: none; }
@@ -330,7 +339,12 @@ body:has([data-sonner-toast]:not([data-removed="true"])) .ws-spot { --ws-least: 
 .ws-unread { background: var(--foreground); color: var(--background); box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 6px 16px rgb(0 0 0 / .16); }
 .ws-unread:hover { background: color-mix(in oklab, var(--foreground) 86%, var(--background)); }
 [data-app-composer]:has(.ws-team) ${CHILDREN_CARD} { display: none; }
-.ws-closer { background: color-mix(in oklab, var(--foreground) 9%, var(--background)); }
+.ws-closer { background: color-mix(in oklab, var(--foreground) 5%, var(--background)); }
+.dark .ws-closer { background: color-mix(in oklab, white 13%, var(--background)); }
+/* On a group's cap the button has no plate: the name makes room for it. */
+.ws-group-head .ws-closer, .dark .ws-group-head .ws-closer { background: none !important; }
+.ws-group-head:is(:hover, :has(> .ws-closer:focus-within), :has(> .ws-closer [aria-expanded="true"])) > button { padding-right: 40px; }
+.ws-group-head:is(:hover, :has(> .ws-closer:focus-within), :has(> .ws-closer [aria-expanded="true"])) > button > :last-child { opacity: 0; }
 /* Tabs of one project stand on one strip in a light shade of its colour; the
  * open one is a sheet on it. The buttons fade in over the end of the title. */
 .ws-tabs { --ws-shade: 16%; }

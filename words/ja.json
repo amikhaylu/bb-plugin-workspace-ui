@@ -6722,7 +6722,6 @@
 "Searches chat names and the words inside conversations": "チャット名と会話内の言葉を検索します",
 "What to adjust": "調整する項目",
 "In the “Same as bb” look bb picks the panel’s color itself.": "「bbと同じ」の外観では、パネルの色はbbが自動で選びます。",
-"Card opacity": "カードの不透明度",
 "Clear": "透明",
 "Connectors": "コネクタ",
 "Services your agents work with": "エージェントが使うサービス",
@@ -6892,14 +6891,16 @@
 "done, not read yet": "完了、未読",
 "Show only the answer": "回答だけを表示",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "チャットの作業中は、何をしているかが見えます。終わると、思考とコマンドは1行にまとまり、回答は残ります。",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "チャットの回答が消えなくなりました。途中でエージェントが終わっても、その場に残ります",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "タブはプロジェクトごとにまとまります。メインのチャットには王冠が付き、エージェントは小さなアイコンで隣に並びます",
 "This is an agent of": "このエージェントの親チャット:",
 "New project": "新しいプロジェクト",
 "Choose a folder on your computer; it becomes a project": "パソコンのフォルダを選ぶとプロジェクトになります",
 "Choose a folder in the window that opened": "開いたウィンドウでフォルダを選んでください",
 "The message will go to “{0}”, not to the new project": "メッセージは新しいプロジェクトではなく「{0}」に送られます",
 "Write in “{0}”": "「{0}」に書く",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "プロジェクトをここで作れます。「プロジェクト」の横のプラスです。最初のメッセージは「個人」ではなく、そのプロジェクトに入ります"
+"Transparency": "透明度",
+"See-through": "透明",
+"Opaque": "不透明",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "透明度を調整できるようになりました。「ウィンドウの外観」のスライダーで、グループを濃くも薄くも、輪郭だけにもできます",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "プロジェクトのグループが見分けやすくなりました。明るいテーマでも暗いテーマでも、見出しと色と縁が付きます"
 }
 }

@@ -6907,7 +6907,6 @@
 "Searches chat names and the words inside conversations": "Przeszukuje nazwy czatów i treść rozmów",
 "What to adjust": "Co dostosować",
 "In the “Same as bb” look bb picks the panel’s color itself.": "W wyglądzie „Taki jak bb” kolor panelu dobiera samo bb.",
-"Card opacity": "Krycie kart",
 "Clear": "Wyczyść",
 "Solid": "Jednolity",
 "Background, sidebar and switches go back to how they were after installing": "Tło, pasek boczny i przełączniki wrócą do stanu po instalacji",
@@ -7272,14 +7271,16 @@
 "done, not read yet": "gotowe, nieprzeczytane",
 "Show only the answer": "Pokazuj tylko odpowiedź",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Gdy czat pracuje, widać, co robi. Kiedy skończy, myśli i polecenia zwijają się w jeden wiersz, a odpowiedź zostaje.",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Odpowiedź czatu już się nie gubi: zostaje na miejscu, nawet jeśli w jej trakcie skończy agent",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Karty są pogrupowane według projektów: główny czat ma koronę, a jego agenci stoją obok jako małe ikony",
 "This is an agent of": "To agent czatu",
 "New project": "Nowy projekt",
 "Choose a folder on your computer; it becomes a project": "Wybierz folder na komputerze, stanie się projektem",
 "Choose a folder in the window that opened": "Wybierz folder w otwartym oknie",
 "The message will go to “{0}”, not to the new project": "Wiadomość trafi do „{0}”, a nie do nowego projektu",
 "Write in “{0}”": "Pisz w „{0}”",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Projekt utworzysz od razu tutaj: plus obok słowa Projekty. Pierwsza wiadomość trafi do niego, a nie do Osobistych"
+"Transparency": "Przezroczystość",
+"See-through": "Przezroczyste",
+"Opaque": "Kryjące",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "Przezroczystość można ustawić: suwak w „Wygląd okna” robi grupy kryjące, lekkie albo zostawia sam kontur",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "Grupy projektów są wyraźniejsze: każda ma własny nagłówek, kolor i krawędź, w jasnym i ciemnym motywie"
 }
 }

@@ -6715,7 +6715,6 @@
 "Searches chat names and the words inside conversations": "Durchsucht Chatnamen und den Text in Unterhaltungen",
 "What to adjust": "Was anpassen",
 "In the “Same as bb” look bb picks the panel’s color itself.": "Beim Design „Wie bb“ wählt bb die Farbe der Seitenleiste selbst.",
-"Card opacity": "Deckkraft der Karten",
 "Clear": "Klar",
 "Background, sidebar and switches go back to how they were after installing": "Hintergrund, Seitenleiste und Schalter werden wieder wie nach der Installation",
 "Reset all": "Alles zurücksetzen",
@@ -7093,14 +7092,16 @@
 "done, not read yet": "fertig, noch nicht gelesen",
 "Show only the answer": "Nur die Antwort zeigen",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Während ein Chat arbeitet, siehst du, was er tut. Wenn er fertig ist, klappen Gedanken und Befehle zu einer Zeile zusammen, und die Antwort bleibt.",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Die Antwort eines Chats geht nicht mehr verloren: Sie bleibt an ihrem Platz, auch wenn mittendrin ein Agent fertig wird",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Tabs sind nach Projekt gruppiert: Der Hauptchat trägt eine Krone, seine Agenten stehen als kleine Symbole daneben",
 "This is an agent of": "Das ist ein Agent des Chats",
 "New project": "Neues Projekt",
 "Choose a folder on your computer; it becomes a project": "Wähle einen Ordner auf deinem Computer, er wird zum Projekt",
 "Choose a folder in the window that opened": "Wähle einen Ordner im geöffneten Fenster",
 "The message will go to “{0}”, not to the new project": "Die Nachricht geht an „{0}“, nicht an das neue Projekt",
 "Write in “{0}”": "In „{0}“ schreiben",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Ein Projekt legst du gleich hier an: das Plus neben „Projekte“. Deine erste Nachricht landet darin, nicht in „Persönlich“"
+"Transparency": "Transparenz",
+"See-through": "Durchsichtig",
+"Opaque": "Deckend",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "Die Transparenz lässt sich einstellen: Ein Regler unter „Fensterdesign“ macht Gruppen deckend, leicht oder lässt nur den Umriss",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "Projektgruppen fallen mehr auf: Jede hat eigene Kopfzeile, Farbe und Kante, hell wie dunkel"
 }
 }

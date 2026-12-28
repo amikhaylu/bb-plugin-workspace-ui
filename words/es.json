@@ -6838,7 +6838,6 @@
 "Searches chat names and the words inside conversations": "Busca en los nombres de los chats y en el texto de las conversaciones",
 "What to adjust": "Qué ajustar",
 "In the “Same as bb” look bb picks the panel’s color itself.": "Con el aspecto «Igual que bb», bb elige el color del panel.",
-"Card opacity": "Opacidad de las tarjetas",
 "Clear": "Borrar",
 "Solid": "Sólido",
 "Background, sidebar and switches go back to how they were after installing": "El fondo, la barra lateral y los interruptores vuelven a estar como tras la instalación",
@@ -7222,14 +7221,16 @@
 "done, not read yet": "listo, sin leer",
 "Show only the answer": "Mostrar solo la respuesta",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Mientras un chat trabaja, ves lo que hace. Cuando termina, los pensamientos y los comandos se pliegan en una línea y la respuesta se queda.",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "La respuesta de un chat ya no se pierde: se queda en su sitio aunque un agente termine a mitad",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Las pestañas se agrupan por proyecto: el chat principal lleva una corona y sus agentes están al lado como iconos pequeños",
 "This is an agent of": "Es un agente del chat",
 "New project": "Nuevo proyecto",
 "Choose a folder on your computer; it becomes a project": "Elige una carpeta de tu ordenador y se convertirá en un proyecto",
 "Choose a folder in the window that opened": "Elige una carpeta en la ventana que se ha abierto",
 "The message will go to “{0}”, not to the new project": "El mensaje irá a «{0}», no al proyecto nuevo",
 "Write in “{0}”": "Escribir en «{0}»",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Crea un proyecto aquí mismo: el signo más junto a Proyectos. Tu primer mensaje irá a él, no a Personal"
+"Transparency": "Transparencia",
+"See-through": "Transparente",
+"Opaque": "Opaco",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "La transparencia ahora se ajusta: un control en «Aspecto de la ventana» deja los grupos opacos, ligeros o solo con su contorno",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "Los grupos de proyectos se distinguen mejor: cada uno tiene su cabecera, color y borde, en claro y en oscuro"
 }
 }

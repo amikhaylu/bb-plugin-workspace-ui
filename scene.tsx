@@ -1,7 +1,7 @@
 /** The backdrop of the window: the chat's side and the panel's, each with its
  * own colour and strength. Kept per device, like bb's own theme. */
 import { tr } from "./lang";
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Swatches } from "./look";
 import { MATERIALS, type Material } from "./material";
 import { LanguagePick } from "./tongue";
@@ -18,7 +18,7 @@ export interface Side {
 export interface Scene {
   back: Side;
   panel: Side;
-  /** 0 to 100, how solid the panel's cards are. */
+  /** 0 to 100, how solid the plates of groups and the cards are. */
   cards: number;
 }
 const SIDE: Side = { color: null, power: 70, play: 50 };
@@ -33,6 +33,9 @@ const side = (raw: Partial<Side> | undefined): Side => ({
 /** What was stored, with anything odd put back to the usual. */
 export const readScene = (raw: Partial<Scene> | null): Scene => ({ back: side(raw?.back), panel: side(raw?.panel), cards: share(raw?.cards, SCENE.cards) });
 
+/** How much of its colour a plate has: 1 is the usual, 0 leaves only its edge. */
+const fill = (cards: number) => (cards <= SCENE.cards ? cards / SCENE.cards : 1 + (1.2 * (cards - SCENE.cards)) / (100 - SCENE.cards));
+
 /** The stylesheets multiply by these: 1 is the usual look. */
 export function sceneVars(scene: Scene): Record<string, string> {
   const one = (name: string, s: Side) => ({
@@ -42,7 +45,7 @@ export function sceneVars(scene: Scene): Record<string, string> {
     [`--ws-${name}-own`]: s.color ? "3" : "1",
     [`--ws-${name}-turn`]: String(+(s.play / SIDE.play).toFixed(3)),
   });
-  return { ...one("back", scene.back), ...one("panel", scene.panel), "--ws-cards": String(scene.cards / 100) };
+  return { ...one("back", scene.back), ...one("panel", scene.panel), "--ws-fill": String(+fill(scene.cards).toFixed(3)) };
 }
 
 export function useSceneVars(scene: Scene) {
@@ -82,7 +85,12 @@ export function Slider(props: { label: string; ends: [string, string]; value: nu
   );
 }
 
-export function SideEditor({ name, value, tint, set, flat, children }: { name: string; value: Side; tint: string; set: (value: Side) => void; /** One even colour: nothing to blend. */ flat?: boolean; children?: ReactNode }) {
+/** Plates of groups and cards, from solid to an outline. */
+export const Clearness = ({ scene, set }: { scene: Scene; set: (scene: Scene) => void }) => (
+  <Slider label={tr("Прозрачность")} ends={[tr("Плотно"), tr("Прозрачно")]} value={100 - scene.cards} set={(clear) => set({ ...scene, cards: 100 - clear })} />
+);
+
+export function SideEditor({ name, value, tint, set, flat }: { name: string; value: Side; tint: string; set: (value: Side) => void; /** One even colour: nothing to blend. */ flat?: boolean }) {
   return (
     <div role="group" aria-label={name}>
       <button
@@ -102,7 +110,6 @@ export function SideEditor({ name, value, tint, set, flat, children }: { name: s
       </label>
       <Slider label={tr("Сила цвета")} ends={[tr("Без цвета"), tr("Ярко")]} value={value.power} set={(power) => set({ ...value, power })} />
       {flat ? null : <Slider label={tr("Переливы")} ends={[tr("Один тон"), tr("Разные тона")]} value={value.play} set={(play) => set({ ...value, play })} />}
-      {children}
     </div>
   );
 }
@@ -118,6 +125,8 @@ export function SceneEditor(props: {
   switches: [string, boolean, (on: boolean) => void][];
   material: Material;
   setMaterial: (material: Material) => void;
+  /** There are groups, so there are plates to see through. */
+  plates: boolean;
   reset: () => void;
   /** To the page with every setting. */
   more: () => void;
@@ -149,9 +158,7 @@ export function SceneEditor(props: {
       {part === "back" ? <SideEditor name={tr("Фон")} flat={material !== "glass"} tint={tint} value={scene.back} set={(back) => set({ ...scene, back })} /> : null}
       {part === "panel" && material === "plain" ? <p className="py-2 text-xs leading-[1.45] text-foreground">{tr("В виде «Как в bb» цвет панели выбирает сам bb.")}</p> : null}
       {part === "panel" && material !== "plain" ? (
-        <SideEditor name={tr("Панель")} flat={material !== "glass"} tint={tint} value={scene.panel} set={(panel) => set({ ...scene, panel })}>
-          {material === "glass" ? <Slider label={tr("Плотность карточек")} ends={[tr("Прозрачные"), tr("Плотные")]} value={scene.cards} set={(cards) => set({ ...scene, cards })} /> : null}
-        </SideEditor>
+        <SideEditor name={tr("Панель")} flat={material !== "glass"} tint={tint} value={scene.panel} set={(panel) => set({ ...scene, panel })} />
       ) : null}
       {part === "rest" ? (
         <>
@@ -162,6 +169,7 @@ export function SceneEditor(props: {
               </button>
             ))}
           </div>
+          {material === "glass" || props.plates ? <div className="mb-3"><Clearness scene={scene} set={set} /></div> : null}
           {props.switches.map(([label, on, turn]) => (
             <label key={label} className="flex h-8 cursor-pointer items-center gap-2 text-xs text-foreground">
               <input type="checkbox" checked={on} onChange={(e) => turn(e.target.checked)} className="size-4 accent-foreground" />

@@ -14,7 +14,7 @@ import { Choice, LOOKS, MaterialChoice, MiniChat, MiniFont, MiniRows, MiniWindow
 import { PlaceEditor } from "./place";
 import { RouterCard } from "./routercard";
 import { WordsInSight } from "./folding";
-import { SCENE, SideEditor, Slider, readScene, type Scene } from "./scene";
+import { Clearness, SCENE, SideEditor, readScene, type Scene } from "./scene";
 import { useStored } from "./store";
 import { About } from "./about";
 import { Version, useUpdate } from "./update";
@@ -75,11 +75,14 @@ export function Settings() {
 
       <Block title={tr("Вид окна")} about={tr("Из чего сделано окно. Меняется сразу, проекты и чаты остаются на месте.")}>
         <MaterialChoice value={material} set={setMaterial} scene={scene} />
+        <div className="mt-4 max-w-sm"><Clearness scene={scene} set={setScene} /></div>
       </Block>
 
       {material === "plain" ? null : <Block title={tr("Готовые цвета")} about={tr("Нажмите на картинку, и окно сразу станет таким.")}>
         <div className="grid grid-cols-2 gap-3 @min-[620px]:grid-cols-4">
-          {LOOKS.map(([name, look]) => {
+          {LOOKS.map(([name, colors]) => {
+            // A colour leaves the transparency as the user set it.
+            const look = { ...colors, cards: scene.cards };
             const on = same(look, scene);
             return (
               <button key={name} type="button" aria-pressed={on} onClick={() => setScene(look)} className={cx("ws-press cursor-pointer rounded-xl p-1.5 text-left ring-1", focus, on ? "ring-2 ring-foreground/80" : "ring-foreground/15 hover:ring-foreground/40")}>
@@ -100,9 +103,7 @@ export function Settings() {
           </div>
           <div>
             <h4 className="text-sm font-medium text-foreground">{tr("Панель")}</h4>
-            <SideEditor name={tr("Панель")} flat={material !== "glass"} tint={tint} value={scene.panel} set={(panel) => setScene({ ...scene, panel })}>
-              {material === "glass" ? <Slider label={tr("Плотность карточек")} ends={[tr("Прозрачные"), tr("Плотные")]} value={scene.cards} set={(cards) => setScene({ ...scene, cards })} /> : null}
-            </SideEditor>
+            <SideEditor name={tr("Панель")} flat={material !== "glass"} tint={tint} value={scene.panel} set={(panel) => setScene({ ...scene, panel })} />
           </div>
         </div>
       </Block>}

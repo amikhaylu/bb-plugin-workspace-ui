@@ -90,21 +90,27 @@ test("only emoji become icons", () => {
 test("the backdrop and the panel are tuned apart, and go back to the usual", async () => {
   const { ui } = await panel();
   const css = (name: string) => document.documentElement.style.getPropertyValue(name);
-  expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel-turn"), css("--ws-cards")]).toEqual(["var(--ws-tint)", "1", "1", "0.3"]);
+  expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel-turn"), css("--ws-fill")]).toEqual(["var(--ws-tint)", "1", "1", "1"]);
   const dots = ui.getByRole("button", { name: "Группы, вид и подсказки" });
   fireEvent.click(dots);
   fireEvent.click(ui.getByRole("menuitem", { name: "Вид окна" }));
+  // Plates are the usual until the slider moves, then solid or an outline.
+  const clear = () => ui.getByRole("slider", { name: /Прозрачность/ }) as HTMLInputElement;
+  expect([clear().value, css("--ws-fill")]).toEqual(["70", "1"]);
+  fireEvent.change(clear(), { target: { value: "100" } });
+  expect(css("--ws-fill")).toBe("0");
   fireEvent.click(ui.getByRole("radio", { name: /^Стекло/ }));
+  fireEvent.change(clear(), { target: { value: "0" } });
+  expect(css("--ws-fill")).toBe("2.2");
   fireEvent.click(ui.getByRole("button", { name: "Фон" }));
   fireEvent.click(ui.getByLabelText("Фон, цвет: Морской"));
   fireEvent.click(ui.getByRole("button", { name: "Панель" }));
   fireEvent.change(ui.getByLabelText("Панель: любой другой цвет"), { target: { value: "#ff0000" } });
   fireEvent.change(ui.getByRole("slider", { name: /Сила цвета/ }), { target: { value: "0" } });
-  fireEvent.change(ui.getByRole("slider", { name: /Плотность карточек/ }), { target: { value: "100" } });
-  expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel"), css("--ws-panel-k"), css("--ws-cards")]).toEqual(["#0e7490", "1", "#ff0000", "0", "1"]);
+  expect([css("--ws-back"), css("--ws-back-k"), css("--ws-panel"), css("--ws-panel-k")]).toEqual(["#0e7490", "1", "#ff0000", "0"]);
   fireEvent.click(ui.getByRole("button", { name: "Общее" }));
   fireEvent.click(ui.getByText("Сбросить всё"));
-  expect([css("--ws-back"), css("--ws-panel"), css("--ws-panel-k")]).toEqual(["var(--ws-tint)", "var(--ws-tint)", "1"]);
+  expect([css("--ws-back"), css("--ws-panel"), css("--ws-panel-k"), css("--ws-fill")]).toEqual(["var(--ws-tint)", "var(--ws-tint)", "1", "1"]);
   fireEvent.keyDown(ui.getByText("Сбросить всё"), { key: "Escape" });
   expect(ui.queryByText("Сбросить всё")).toBeNull();
   expect(document.activeElement).toBe(dots);

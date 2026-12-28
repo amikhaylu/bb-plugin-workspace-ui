@@ -6780,7 +6780,6 @@
 "Searches chat names and the words inside conversations": "Cherche dans les noms des discussions et le texte des conversations",
 "What to adjust": "Élément à régler",
 "In the “Same as bb” look bb picks the panel’s color itself.": "Avec le style « Comme bb », bb choisit lui-même la couleur du panneau.",
-"Card opacity": "Opacité des cartes",
 "Clear": "Transparent",
 "Solid": "Uni",
 "Background, sidebar and switches go back to how they were after installing": "L’arrière-plan, la barre latérale et les interrupteurs reviennent à leur état d’après l’installation",
@@ -7135,14 +7134,16 @@
 "done, not read yet": "terminé, pas encore lu",
 "Show only the answer": "Afficher seulement la réponse",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Pendant qu'un chat travaille, vous voyez ce qu'il fait. Quand il a fini, les réflexions et les commandes se replient sur une ligne et la réponse reste.",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "La réponse d'un chat ne se perd plus : elle reste en place même si un agent termine au milieu",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Les onglets sont groupés par projet : le chat principal porte une couronne et ses agents sont à côté, en petites icônes",
 "This is an agent of": "C’est un agent de la discussion",
 "New project": "Nouveau projet",
 "Choose a folder on your computer; it becomes a project": "Choisissez un dossier de votre ordinateur, il deviendra un projet",
 "Choose a folder in the window that opened": "Choisissez un dossier dans la fenêtre ouverte",
 "The message will go to “{0}”, not to the new project": "Le message ira dans « {0} », pas dans le nouveau projet",
 "Write in “{0}”": "Écrire dans « {0} »",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Créez un projet ici même : le plus à côté de Projets. Votre premier message y va, et non dans Personnel"
+"Transparency": "Transparence",
+"See-through": "Transparent",
+"Opaque": "Opaque",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "La transparence se règle : un curseur dans « Style de la fenêtre » rend les groupes opaques, légers ou réduits à leur contour",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "Les groupes de projets ressortent mieux : chacun a son en-tête, sa couleur et son bord, en clair comme en sombre"
 }
 }

@@ -733,7 +733,7 @@ function ProjectChats({ ws, shut, shared }: { ws: Workspace; shut: boolean; shar
 
 /** Everything that may be done with a line lies over its end on hover, and is
  * reached from the keyboard too. Out of the way until then. */
-const tools = "ws-closer absolute right-1 top-0.5 flex items-center rounded-md opacity-0 focus-within:opacity-100 group-hover/line:opacity-100 has-[[aria-expanded=true]]:opacity-100";
+const tools = "ws-closer absolute inset-y-0 right-1 my-auto flex h-fit items-center rounded-md opacity-0 focus-within:opacity-100 group-hover/line:opacity-100 has-[[aria-expanded=true]]:opacity-100";
 
 function DressButton({ label, open, toggle }: { label: string; open: boolean; toggle: () => void }) {
   return (
@@ -797,7 +797,7 @@ function GroupHead(props: {
         aria-expanded={!closed}
         title={closed ? tr("Развернуть группу") : tr("Свернуть группу")}
         onClick={props.toggle}
-        className={cx("flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-semibold text-foreground/80", focus, props.here ? "ws-active" : "hover:bg-foreground/5")}
+        className={cx("flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-3 text-left text-[13px] font-semibold text-foreground/80", focus, "focus-visible:ring-inset", props.here ? "ws-active" : "group-hover/line:bg-foreground/5")}
       >
         {mark ? <Tile ws={mark} size="size-[22px] rounded-[7px] text-xs" /> : null}
         <span translate="no" className="min-w-0 truncate">{mark ? nameBeside(mark) : group.name}</span>
@@ -870,7 +870,7 @@ function HelperCard(props: { thread: Thread | undefined; open: () => Promise<str
           onClick={() => void go()}
           aria-current={active ? "page" : undefined}
           title={tr("Чат над всеми проектами")}
-          className={cx(line, focus, "h-auto min-h-8", active ? "ws-active font-medium" : "hover:bg-foreground/5")}
+          className={cx(line, focus, "h-auto min-h-8", active ? "ws-active font-medium" : "group-hover/line:bg-foreground/5")}
         >
           <HelperMark size="size-[22px] rounded-[7px] text-xs" emoji={look.emoji} />
           <span className="min-w-0 flex-1 py-1.5">
@@ -1171,6 +1171,7 @@ function Workspaces(props: PluginThreadListProps) {
         <SceneEditor
           scene={scene}
           set={setScene}
+          plates={board.groups.length > 0}
           material={material}
           setMaterial={setMaterial}
           switches={[[tr("Цветная переписка"), chatLook, setChatLook], [tr("Шрифт Onest"), onest, setOnest]]}
@@ -1372,7 +1373,7 @@ function Workspaces(props: PluginThreadListProps) {
                     aria-expanded={!shut}
                     title={tr("{0}. Чтобы переставить, перетащите", ws.name)}
                     onClick={() => fold(id)}
-                    className={cx(line, focus, "font-semibold hover:bg-foreground/5")}
+                    className={cx(line, focus, "font-semibold group-hover/line:bg-foreground/5")}
                   >
                     <span aria-hidden><Tile ws={ws} size="size-[22px] rounded-[7px] text-xs" /></span>
                     <span className="sr-only">{shut ? tr("Развернуть") : tr("Свернуть")} </span>

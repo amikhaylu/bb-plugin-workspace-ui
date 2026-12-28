@@ -7013,7 +7013,6 @@
 "Searches chat names and the words inside conversations": "Шукає назви чатів і слова в розмовах",
 "What to adjust": "Що налаштувати",
 "In the “Same as bb” look bb picks the panel’s color itself.": "У вигляді «Як у bb» колір панелі обирає сам bb.",
-"Card opacity": "Непрозорість карток",
 "Clear": "Очистити",
 "Solid": "Однотонне",
 "Background, sidebar and switches go back to how they were after installing": "Фон, бічна панель і перемикачі стануть такими, як після встановлення",
@@ -7410,14 +7409,16 @@
 "done, not read yet": "готово, не прочитано",
 "Show only the answer": "Показувати лише відповідь",
 "While a chat works, you see what it is doing. When it is done, thoughts and commands fold into one line and the answer stays.": "Поки чат працює, видно, що він робить. Коли закінчив, думки й команди складаються в один рядок, а відповідь лишається.",
-"A chat's answer no longer gets lost: it stays in place even if an agent finishes in the middle of it": "Відповідь чату більше не губиться: вона лишається на місці, навіть якщо посеред неї закінчив агент",
-"Tabs are grouped by project: the main chat wears a crown, and its agents stand beside it as small icons": "Вкладки зібрані за проєктами: головний чат із короною, а його агенти поруч маленькими значками",
 "This is an agent of": "Це агент чату",
 "New project": "Новий проєкт",
 "Choose a folder on your computer; it becomes a project": "Виберіть папку на комп’ютері, вона стане проєктом",
 "Choose a folder in the window that opened": "Виберіть папку у вікні, що відкрилося",
 "The message will go to “{0}”, not to the new project": "Повідомлення піде в «{0}», а не в новий проєкт",
 "Write in “{0}”": "Писати в «{0}»",
-"Create a project right here: the plus beside Projects. Your first message goes into it, not into Personal": "Новий проєкт створюється просто тут: плюс біля слова «Проєкти». Перше повідомлення піде в нього, а не в «Особисте»"
+"Transparency": "Прозорість",
+"See-through": "Прозоро",
+"Opaque": "Щільно",
+"Transparency is yours to set: a slider in Window look makes groups solid, light or just an outline": "Прозорість тепер налаштовується: повзунок у «Вигляд вікна» робить групи щільними, легкими або лишає самий контур",
+"Groups of projects stand out: each has its own cap, colour and edge, in light and dark": "Групи проєктів стали помітнішими: у кожної своя шапка, колір і край, у світлій і темній темі"
 }
 }
