@@ -403,7 +403,7 @@ test("a tab tells a main chat from an agent, and an agent stands after its main"
   expect(JSON.stringify(ui.inspection.navigateCalls)).toContain("agents");
 });
 
-test("in the strip a project is named once, a main chat keeps its title and agents are named by role or by job", async () => {
+test("in the strip a project is named once, a main chat keeps its title and an agent has one only while it is open", async () => {
   const app = await loadPluginApp(() => import("../app"));
   const threads = [
     thread("main", "Shop"), agent("t1", { displayTitle: "Тестировщик: корзина" }), agent("t2", { displayTitle: "Тестировщик: оплата" }), agent("d", { displayTitle: "Дизайнер: иконки" }),
@@ -415,15 +415,21 @@ test("in the strip a project is named once, a main chat keeps its title and agen
     rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }), roles_get: () => ({}), crew_tasks: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, ""])) } as any,
   });
   const alpha = await ui.findByRole("group", { name: "alpha" });
-  await within(alpha).findByText("Дизайнер");
+  await waitFor(() => expect(alpha.querySelector("[data-tab=d] button")!.getAttribute("title")).toMatch(/^Дизайнер\. Дизайнер: Иконки/));
   expect([...alpha.querySelectorAll("[data-tab]")].map((n) => n.getAttribute("data-tab"))).toEqual(["main", "t1", "d", "t2", "solo"]);
   const shown = (id: string) => alpha.querySelector(`[data-tab=${id}] button`)!.textContent;
-  expect(["main", "t1", "d", "t2", "solo"].map(shown)).toEqual(["Shop", "Корзина", "Дизайнер", "Оплата", "Notes"]);
+  expect(["main", "t1", "d", "t2", "solo"].map(shown)).toEqual(["Shop", "", "", "", "Notes"]);
   expect(within(alpha).getAllByTitle("alpha")).toHaveLength(1);
-  // When room runs out, agents give way before the names of main chats.
+  // The pictures stand evenly: nothing stretches or squeezes them.
   const cell = (id: string) => alpha.querySelector<HTMLElement>(`[data-tab=${id}]`)!.closest<HTMLElement>(".ws-cell")!.style;
-  expect(Number(cell("t1").flexShrink)).toBeGreaterThan(1000 * Number(cell("main").flexShrink));
+  expect(["t1", "d", "t2"].map((id) => [cell(id).width, cell(id).minWidth, cell(id).flexShrink])).toEqual(Array(3).fill(["32px", "32px", "0"]));
   expect(parseInt(cell("main").minWidth)).toBeGreaterThan(80);
+  cleanup();
+  const open = renderSlot(app.threadHeaderTitles[0]!, { threadId: "t1", projectId: "p1", environment: null }, {
+    sidebarThreads: { status: "ready", threads, projects, sections: [] },
+    rpc: { looks_get: () => ({}), helper_get: () => ({ threadId: null }), roles_get: () => ({}), crew_tasks: ({ threadIds }: any) => Object.fromEntries(threadIds.map((id: string) => [id, ""])) } as any,
+  });
+  await waitFor(() => expect(open.container.querySelector("[aria-current]")!.textContent).toContain("Тестировщик: Корзина"));
 });
 
 test("leaving a chat does not crash when the browser's scroll returns a promise", async () => {

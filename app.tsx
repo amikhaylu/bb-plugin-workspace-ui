@@ -1412,7 +1412,8 @@ const noDrag = { WebkitAppRegion: "no-drag" } as CSSProperties;
  * Without room only the tile is left, but the open chat's project keeps its name. */
 function ProjectLabel({ ws, name, gap, here }: { ws: Dressed; name: string; gap: boolean; here: boolean }) {
   // The width is given, as a container cannot measure its own words.
-  const words = 38 + [...name].reduce((sum, c) => sum + (c > "\u2e80" ? 12.5 : 7), 0);
+  // A name cut for want of three points looks broken, so wide letters count as wide.
+  const words = 38 + [...name].reduce((sum, c) => sum + (c > "\u2e80" ? 12.5 : /[mwжмфшщыюMWЖМФШЩЫЮ]/.test(c) ? 10.5 : c !== c.toLowerCase() ? 9 : 7.3), 0);
   const width = Math.min(150, words);
   return (
     <span
@@ -1536,11 +1537,10 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
       {groups.map(([group, own], at) => {
         const ws = places.get(group);
         const name = group === "helper" ? (looks.helper?.name ?? tr(HELPER_TITLE)) : (ws?.name ?? "");
-        const doers = own.flatMap((id) => (byId.has(id) ? (about(byId.get(id)!).who ?? []) : []));
         return (
           // The group has no box of its own: every piece stands in one row, so
-          // when room runs out agents give way first, then the names of projects,
-          // and the titles of main chats last. The pieces carry the group's tint.
+          // when room runs out the names of projects give way first and the titles
+          // of main chats last. The pieces carry the group's tint.
           <div key={group} role="group" aria-label={name} className="contents">
             {ws ? <ProjectLabel ws={ws} name={nameBeside(ws)} gap={at > 0} here={own.includes(threadId)} /> : null}
             {own.map((id, i) => {
@@ -1548,15 +1548,15 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
               const thread = byId.get(id);
               const current = id === threadId;
               const { role, who, agents, state, words } = thread ? about(thread) : { role: tr("Чат"), who: undefined, agents: 0, state: "done" as State, words: "" };
+              // An agent that isn't open is its picture alone, always as wide as the next one.
+              const small = !!who && !current && renaming !== id;
               const cell = {
                 className: cx("ws-cell flex h-8 items-center py-0.5 pr-0.5", !ws && "rounded-l-[10px] pl-0.5", !ws && at > 0 && "ml-2", i === own.length - 1 && "rounded-r-[10px]", i > 0 && !who && "ws-cell-next pl-1.5"),
-                style: { "--ws-p": ws?.color ?? "var(--foreground)", width: current ? 230 : who ? 134 : 200, flexShrink: who && !current ? 1_000_000 : 1, minWidth: current ? 170 : who ? 32 : 92 } as CSSProperties,
+                style: { "--ws-p": ws?.color ?? "var(--foreground)", width: current ? 230 : small ? 32 : 200, flexShrink: small ? 0 : 1, minWidth: current ? 170 : small ? 32 : 92 } as CSSProperties,
               };
               if (thread && renaming === id) return <div key={id} {...cell}>{field(thread)}</div>;
               const task = thread && who && who !== "worker" ? taskOf(thread.displayTitle, who) : null;
               const title = thread ? (task ? `${role}: ${task}` : thread.displayTitle) : "";
-              // The icon already tells the role, so of two testers the tab names the jobs.
-              const short = task && !current ? (doers.filter((d) => d === who).length > 1 ? task : role) : title;
               const parent = thread?.parentThreadId ? byId.get(thread.parentThreadId) : undefined;
               const hint = [role, title, words, name].filter(Boolean).join(". ");
               // A plain chat has no picture, so the crown is seen from afar.
@@ -1578,7 +1578,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                   )}
                 </span>
               );
-              const label = <span className={cx("min-w-0 truncate", current ? "font-semibold" : who ? "hidden text-xs @min-[84px]:block" : "font-medium")}>{thread ? short : <ThreadTitle threadId={id} />}</span>;
+              const label = small ? null : <span className={cx("min-w-0 truncate", current ? "font-semibold" : "font-medium")}>{thread ? title : <ThreadTitle threadId={id} />}</span>;
               const tab = (
                 <div
                   data-tab={id}
