@@ -791,7 +791,7 @@ function GroupHead(props: {
     );
   return (
     <>
-    <div {...props.grip} className="group/line relative">
+    <div {...props.grip} className="ws-group-head group/line relative">
       <button
         type="button"
         aria-expanded={!closed}
@@ -1622,7 +1622,7 @@ function HeaderTabs({ threadId, projectId }: ExperimentalThreadHeaderTitleProps)
                           aria-label={tr("Агенты этого чата: {0}", agents)}
                           title={tr("Главный чат. Его агенты: {0}. Посмотреть и настроить", agents)}
                           onClick={() => navigate.toPluginPanel("agents", { subPath: id })}
-                          className={cx("-mx-1 flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-md px-1 text-xs text-foreground/75 hover:text-foreground", focus)}
+                          className={cx("-mx-1 flex h-5 shrink-0 cursor-pointer items-center gap-1 rounded-md px-1 text-xs text-foreground/95 hover:text-foreground", focus)}
                         >
                           <Icon name="Bot" className="size-3.5" />
                           {agents}

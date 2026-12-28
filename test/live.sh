@@ -24,7 +24,7 @@ one() { S="ws-live-$1"; shift
   agent-browser --session "$S" "$@" open "$URL"  >/dev/null 2>&1; ready '[aria-label="Проекты"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
   agent-browser --session "$S" eval "$CHECK"
   for M in light dark; do agent-browser --session "$S" set media $M >/dev/null; sleep 1
-    agent-browser --session "$S" eval "$(cat contrast.js)"; agent-browser --session "$S" eval "$(cat chat.js)"; done; agent-browser --session "$S" close >/dev/null 2>&1; }
+    agent-browser --session "$S" eval "$(cat contrast.js)"; agent-browser --session "$S" eval "$(cat plates.js)"; agent-browser --session "$S" eval "$(cat chat.js)"; done; agent-browser --session "$S" close >/dev/null 2>&1; }
 # Every tab, three browsers side by side.
 pages() { S="ws-pages-$1"; shift
   for P in "$@"; do agent-browser --session "$S" --init-script desktop-shell.js open "$BB$P"  >/dev/null 2>&1; ready '[aria-label="Проекты"], [data-testid=settings-sidebar-body], [data-testid=plugins-sidebar-body], [data-testid=plugin-sidebar-body]'; sleep 3
@@ -113,4 +113,4 @@ OUT=$( (one browser; one desktop --init-script desktop-shell.js; pages a /plugin
   (switching; corner "${1:-$BB_THREAD_ID}"; one glass --init-script desktop-shell.js --init-script glass.js; board "${1:-$BB_THREAD_ID}"; pages c /plugins/github/github) &
   (words; files "${1:-$BB_THREAD_ID}"; pages d /plugins/automations/automations /plugins/plugin-api-docs/plugin-api /plugins/workspace-ui/results /plugins/workspace-ui/skills) & wait)
 echo "$OUT"
-[ "$(echo "$OUT" | grep -c '"ok ')" = 91 ]
+[ "$(echo "$OUT" | grep -c '"ok ')" = 97 ]

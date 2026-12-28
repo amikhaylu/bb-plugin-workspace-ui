@@ -134,7 +134,7 @@ export function Tile({ ws, size }: { ws: Marked; size: string }) {
   return (
     <span
       className={cx("grid shrink-0 place-items-center font-semibold", size)}
-      style={{ background: face ? `color-mix(in oklab, ${ws.color} 24%, transparent)` : ws.color, color: "#fff" }}
+      style={{ background: face ? `color-mix(in oklab, ${ws.color} 24%, var(--ws-chip, var(--background)))` : ws.color, color: "#fff" }}
     >
       {face ?? first(ws.name).toUpperCase()}
     </span>
